@@ -1,6 +1,9 @@
 macintile master branch:
     * features
     * bugfixes
+      - window commands (move to group, close, ...) did nothing on a
+        Chrome window focused by clicking or cmd-tab: Accessibility does
+        not report Chrome as the focused app, so ask NSWorkspace
 
 macintile 0.1.1, released 2026-12-11:
     * features
