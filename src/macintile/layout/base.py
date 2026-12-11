@@ -9,7 +9,8 @@ to ``current_window`` afterwards.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Any, Hashable
+from collections.abc import Hashable
+from typing import Any, ClassVar
 
 from ..geometry import Rect
 
@@ -30,7 +31,7 @@ _UNRENDERED = {
 
 
 class Layout(ABC):
-    defaults: dict[str, Any] = {"margin": 0}
+    defaults: ClassVar[dict[str, Any]] = {"margin": 0}
 
     def __init__(self, **config: Any) -> None:
         self._config = dict(config)
@@ -39,7 +40,9 @@ class Layout(ABC):
             opts.update(cls.__dict__.get("defaults", {}))
         unknown = set(config) - set(opts) - _UNRENDERED
         if unknown:
-            raise TypeError(f"{type(self).__name__}: unknown option(s) {sorted(unknown)}")
+            raise TypeError(
+                f"{type(self).__name__}: unknown option(s) {sorted(unknown)}"
+            )
         opts.update({k: v for k, v in config.items() if k in opts})
         for k, v in opts.items():
             setattr(self, k, v)

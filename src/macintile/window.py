@@ -1,4 +1,5 @@
-"""Managed windows: an AX window plus macintile state and qtile-style commands."""
+"""Managed windows: an AX window plus macintile's state for it, and the
+qtile-style commands ``lazy.window`` runs."""
 
 from __future__ import annotations
 
@@ -7,8 +8,8 @@ from typing import TYPE_CHECKING, Any
 from .geometry import Rect
 
 if TYPE_CHECKING:
-    from .ax import AXWindow
     from .group import Group
+    from .native.ax import AXWindow
 
 
 class Window:

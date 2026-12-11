@@ -1,5 +1,6 @@
-"""Global hotkeys via a CGEventTap. Matching keys are swallowed so they
-don't also reach the focused app."""
+"""Keyboard and mouse input: global hotkeys through a CGEventTap (bound keys
+are swallowed so they don't also reach the focused app), and whether the
+user just switched focus themselves."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from typing import Any
 import Quartz
 from PyObjCTools import AppHelper
 
-from .keys import MOD_MASK
+from ..keys import MOD_MASK
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +38,9 @@ class HotkeyTap:
             return False
         self._source = Quartz.CFMachPortCreateRunLoopSource(None, self._tap, 0)
         Quartz.CFRunLoopAddSource(
-            Quartz.CFRunLoopGetMain(), self._source, Quartz.kCFRunLoopCommonModes
+            Quartz.CFRunLoopGetMain(),
+            self._source,
+            Quartz.kCFRunLoopCommonModes,
         )
         Quartz.CGEventTapEnable(self._tap, True)
         return True
@@ -46,11 +49,15 @@ class HotkeyTap:
         if self._tap is not None:
             Quartz.CGEventTapEnable(self._tap, False)
             Quartz.CFRunLoopRemoveSource(
-                Quartz.CFRunLoopGetMain(), self._source, Quartz.kCFRunLoopCommonModes
+                Quartz.CFRunLoopGetMain(),
+                self._source,
+                Quartz.kCFRunLoopCommonModes,
             )
             self._tap = self._source = None
 
-    def _callback(self, proxy: Any, type_: int, event: Any, refcon: Any) -> Any:
+    def _callback(
+        self, proxy: Any, type_: int, event: Any, refcon: Any
+    ) -> Any:
         if type_ in (
             Quartz.kCGEventTapDisabledByTimeout,
             Quartz.kCGEventTapDisabledByUserInput,
@@ -59,7 +66,9 @@ class HotkeyTap:
             Quartz.CGEventTapEnable(self._tap, True)
             return event
         try:
-            code = Quartz.CGEventGetIntegerValueField(event, Quartz.kCGKeyboardEventKeycode)
+            code = Quartz.CGEventGetIntegerValueField(
+                event, Quartz.kCGKeyboardEventKeycode
+            )
             flags = Quartz.CGEventGetFlags(event) & MOD_MASK
             key = self.keymap.get((code, flags))
         except Exception:
@@ -67,6 +76,17 @@ class HotkeyTap:
             return event
         if key is None:
             return event
-        # Do the work outside the tap callback: a slow tap gets disabled by macOS.
+        # Work outside the tap callback: macOS disables a slow tap.
         AppHelper.callAfter(self.on_key, key)
         return None
+
+
+def user_switched_focus(within: float = 1.0) -> bool:
+    """Whether a focus change was likely the user's doing: a mouse click in
+    the last ``within`` seconds, or cmd held (cmd-tab)."""
+    state = Quartz.kCGEventSourceStateHIDSystemState
+    for kind in (Quartz.kCGEventLeftMouseDown, Quartz.kCGEventRightMouseDown):
+        if Quartz.CGEventSourceSecondsSinceLastEventType(state, kind) < within:
+            return True
+    flags = Quartz.CGEventSourceFlagsState(state)
+    return bool(flags & Quartz.kCGEventFlagMaskCommand)

@@ -13,12 +13,13 @@ from pathlib import Path
 from . import version
 
 ACCESSIBILITY_PANE = (
-    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+    "x-apple.systempreferences:com.apple.preference.security"
+    "?Privacy_Accessibility"
 )
 
 
 def _check_permission(prompt: bool) -> bool:
-    from . import ax
+    from .native import ax
 
     if ax.is_trusted():
         return True
@@ -67,13 +68,19 @@ def cmd_check(args: argparse.Namespace) -> int:
         print("Accessibility: granted")
     try:
         cfg = load(args.config)
-        print(f"Config: OK ({cfg.path or 'built-in default'}), {len(cfg.keys)} keys, "
-              f"{len(cfg.groups)} groups, layouts: {[l.name for l in cfg.layouts]}")
+        print(
+            f"Config: OK ({cfg.path or 'built-in default'}), "
+            f"{len(cfg.keys)} keys, {len(cfg.groups)} groups, "
+            f"layouts: {[layout.name for layout in cfg.layouts]}"
+        )
     except ConfigError as e:
         print(f"Config: ERROR {e}")
         ok = False
     if not args.config and not default_path().exists():
-        print(f"(no user config at {default_path()}; run `macintile init-config`)")
+        print(
+            f"(no user config at {default_path()}; "
+            "run `macintile init-config`)"
+        )
     return 0 if ok else 1
 
 
@@ -83,7 +90,10 @@ def cmd_init_config(args: argparse.Namespace) -> int:
 
     dest = Path(args.config).expanduser() if args.config else default_path()
     if dest.exists() and not args.force:
-        print(f"{dest} already exists (use --force to overwrite)", file=sys.stderr)
+        print(
+            f"{dest} already exists (use --force to overwrite)",
+            file=sys.stderr,
+        )
         return 1
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(default_config.__file__, dest)
@@ -93,8 +103,14 @@ def cmd_init_config(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="macintile", description=__doc__)
-    parser.add_argument("-c", "--config", help="config file (default: ~/.config/macintile/config.py)")
-    parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
+    parser.add_argument(
+        "-c",
+        "--config",
+        help="config file (default: ~/.config/macintile/config.py)",
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="debug logging"
+    )
     parser.add_argument("--version", action="version", version=version())
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("run", help="run the window manager (default)")
@@ -108,7 +124,12 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
         datefmt="%H:%M:%S",
     )
-    handlers = {"run": cmd_run, None: cmd_run, "check": cmd_check, "init-config": cmd_init_config}
+    handlers = {
+        "run": cmd_run,
+        None: cmd_run,
+        "check": cmd_check,
+        "init-config": cmd_init_config,
+    }
     return handlers[args.command](args)
 
 

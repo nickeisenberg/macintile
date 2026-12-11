@@ -62,7 +62,9 @@ class StatusBar:
             ("Reload config", "reload:"),
             ("Quit macintile", "quit:"),
         ):
-            mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, action, "")
+            mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                title, action, ""
+            )
             mi.setTarget_(self._target)
             menu.addItem_(mi)
         self.item.setMenu_(menu)

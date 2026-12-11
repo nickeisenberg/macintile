@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 from .geometry import Rect
@@ -37,3 +38,39 @@ class Screen:
 
     def __repr__(self) -> str:
         return f"<Screen {self.index} {self.rect}>"
+
+
+def affine_screen(group: Group, screens: Sequence[Screen]) -> Screen | None:
+    """The screen a group is pinned to, if that display exists."""
+    aff = group.screen_affinity
+    return (
+        screens[aff] if aff is not None and 0 <= aff < len(screens) else None
+    )
+
+
+def assign_groups(
+    screens: Sequence[Screen],
+    groups: Sequence[Group],
+    previous: Sequence[Group | None],
+) -> None:
+    """Give every screen a group: the one it showed before (``previous`` by
+    index), else the first free group pinned to it, else any free group."""
+    shown: set[Group] = set()
+
+    def first_free(screen: Screen) -> Group | None:
+        free = [g for g in groups if g not in shown]
+        pinned = [g for g in free if affine_screen(g, screens) is screen]
+        return (pinned or free or [None])[0]
+
+    for s in screens:
+        g = previous[s.index] if s.index < len(previous) else None
+        if g is None or g in shown:
+            g = first_free(s)
+        s.group = g
+        if g is not None:
+            shown.add(g)
+    for g in groups:
+        g.screen = None
+    for s in screens:
+        if s.group is not None:
+            s.group.screen = s

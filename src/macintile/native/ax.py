@@ -1,0 +1,207 @@
+"""Thin wrappers over the macOS Accessibility (AX) API: apps and windows."""
+
+from __future__ import annotations
+
+import contextlib
+import logging
+from collections.abc import Generator
+from typing import Any
+
+import ApplicationServices as AS
+from AppKit import (
+    NSApplication,
+    NSApplicationActivateIgnoringOtherApps,
+    NSRunningApplication,
+)
+from Quartz import CGPoint, CGSize
+
+from ..geometry import Rect
+from . import skylight
+
+log = logging.getLogger(__name__)
+
+OK = AS.kAXErrorSuccess
+MESSAGING_TIMEOUT = 0.5  # seconds; stops a hung app from freezing us
+
+
+def is_trusted(prompt: bool = False) -> bool:
+    """Whether this process has the Accessibility permission; with
+    ``prompt``, ask macOS to show its permission dialog if not."""
+    if prompt:
+        opts = {AS.kAXTrustedCheckOptionPrompt: True}
+        return bool(AS.AXIsProcessTrustedWithOptions(opts))
+    return bool(AS.AXIsProcessTrusted())
+
+
+def get(el: Any, attr: str) -> Any:
+    err, val = AS.AXUIElementCopyAttributeValue(el, attr, None)
+    return val if err == OK else None
+
+
+def set_(el: Any, attr: str, value: Any) -> bool:
+    return AS.AXUIElementSetAttributeValue(el, attr, value) == OK
+
+
+_system_wide = AS.AXUIElementCreateSystemWide()
+AS.AXUIElementSetMessagingTimeout(_system_wide, MESSAGING_TIMEOUT)
+
+
+def focused_app_pid() -> int | None:
+    app = get(_system_wide, AS.kAXFocusedApplicationAttribute)
+    if app is None:
+        return None
+    err, pid = AS.AXUIElementGetPid(app, None)
+    return pid if err == OK else None
+
+
+def focus_self() -> None:
+    """Make this (windowless) process the front app, so keystrokes go
+    nowhere: how an empty group gets "focus"."""
+    if not skylight.focus_self():
+        NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+
+
+class AXApp:
+    def __init__(
+        self, pid: int, name: str | None, bundle_id: str | None
+    ) -> None:
+        self.pid = pid
+        self.name = name
+        self.bundle_id = bundle_id
+        self.element = AS.AXUIElementCreateApplication(pid)
+        AS.AXUIElementSetMessagingTimeout(self.element, MESSAGING_TIMEOUT)
+
+    def window_elements(self) -> list[Any]:
+        return list(get(self.element, AS.kAXWindowsAttribute) or [])
+
+    def focused_window_element(self) -> Any:
+        return get(self.element, AS.kAXFocusedWindowAttribute)
+
+    def activate(self) -> None:
+        if not set_(self.element, AS.kAXFrontmostAttribute, True):
+            app = (
+                NSRunningApplication.runningApplicationWithProcessIdentifier_(
+                    self.pid
+                )
+            )
+            if app is not None:
+                app.activateWithOptions_(
+                    NSApplicationActivateIgnoringOtherApps
+                )
+
+    @contextlib.contextmanager
+    def no_enhanced_ui(self) -> Generator[None, None, None]:
+        """Apps with AXEnhancedUserInterface on (set by some assistive tools)
+        animate every move/resize; switch it off while we place windows."""
+        enabled = get(self.element, "AXEnhancedUserInterface")
+        if enabled:
+            set_(self.element, "AXEnhancedUserInterface", False)
+        try:
+            yield
+        finally:
+            if enabled:
+                set_(self.element, "AXEnhancedUserInterface", True)
+
+    def __repr__(self) -> str:
+        return f"<AXApp {self.name} pid={self.pid}>"
+
+
+class AXWindow:
+    def __init__(self, element: Any, app: AXApp) -> None:
+        self.element = element
+        self.app = app
+        self.wid = skylight.window_id(element)
+
+    @property
+    def key(self) -> Any:
+        """Stable identity for this window."""
+        return (self.app.pid, self.wid) if self.wid else ("el", self.element)
+
+    # -- attributes ---------------------------------------------------------
+
+    @property
+    def app_name(self) -> str | None:
+        return self.app.name
+
+    @property
+    def bundle_id(self) -> str | None:
+        return self.app.bundle_id
+
+    @property
+    def title(self) -> str | None:
+        return get(self.element, AS.kAXTitleAttribute)
+
+    @property
+    def role(self) -> str | None:
+        return get(self.element, AS.kAXRoleAttribute)
+
+    @property
+    def subrole(self) -> str | None:
+        return get(self.element, AS.kAXSubroleAttribute)
+
+    @property
+    def minimized(self) -> bool:
+        return bool(get(self.element, AS.kAXMinimizedAttribute))
+
+    @property
+    def fullscreen(self) -> bool:
+        return bool(get(self.element, "AXFullScreen"))
+
+    @property
+    def resizable(self) -> bool:
+        err, settable = AS.AXUIElementIsAttributeSettable(
+            self.element, AS.kAXSizeAttribute, None
+        )
+        return err == OK and bool(settable)
+
+    def frame(self) -> Rect | None:
+        pos = get(self.element, AS.kAXPositionAttribute)
+        size = get(self.element, AS.kAXSizeAttribute)
+        if pos is None or size is None:
+            return None
+        _, p = AS.AXValueGetValue(pos, AS.kAXValueCGPointType, None)
+        _, s = AS.AXValueGetValue(size, AS.kAXValueCGSizeType, None)
+        return Rect(p.x, p.y, s.width, s.height)
+
+    # -- actions ------------------------------------------------------------
+
+    def _set_pos(self, x: float, y: float) -> None:
+        v = AS.AXValueCreate(AS.kAXValueCGPointType, CGPoint(x, y))
+        set_(self.element, AS.kAXPositionAttribute, v)
+
+    def _set_size(self, w: float, h: float) -> None:
+        v = AS.AXValueCreate(AS.kAXValueCGSizeType, CGSize(w, h))
+        set_(self.element, AS.kAXSizeAttribute, v)
+
+    def set_frame(self, r: Rect) -> None:
+        r = r.rounded()
+        cur = self.frame()
+        if cur is not None and cur.close_to(r):
+            return
+        with self.app.no_enhanced_ui():
+            # size, move, size: moving between displays can clamp the size
+            self._set_size(r.w, r.h)
+            self._set_pos(r.x, r.y)
+            self._set_size(r.w, r.h)
+
+    def move(self, x: float, y: float) -> None:
+        with self.app.no_enhanced_ui():
+            self._set_pos(round(x), round(y))
+
+    def raise_(self) -> None:
+        AS.AXUIElementPerformAction(self.element, AS.kAXRaiseAction)
+
+    def focus(self) -> None:
+        if not (self.wid and skylight.focus_window(self.app.pid, self.wid)):
+            log.debug("private focus unavailable for %r; using AX", self)
+            set_(self.element, AS.kAXMainAttribute, True)
+            self.app.activate()
+        self.raise_()
+
+    def close(self) -> None:
+        button = get(self.element, AS.kAXCloseButtonAttribute)
+        if button is not None:
+            AS.AXUIElementPerformAction(button, AS.kAXPressAction)
+
+    def __repr__(self) -> str:
+        return f"<AXWindow {self.app.name} wid={self.wid}>"
