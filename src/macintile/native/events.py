@@ -123,12 +123,19 @@ class _Observer(NSObject):
 AppCallback = Callable[[Any], None]  # gets an NSRunningApplication
 
 
+def _observer(callbacks: dict[str, Callable[..., None]]) -> _Observer:
+    obs = _Observer.alloc().initWithCallbacks_(callbacks)
+    if obs is None:  # Cocoa's init returns nil when it fails
+        raise RuntimeError("could not create a notification observer")
+    return obs
+
+
 def observe_apps(
     launched: AppCallback, terminated: AppCallback, activated: AppCallback
 ) -> Any:
     """Call back on app launch, quit and activation. Returns the observer;
     keep a reference to it."""
-    obs = _Observer.alloc().initWithCallbacks_(
+    obs = _observer(
         {
             "launched": launched,
             "terminated": terminated,
@@ -148,7 +155,7 @@ def observe_apps(
 def observe_screens(changed: Callable[[], None]) -> Any:
     """Call back when displays are added, removed or rearranged. Returns the
     observer; keep a reference to it."""
-    obs = _Observer.alloc().initWithCallbacks_({"screens_changed": changed})
+    obs = _observer({"screens_changed": changed})
     NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
         obs,
         "screensChanged:",
