@@ -12,9 +12,9 @@ from typing import Any
 import ApplicationServices as AS
 from AppKit import NSApplicationActivationPolicyRegular, NSWorkspace
 
-from ..rules import Kind
-from . import ax, runloop
-from .events import AppObserver, observe_apps
+from macintile.native import ax, runloop
+from macintile.native.events import AppObserver, observe_apps
+from macintile.rules import Kind
 
 log = logging.getLogger(__name__)
 

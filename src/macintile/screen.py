@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from .geometry import Rect
+from macintile.geometry import Rect
 
 if TYPE_CHECKING:
-    from .group import Group
+    from macintile.group import Group
 
 
 class Screen:

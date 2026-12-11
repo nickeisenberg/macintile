@@ -1,4 +1,5 @@
-"""Starting macintile at login: ``Macintile.app`` and a LaunchAgent.
+"""The login service (``macintile service``): ``Macintile.app`` and a
+LaunchAgent that start macintile at login.
 
 * ``~/Applications/Macintile.app`` holds a compiled launcher
   (``launcher.swift``) that runs the command in
@@ -15,14 +16,17 @@ from __future__ import annotations
 import hashlib
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
 import time
+from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-from .. import paths
+from macintile import paths
+from macintile.errors import MacintileError
 
 LABEL = "local.macintile"
 APP = Path.home() / "Applications" / "Macintile.app"
@@ -38,39 +42,83 @@ APP_VERSION = "1"
 AT_LOGIN_ENV = "MACINTILE_AT_LOGIN"
 
 
-class InstallError(Exception):
+class ServiceError(MacintileError):
     pass
 
 
-def install(command: list[str], start: bool = True) -> bool:
-    """Set macintile up to start at login, running ``command``; start it now
-    too with ``start``. Returns whether the app was (re)built, which means
-    the Accessibility permission must be granted (again)."""
+@dataclass(frozen=True)
+class Status:
+    enabled: bool  # starts at login
+    loaded: bool  # launchd has the service (it runs, or will be restarted)
+    pid: int | None  # the launcher's, while it runs
+    last_exit: str | None  # launchd's "last exit code", if it ever exited
+    command: list[str] | None  # what the launcher runs
+
+
+def enable(command: list[str]) -> bool:
+    """Start macintile at login, running ``command``, and start it now.
+    Returns whether the app was (re)built, which means the Accessibility
+    permission must be granted (again)."""
     built = build_app()
     paths.permission_asked_file().unlink(missing_ok=True)
     write_command(command)
     write_agent()
-    if start:
-        restart_agent()
+    reload_agent()
     return built
 
 
-def uninstall() -> None:
-    _launchctl("bootout", f"{_domain()}/{LABEL}", check=False)
+def disable() -> None:
+    """Stop macintile and no longer start it at login."""
+    _launchctl("bootout", _target(), check=False)
     AGENT.unlink(missing_ok=True)
     paths.launch_command_file().unlink(missing_ok=True)
     paths.permission_asked_file().unlink(missing_ok=True)
     shutil.rmtree(APP, ignore_errors=True)
 
 
-def is_installed() -> bool:
+def restart() -> None:
+    """Restart the login macintile (it restores its windows on the way out),
+    or start it if it isn't running."""
+    if not is_enabled():
+        raise ServiceError(
+            "the service is not enabled; run `macintile service enable`"
+        )
+    if is_loaded():
+        _launchctl("kickstart", "-k", _target(), check=True)
+    else:
+        reload_agent()
+
+
+def status() -> Status:
+    printed = _launchctl("print", _target(), check=False)
+    loaded = printed.returncode == 0
+    return Status(
+        enabled=is_enabled(),
+        loaded=loaded,
+        pid=_pid(printed.stdout) if loaded else None,
+        last_exit=_field(printed.stdout, "last exit code") if loaded else None,
+        command=read_command(),
+    )
+
+
+def is_enabled() -> bool:
     return AGENT.exists() and EXECUTABLE.exists()
 
 
 def is_loaded() -> bool:
     """Whether launchd has the LaunchAgent loaded (and so runs macintile)."""
-    target = f"{_domain()}/{LABEL}"
-    return _launchctl("print", target, check=False).returncode == 0
+    return _launchctl("print", _target(), check=False).returncode == 0
+
+
+def _field(printed: str, name: str) -> str | None:
+    """A ``name = value`` line of ``launchctl print``."""
+    match = re.search(rf"^\s*{re.escape(name)} = (.+)$", printed, re.M)
+    return match.group(1).strip() if match else None
+
+
+def _pid(printed: str) -> int | None:
+    pid = _field(printed, "pid")
+    return int(pid) if pid and pid.isdigit() else None
 
 
 # -- the app ----------------------------------------------------------------
@@ -91,7 +139,7 @@ def build_app() -> bool:
     if EXECUTABLE.exists() and STAMP.exists() and STAMP.read_text() == digest:
         return False
     if shutil.which("swiftc") is None:
-        raise InstallError(
+        raise ServiceError(
             "swiftc not found; install the Xcode Command Line Tools "
             "(xcode-select --install)"
         )
@@ -153,6 +201,14 @@ def write_command(command: list[str]) -> None:
     path.write_text("\n".join(command) + "\n")
 
 
+def read_command() -> list[str] | None:
+    try:
+        text = paths.launch_command_file().read_text()
+    except OSError:
+        return None
+    return [line for line in text.splitlines() if line]
+
+
 # -- the LaunchAgent --------------------------------------------------------
 
 
@@ -189,10 +245,9 @@ def _agent_plist(state: Path) -> dict:
     }
 
 
-def restart_agent() -> None:
+def reload_agent() -> None:
     """(Re)load the LaunchAgent, which starts macintile."""
-    target = f"{_domain()}/{LABEL}"
-    _launchctl("bootout", target, check=False)
+    _launchctl("bootout", _target(), check=False)
     error = ""
     for attempt in range(10):  # bootout finishes asynchronously
         done = _launchctl("bootstrap", _domain(), str(AGENT), check=False)
@@ -200,11 +255,15 @@ def restart_agent() -> None:
             return
         error = done.stderr.strip()
         time.sleep(0.3 * (attempt + 1))
-    raise InstallError(f"launchctl bootstrap failed: {error}")
+    raise ServiceError(f"launchctl bootstrap failed: {error}")
 
 
 def _domain() -> str:
     return f"gui/{os.getuid()}"
+
+
+def _target() -> str:
+    return f"{_domain()}/{LABEL}"
 
 
 def _launchctl(*args: str, check: bool) -> subprocess.CompletedProcess:
@@ -212,11 +271,13 @@ def _launchctl(*args: str, check: bool) -> subprocess.CompletedProcess:
         ["launchctl", *args], capture_output=True, text=True, check=False
     )
     if check and done.returncode != 0:
-        raise InstallError(f"launchctl {args[0]} failed: {done.stderr}")
+        raise ServiceError(
+            f"launchctl {args[0]} failed: {done.stderr.strip()}"
+        )
     return done
 
 
 def _run(cmd: list[str], what: str) -> None:
     done = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if done.returncode != 0:
-        raise InstallError(f"{what} failed:\n{done.stderr.strip()}")
+        raise ServiceError(f"{what} failed:\n{done.stderr.strip()}")

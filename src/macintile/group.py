@@ -11,11 +11,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from . import config
-from .layout.base import Layout
+from macintile import config
+from macintile.layout.base import Layout
 
 if TYPE_CHECKING:
-    from .screen import Screen
+    from macintile.screen import Screen
 
 
 class Group:
