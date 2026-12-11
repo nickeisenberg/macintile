@@ -365,7 +365,8 @@ class WindowManager:
             else:
                 log.debug("giving up on %s", app)
                 self._adding.discard(pid)
-                self._ignored.add(pid)
+                if not running.isTerminated():  # a dead pid may be reused
+                    self._ignored.add(pid)
             return
         self._adding.discard(pid)
         self.apps[pid] = _AppState(app, observer)
@@ -380,12 +381,8 @@ class WindowManager:
             return None
         subrole = w.subrole
         if subrole == AS.kAXStandardWindowSubrole:
-            title = w.title
-            for rule in self.config.float_rules:
-                if rule.compare(w.app.name, w.app.bundle_id, title):
-                    return "float"
-                if rule.func is not None and rule.func(w):
-                    return "float"
+            if any(rule.compare(w) for rule in self.config.float_rules):
+                return "float"
             return "tile" if w.resizable else "float"
         if subrole in (AS.kAXDialogSubrole, AS.kAXFloatingWindowSubrole, AS.kAXSystemDialogSubrole):
             return "float"
