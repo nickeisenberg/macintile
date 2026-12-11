@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.1.6, released 2026-12-11:
     * features
     * bugfixes
       - a tiled window dragged or resized on its own screen snaps back to
