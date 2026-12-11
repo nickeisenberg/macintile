@@ -1,6 +1,10 @@
 macintile master branch:
     * features
     * bugfixes
+      - the service's PATH leaves out every Python venv, not only
+        macintile's own: a venv already on the PATH of the shell running
+        `service enable` no longer follows into every terminal macintile
+        opens; run `macintile service enable` again to apply
 
 macintile 0.1.4, released 2026-12-11:
     * features

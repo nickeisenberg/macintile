@@ -96,21 +96,17 @@ def test_launchctl_print_fields():
     assert autostart._field(LAUNCHCTL_PRINT, "nothing") is None
 
 
-def test_service_path_drops_own_venv_and_repeats():
-    from pathlib import Path
-
+def test_service_path_drops_venvs_and_repeats(tmp_path):
     from macintile.native.autostart import service_path
 
+    venvs = [tmp_path / "home" / ".venv", tmp_path / "repo" / ".venv"]
+    for venv in venvs:
+        (venv / "bin").mkdir(parents=True)
+        (venv / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    conda = tmp_path / "miniforge3" / "bin"  # not a venv: kept
+    conda.mkdir(parents=True)
     path = ":".join(
-        [
-            "/h/.venv/bin",
-            "/r/.venv/bin",
-            "/usr/bin",
-            "/h/.venv/bin",
-            "/r/.venv/bin/",
-        ]
+        [str(venvs[0] / "bin"), "/usr/bin", str(conda), str(venvs[1] / "bin")]
     )
-    assert service_path(path, Path("/r/.venv/bin")) == (
-        "/h/.venv/bin:/usr/bin"
-    )
-    assert service_path("/a::/b:/a", None) == "/a:/b"
+    assert service_path(path) == f"/usr/bin:{conda}"
+    assert service_path("/a::/b:/a") == "/a:/b"

@@ -19,7 +19,6 @@ import plistlib
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -226,8 +225,7 @@ def _agent_plist(state: Path) -> dict:
     # spawn commands and the launcher's paths depend on.
     env = {
         "PATH": service_path(
-            os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin"),
-            _own_venv_bin(),
+            os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")
         ),
         AT_LOGIN_ENV: "1",
     }
@@ -249,24 +247,24 @@ def _agent_plist(state: Path) -> dict:
     }
 
 
-def service_path(path: str, venv_bin: Path | None) -> str:
-    """The PATH for the service: this shell's, without macintile's own venv
-    (every app macintile starts inherits the PATH, and a terminal would
-    then find that venv's commands) and without repeated entries."""
-    skip = os.path.normpath(venv_bin) if venv_bin is not None else None
+def service_path(path: str) -> str:
+    """The PATH for the service: this shell's, without any Python venv and
+    without repeated entries.
+
+    Every app macintile starts inherits its PATH, so a venv left on it
+    would follow into every terminal opened from a key, and from there
+    into the next `service enable`. A shell adds back the venvs it wants
+    when it starts."""
     kept: list[str] = []
     for entry in path.split(os.pathsep):
-        if not entry or os.path.normpath(entry) == skip or entry in kept:
+        if not entry or entry in kept or _is_venv_bin(entry):
             continue
         kept.append(entry)
     return os.pathsep.join(kept)
 
 
-def _own_venv_bin() -> Path | None:
-    """The bin directory of the venv macintile runs from, if it does."""
-    if sys.prefix == sys.base_prefix:
-        return None
-    return Path(sys.prefix) / "bin"
+def _is_venv_bin(entry: str) -> bool:
+    return (Path(entry).parent / "pyvenv.cfg").is_file()
 
 
 def reload_agent() -> None:
