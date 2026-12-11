@@ -94,3 +94,23 @@ def test_launchctl_print_fields():
     assert autostart._pid(LAUNCHCTL_PRINT) == 4321
     assert autostart._field(LAUNCHCTL_PRINT, "last exit code") == "1"
     assert autostart._field(LAUNCHCTL_PRINT, "nothing") is None
+
+
+def test_service_path_drops_own_venv_and_repeats():
+    from pathlib import Path
+
+    from macintile.native.autostart import service_path
+
+    path = ":".join(
+        [
+            "/h/.venv/bin",
+            "/r/.venv/bin",
+            "/usr/bin",
+            "/h/.venv/bin",
+            "/r/.venv/bin/",
+        ]
+    )
+    assert service_path(path, Path("/r/.venv/bin")) == (
+        "/h/.venv/bin:/usr/bin"
+    )
+    assert service_path("/a::/b:/a", None) == "/a:/b"
