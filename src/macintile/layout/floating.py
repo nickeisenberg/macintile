@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ..geometry import Rect
-from .base import Layout, Placement, Win
+from macintile.geometry import Rect
+from macintile.layout.base import Layout, Placement, Win
 
 
 class Floating(Layout):

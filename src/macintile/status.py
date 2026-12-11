@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from .group import Group
-from .screen import Screen, affine_screen
+from macintile.group import Group
+from macintile.screen import Screen, affine_screen
 
 
 def format_status(

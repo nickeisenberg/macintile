@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any, Literal
 
-from .config import Match
+from macintile.config import Match
 
 Kind = Literal["tile", "float"]
 

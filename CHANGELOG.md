@@ -1,11 +1,22 @@
 macintile master branch:
     * features
+      - command line reworked (breaking):
+        `macintile service enable | disable | restart | status` replace
+        `install` / `uninstall` and add restart and status; `run` must be
+        named (`macintile` alone shows help); `-v` is `--version`, debug
+        logging is `run --verbose`; `--log-file` belongs to `run`
+      - the default config is written on the first run without one;
+        `init-config` is gone
+      - shell tab completion (argcomplete)
+      - imports are absolute only (ruff TID252)
       - licensed under MIT
       - native/ is type-checked: typings/ declares the pyobjc names it
         uses; pyright runs on the whole project in CI
       - CI tests on macOS 15 and 26, and checks every Apple name
         macintile uses exists there
     * bugfixes
+      - after a crash, floating windows the crashed macintile had hidden
+        come back on screen (tiled ones already did)
 
 macintile 0.1.2, released 2026-12-11:
     * features

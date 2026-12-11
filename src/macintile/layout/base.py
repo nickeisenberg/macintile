@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Hashable
 from typing import Any, ClassVar, TypeVar
 
-from ..geometry import Rect
+from macintile.geometry import Rect
 
 Win = Hashable
 # (window, rect) to show the window there, or (window, None) to hide it.

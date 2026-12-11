@@ -1,5 +1,5 @@
-from .base import Layout
-from .columns import Columns
-from .floating import Floating
+from macintile.layout.base import Layout
+from macintile.layout.columns import Columns
+from macintile.layout.floating import Floating
 
 __all__ = ["Columns", "Floating", "Layout"]

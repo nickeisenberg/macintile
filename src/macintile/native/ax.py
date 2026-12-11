@@ -15,8 +15,8 @@ from AppKit import (
 )
 from Quartz import CGPoint, CGSize
 
-from ..geometry import Rect
-from . import skylight
+from macintile.geometry import Rect
+from macintile.native import skylight
 
 log = logging.getLogger(__name__)
 
