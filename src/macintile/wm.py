@@ -594,7 +594,9 @@ class WindowManager:
 
     def focus_window(self, win: Window | None) -> None:
         if win is None or win.group is None:
+            log.debug("focus: nothing to focus")
             return
+        log.debug("focus %r (group %s)", win, win.group.name)
         win.ax.focus()
         self.focused = win
         win.group.focus(win)
