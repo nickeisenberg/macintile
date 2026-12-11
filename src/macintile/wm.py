@@ -21,7 +21,7 @@ from macintile.layout import Layout
 from macintile.native import ax, desktop, displays, runloop
 from macintile.native.apps import AppTracker
 from macintile.native.events import observe_screens
-from macintile.native.input import HotkeyTap, user_switched_focus
+from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
 from macintile.native.statusbar import StatusBar
 from macintile.rules import Kind, classify
 from macintile.screen import Screen, affine_screen, assign_groups
@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 FOCUS_DELAY = 0.02  # coalesce bursts of focus notifications
 REFOCUS_AFTER_CLOSE = 1.0  # seconds; see _follow_into_hidden_group
 FLOAT_SIZE = (0.6, 0.7)  # of the screen, for windows made floating
+MOVE_SETTLE = 0.3  # s without moves (and mouse up) before a drag counts
 
 
 class WindowManager:
@@ -51,12 +52,15 @@ class WindowManager:
             on_windows=self._on_windows,
             on_focus=self._schedule_focus_sync,
             on_close=self._on_close,
+            on_moved=self._on_moved,
         )
         self._current_screen = 0
         # Screen focused while it shows an empty group (see focus_group).
         self._sticky_screen: int | None = None
         self._last_close = 0.0
         self._focus_scheduled = False
+        self._last_move = 0.0
+        self._move_check_scheduled = False
         self._stopped = False
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
@@ -330,6 +334,71 @@ class WindowManager:
 
     def _on_close(self) -> None:
         self._last_close = time.monotonic()
+
+    # ======================================================================
+    # windows dragged to another screen
+    # ======================================================================
+
+    def _on_moved(self) -> None:
+        self._last_move = time.monotonic()
+        if not self._move_check_scheduled:
+            self._move_check_scheduled = True
+            runloop.call_later(MOVE_SETTLE, self._run_move_check)
+
+    def _run_move_check(self) -> None:
+        """Once the drag is over (mouse up, nothing moved for a moment),
+        let windows that changed screens join the group shown there."""
+        settling = time.monotonic() - self._last_move < MOVE_SETTLE
+        if settling or mouse_down():
+            runloop.call_later(MOVE_SETTLE, self._run_move_check)
+            return
+        self._move_check_scheduled = False
+        try:
+            self.adopt_moved_windows()
+        except Exception:
+            log.exception("checking moved windows failed")
+
+    def adopt_moved_windows(self) -> None:
+        """A window dragged onto another screen joins the group shown there,
+        floating or tiled as it was, and both groups are laid out again."""
+        touched: set[Group] = set()
+        moved: Window | None = None
+        for win in list(self.windows.values()):
+            src = win.group
+            if win.hidden or src is None or src.screen is None:
+                continue
+            frame = win.ax.frame()
+            if frame is None:
+                continue
+            dest = self._screen_at(*frame.center)
+            if dest is None or dest is src.screen or dest.group is None:
+                continue
+            log.info(
+                "%r dragged to screen %d: joins group %s",
+                win,
+                dest.index,
+                dest.group.name,
+            )
+            floating = win in src.floating
+            src.remove(win)
+            dest.group.add(win, floating=floating)
+            touched |= {src, dest.group}
+            moved = win
+        for group in touched:
+            group.layout_all()
+        if moved is not None and moved.group is not None:
+            self.focused = moved
+            if moved.group.screen is not None:
+                self._current_screen = moved.group.screen.index
+            moved.group.focus(moved)
+        if touched:
+            self.update_status()
+
+    def _screen_at(self, x: float, y: float) -> Screen | None:
+        for screen in self.screens:
+            if screen.frame.contains_point(x, y):
+                return screen
+        return None
 
     # ======================================================================
     # focus from the OS
