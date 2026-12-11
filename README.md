@@ -1,7 +1,7 @@
 # macintile
 
-A minimal tiling window manager for macOS, configured in Python the way
-qtile is. If you know qtile, the config will look familiar: `Key`,
+A minimal tiling window manager heavily inspired by `qtile` for macOS,
+configured in Python. If you know qtile, the config will look familiar: `Key`,
 `Group`, `Match` and `lazy.layout.left()`.
 
 - **Columns layout**, after qtile's: focus, shuffle and grow with the
