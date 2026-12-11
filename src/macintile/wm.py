@@ -167,7 +167,9 @@ class WindowManager:
         log.info("reloaded keys and float rules (restart to apply group/layout changes)")
 
     def shutdown(self) -> None:
-        AppHelper.stopEventLoop()
+        log.info("shutting down")
+        self.restore_all()
+        NSApplication.sharedApplication().terminate_(None)
 
     def retile(self) -> None:
         for app in list(self.apps):
@@ -216,9 +218,12 @@ class WindowManager:
             "macintile running: %d screen(s), %d window(s)", len(self.screens), len(self.windows)
         )
 
-        MachSignals.signal(signal.SIGTERM, lambda _sig: AppHelper.stopEventLoop())
+        # AppHelper only installs its own SIGINT handler when it creates NSApp,
+        # which we already did, so handle ctrl-c / SIGTERM ourselves.
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            MachSignals.signal(sig, lambda _sig: self.shutdown())
         try:
-            AppHelper.runEventLoop(installInterrupt=True)
+            AppHelper.runEventLoop()
         finally:
             self.restore_all()
 
