@@ -42,7 +42,9 @@ def _load_module(path: Path | None) -> ModuleType:
     directory = str(path.parent)
     if directory not in sys.path:
         sys.path.insert(0, directory)  # let the config import its own helpers
-    spec = importlib.util.spec_from_file_location("macintile_user_config", path)
+    spec = importlib.util.spec_from_file_location(
+        "macintile_user_config", path
+    )
     if spec is None or spec.loader is None:
         raise ConfigError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
@@ -56,7 +58,8 @@ def _load_module(path: Path | None) -> ModuleType:
 
 
 def load(path: str | Path | None = None) -> Config:
-    """Load ``path``, else the default location, else the bundled default config."""
+    """Load ``path``, else the default location, else the bundled
+    default config."""
     if path is not None:
         p: Path | None = Path(path).expanduser()
         if not p.exists():
@@ -73,7 +76,10 @@ def load(path: str | Path | None = None) -> Config:
     cfg = Config(
         path=p,
         keys=list(getattr(module, "keys", [])),
-        groups=list(getattr(module, "groups", None) or [Group(str(i)) for i in range(1, 10)]),
+        groups=list(
+            getattr(module, "groups", None)
+            or [Group(str(i)) for i in range(1, 10)]
+        ),
         layouts=list(getattr(module, "layouts", None) or [Columns()]),
         float_rules=list(getattr(module, "float_rules", [])),
     )

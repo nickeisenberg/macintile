@@ -37,7 +37,8 @@ class Rect:
         return dx * dy if dx > 0 and dy > 0 else 0
 
     def shrink(self, margin: Margin) -> Rect:
-        """Shrink by a margin: a number, or [top, right, bottom, left] like qtile."""
+        """Shrink by a margin: a number, or [top, right, bottom, left]
+        like qtile."""
         if isinstance(margin, (int, float)):
             top = right = bottom = left = margin
         else:
@@ -61,19 +62,21 @@ class Rect:
         )
 
     def centered(self, frac_w: float, frac_h: float) -> Rect:
-        """A rect of the given fraction of this one's size, centred inside it."""
+        """A rect of the given fraction of this one's size, centred in it."""
         w, h = self.w * frac_w, self.h * frac_h
-        return Rect(self.x + (self.w - w) / 2, self.y + (self.h - h) / 2, w, h).rounded()
+        return Rect(
+            self.x + (self.w - w) / 2, self.y + (self.h - h) / 2, w, h
+        ).rounded()
 
 
 def hide_position(
     screen: Rect, size: tuple[float, float], others: Sequence[Rect]
 ) -> tuple[float, float]:
-    """Where to park a window of ``size`` so that it is (almost) off ``screen``.
+    """Where to park a window of ``size`` so it is (almost) off ``screen``.
 
     macOS has no public API to hide one window of an app, so hidden windows are
-    moved into a corner with a 1px sliver left on screen. The corner is chosen so
-    the parked window does not land on a neighbouring display.
+    moved into a corner with a 1px sliver left on screen. The corner is
+    chosen so the parked window does not land on a neighbouring display.
     """
     w, h = size
     candidates = [

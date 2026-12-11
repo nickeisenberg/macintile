@@ -19,7 +19,9 @@ if TYPE_CHECKING:
 
 
 class Group:
-    def __init__(self, wm: Any, spec: config.Group, layouts: Sequence[Layout]) -> None:
+    def __init__(
+        self, wm: Any, spec: config.Group, layouts: Sequence[Layout]
+    ) -> None:
         self.wm = wm
         self.name = spec.name
         self.label = spec.label or spec.name
@@ -29,7 +31,9 @@ class Group:
         if spec.layout is not None:
             names = [layout.name for layout in self.layouts]
             if spec.layout.lower() not in names:
-                raise ValueError(f"group {spec.name!r}: no layout named {spec.layout!r}")
+                raise ValueError(
+                    f"group {spec.name!r}: no layout named {spec.layout!r}"
+                )
             self.current_layout = names.index(spec.layout.lower())
         self.windows: list[Any] = []
         self.floating: set[Any] = set()
@@ -47,7 +51,9 @@ class Group:
     def current_window(self) -> Any:
         """The window that should have focus when this group is shown."""
         last = self.focus_history[-1] if self.focus_history else None
-        if last is not None and (last in self.floating or last is self.fullscreen):
+        if last is not None and (
+            last in self.floating or last is self.fullscreen
+        ):
             return last
         return self.layout.current_window or last
 

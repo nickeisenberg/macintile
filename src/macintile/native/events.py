@@ -1,4 +1,4 @@
-"""Event sources: per-app AX observers and NSWorkspace notifications."""
+"""Event sources: per-app AX observers, and app / display notifications."""
 
 from __future__ import annotations
 
@@ -42,31 +42,41 @@ AXHandler = Callable[[int, Any, str], None]
 
 
 class AppObserver:
-    """Delivers AX notifications for one application to ``handler(pid, element, name)``."""
+    """Delivers one app's AX notifications to
+    ``handler(pid, element, name)``."""
 
     def __init__(self, pid: int, app_element: Any, handler: AXHandler) -> None:
         self.pid = pid
         self.app_element = app_element
 
         @objc.callbackFor(AS.AXObserverCreate)
-        def callback(observer: Any, element: Any, notification: str, refcon: Any) -> None:
+        def callback(
+            observer: Any, element: Any, notification: str, refcon: Any
+        ) -> None:
             try:
                 handler(pid, element, str(notification))
             except Exception:
-                log.exception("error handling %s for pid %s", notification, pid)
+                log.exception(
+                    "error handling %s for pid %s", notification, pid
+                )
 
         self._callback = callback  # keep alive
         err, self._observer = AS.AXObserverCreate(pid, callback, None)
         if err != AS.kAXErrorSuccess:
             raise OSError(f"AXObserverCreate failed for pid {pid}: {err}")
         self._source = AS.AXObserverGetRunLoopSource(self._observer)
-        CFRunLoopAddSource(CFRunLoopGetMain(), self._source, kCFRunLoopCommonModes)
+        CFRunLoopAddSource(
+            CFRunLoopGetMain(), self._source, kCFRunLoopCommonModes
+        )
 
     def watch_app(self) -> bool:
-        """Subscribe to app-level notifications. False if the app isn't ready yet."""
+        """Subscribe to app-level notifications. False if the app isn't
+        ready yet."""
         ok = True
         for name in APP_NOTIFICATIONS:
-            err = AS.AXObserverAddNotification(self._observer, self.app_element, name, None)
+            err = AS.AXObserverAddNotification(
+                self._observer, self.app_element, name, None
+            )
             ok = ok and err in _REGISTERED
         return ok
 
@@ -75,14 +85,16 @@ class AppObserver:
             AS.AXObserverAddNotification(self._observer, element, name, None)
 
     def close(self) -> None:
-        CFRunLoopRemoveSource(CFRunLoopGetMain(), self._source, kCFRunLoopCommonModes)
+        CFRunLoopRemoveSource(
+            CFRunLoopGetMain(), self._source, kCFRunLoopCommonModes
+        )
 
 
-class _WorkspaceObserver(NSObject):
-    """Forwards NSWorkspace / NSApplication notifications to Python callbacks."""
+class _Observer(NSObject):
+    """Forwards notifications to Python callbacks, by name."""
 
     def initWithCallbacks_(self, callbacks: dict[str, Callable[..., None]]):
-        self = objc.super(_WorkspaceObserver, self).init()
+        self = objc.super(_Observer, self).init()
         if self is None:
             return None
         self.callbacks = callbacks
@@ -108,33 +120,39 @@ class _WorkspaceObserver(NSObject):
         self._fire("screens_changed")
 
 
-def observe_workspace(
-    launched: Callable[[Any], None],
-    terminated: Callable[[Any], None],
-    activated: Callable[[Any], None],
-    screens_changed: Callable[[], None],
+AppCallback = Callable[[Any], None]  # gets an NSRunningApplication
+
+
+def observe_apps(
+    launched: AppCallback, terminated: AppCallback, activated: AppCallback
 ) -> Any:
-    """Register for app launch/quit/activate and display changes.
-    Returns the observer; keep a reference to it."""
-    obs = _WorkspaceObserver.alloc().initWithCallbacks_(
+    """Call back on app launch, quit and activation. Returns the observer;
+    keep a reference to it."""
+    obs = _Observer.alloc().initWithCallbacks_(
         {
             "launched": launched,
             "terminated": terminated,
             "activated": activated,
-            "screens_changed": screens_changed,
         }
     )
-    wc = NSWorkspace.sharedWorkspace().notificationCenter()
-    wc.addObserver_selector_name_object_(
-        obs, "appLaunched:", NSWorkspaceDidLaunchApplicationNotification, None
-    )
-    wc.addObserver_selector_name_object_(
-        obs, "appTerminated:", NSWorkspaceDidTerminateApplicationNotification, None
-    )
-    wc.addObserver_selector_name_object_(
-        obs, "appActivated:", NSWorkspaceDidActivateApplicationNotification, None
-    )
+    center = NSWorkspace.sharedWorkspace().notificationCenter()
+    for selector, name in (
+        ("appLaunched:", NSWorkspaceDidLaunchApplicationNotification),
+        ("appTerminated:", NSWorkspaceDidTerminateApplicationNotification),
+        ("appActivated:", NSWorkspaceDidActivateApplicationNotification),
+    ):
+        center.addObserver_selector_name_object_(obs, selector, name, None)
+    return obs
+
+
+def observe_screens(changed: Callable[[], None]) -> Any:
+    """Call back when displays are added, removed or rearranged. Returns the
+    observer; keep a reference to it."""
+    obs = _Observer.alloc().initWithCallbacks_({"screens_changed": changed})
     NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
-        obs, "screensChanged:", NSApplicationDidChangeScreenParametersNotification, None
+        obs,
+        "screensChanged:",
+        NSApplicationDidChangeScreenParametersNotification,
+        None,
     )
     return obs
