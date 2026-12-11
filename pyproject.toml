@@ -30,7 +30,7 @@ Issues = "https://github.com/nickeisenberg/macintile/issues"
 Changelog = "https://github.com/nickeisenberg/macintile/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "pyright"]
 
 [project.scripts]
 macintile = "macintile.cli:main"
@@ -60,5 +60,11 @@ ignore = ["RUF001"]
 testpaths = ["tests"]
 
 [tool.pyright]
+# typings/ holds stubs for the pyobjc names native/ uses (see its README)
+include = ["src", "tests"]
+stubPath = "typings"
+pythonVersion = "3.10"
+# the stubs in typings/ stand in for pyobjc, also where it isn't installed
+reportMissingModuleSource = "none"
 venvPath = "."
 venv = ".venv"
