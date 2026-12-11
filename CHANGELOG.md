@@ -20,3 +20,6 @@ macintile master branch:
       - Apps that never announce their launch (a bare `alacritty` binary)
         are picked up when they come to the front, and by a 2s rescan
       - Ctrl-C, SIGTERM and Quit stop macintile and restore hidden windows
+      - Focusing a window on the other monitor (e.g. `alt+1` from group 7)
+        works: windows are focused through SkyLight like yabai/AeroSpace, as
+        macOS often ignores AX focus requests from a background process
