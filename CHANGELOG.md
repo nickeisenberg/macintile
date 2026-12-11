@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.1.5, released 2026-12-11:
     * features
     * bugfixes
       - the service's PATH leaves out every Python venv, not only
