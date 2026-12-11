@@ -1,0 +1,121 @@
+import pytest
+
+from macintile import keys
+from macintile.config import Group as GroupSpec
+from macintile.config import Key, Match
+from macintile.confreader import ConfigError, build_keymap
+from macintile.geometry import Rect, hide_position
+from macintile.group import Group
+from macintile.layout import Columns
+from macintile.lazy import lazy
+
+
+def test_parse_keys():
+    assert keys.parse(["mod1", "control"], "h") == (4, keys.ALT | keys.CONTROL)
+    assert keys.parse(["cmd"], "Return") == (36, keys.CMD)
+    with pytest.raises(ValueError):
+        keys.parse(["hyper"], "h")
+
+
+def test_build_keymap_reports_bad_keys():
+    with pytest.raises(ConfigError):
+        build_keymap([Key(["mod1"], "nope")])
+
+
+def test_hide_position_avoids_neighbour():
+    left = Rect(0, 0, 1000, 800)
+    right = Rect(1000, 0, 1000, 800)
+    # bottom-right would overlap `right` by 1px at the top edge, so go bottom-left
+    assert hide_position(left, (400, 300), [right]) == (-399, 799)
+    assert hide_position(left, (400, 300), []) == (999, 799)
+    below = Rect(0, 800, 2000, 800)
+    x, y = hide_position(left, (400, 300), [below])
+    assert Rect(x, y, 400, 300).intersection_area(below) == 0
+
+
+def test_match():
+    import re
+    assert Match(app="Calculator").compare("Calculator", None, "x")
+    assert not Match(app="Calculator", title="y").compare("Calculator", None, "x")
+    assert Match(title=re.compile("^Pre")).compare("A", None, "Preferences")
+
+
+# --- lazy + group against a fake window manager ---------------------------
+
+class FakeWin:
+    def __init__(self, name):
+        self.name, self.group, self.hidden = name, None, False
+
+    def __repr__(self):
+        return self.name
+
+
+class FakeScreen:
+    def __init__(self):
+        self.rect = self.frame = Rect(0, 0, 1000, 800)
+        self.index = 0
+
+
+class FakeWM:
+    def __init__(self):
+        self.placed, self.hid = {}, []
+        self.screens = [FakeScreen()]
+        self.group = Group(self, GroupSpec("1"), [Columns()])
+        self.group.screen = self.screens[0]
+        self.calls = []
+
+    def select(self, sel, key):
+        return {"layout": self.group.layout, "group": self.group}.get(sel)
+
+    def place_window(self, w, r):
+        self.placed[w] = r
+        w.hidden = False
+
+    def hide_window(self, w, s, force=False):
+        self.hid.append(w)
+        w.hidden = True
+
+    def restore_window(self, w, s):
+        w.hidden = False
+
+    def raise_window(self, w):
+        pass
+
+    def spawn(self, cmd):
+        self.calls.append(cmd)
+
+
+def test_lazy_resolves_layout_and_root():
+    wm = FakeWM()
+    a, b = FakeWin("a"), FakeWin("b")
+    wm.group.add(a)
+    wm.group.add(b)
+    lazy.layout.left()(wm)
+    assert wm.group.layout.current_window is a
+    lazy.spawn("x")(wm)
+    assert wm.calls == ["x"]
+    assert repr(lazy.group["3"].toscreen()) == "lazy.group['3'].toscreen()"
+
+
+def test_group_layout_and_hide():
+    wm = FakeWM()
+    a, b = FakeWin("a"), FakeWin("b")
+    wm.group.add(a)
+    wm.group.add(b)
+    wm.group.layout_all()
+    assert wm.placed[a] == Rect(0, 0, 500, 800)
+    wm.group.hide()
+    assert wm.hid == [a, b]
+
+
+def test_group_floating_and_focus():
+    wm = FakeWM()
+    a, b = FakeWin("a"), FakeWin("b")
+    wm.group.add(a)
+    wm.group.add(b, floating=True)
+    wm.group.focus(b)
+    assert wm.group.current_window is b
+    wm.group.set_floating(b, False)
+    assert b in wm.group.layout
+    wm.group.remove(a)
+    assert a.group is None and a not in wm.group.layout

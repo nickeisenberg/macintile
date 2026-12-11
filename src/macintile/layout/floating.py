@@ -1,0 +1,36 @@
+"""Floating layout: windows stay wherever they are."""
+
+from __future__ import annotations
+
+from ..geometry import Rect
+from .base import Layout, Placement, Win
+
+
+class Floating(Layout):
+    def __init__(self, **config) -> None:
+        super().__init__(**config)
+        self.clients: list[Win] = []
+        self._current: Win | None = None
+
+    @property
+    def current_window(self) -> Win | None:
+        return self._current
+
+    def get_windows(self) -> list[Win]:
+        return list(self.clients)
+
+    def add_client(self, client: Win) -> None:
+        self.clients.append(client)
+        self._current = client
+
+    def remove(self, client: Win) -> Win | None:
+        self.clients.remove(client)
+        if self._current is client:
+            self._current = self.clients[-1] if self.clients else None
+        return self._current
+
+    def focus(self, client: Win) -> None:
+        self._current = client
+
+    def arrange(self, rect: Rect) -> list[Placement]:
+        return []
