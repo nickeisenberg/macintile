@@ -1,0 +1,22 @@
+macintile master branch:
+    * features
+      - Columns layout (modelled on qtile's: focus, shuffle, grow, normalize,
+        split/stack) and Floating
+      - Groups, switched by parking hidden windows off-screen; groups pin to
+        a display with `screen_affinity` (1-6 primary, 7-0 second by default)
+      - Menu bar indicator of the groups (`1 [2] 3  │  (7) 8`) with Retile,
+        Reload config and Quit
+      - qtile-style Python config (`Key`, `Group`, `Match`, `lazy`) at
+        ~/.config/macintile/config.py; `macintile init-config` writes the
+        default one
+      - Global hotkeys through a CGEventTap; bound keys don't reach the app
+      - New windows tile, dialogs and fixed-size windows float, `float_rules`
+        float others; quitting puts every hidden window back on screen
+      - `macintile check` reports the Accessibility permission and the config
+      - `--version` shows the commits since the last `v*` tag and the commit,
+        also for an install from a git URL or `pip install .` (recorded in
+        the wheel when it is built)
+    * bugfixes
+      - Apps that never announce their launch (a bare `alacritty` binary)
+        are picked up when they come to the front, and by a 2s rescan
+      - Ctrl-C, SIGTERM and Quit stop macintile and restore hidden windows
