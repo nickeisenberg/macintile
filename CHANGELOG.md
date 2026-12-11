@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.1.2, released 2026-12-11:
     * features
     * bugfixes
       - window commands (move to group, close, ...) did nothing on a
