@@ -25,7 +25,7 @@ def test_build_keymap_reports_bad_keys():
 def test_hide_position_avoids_neighbour():
     left = Rect(0, 0, 1000, 800)
     right = Rect(1000, 0, 1000, 800)
-    # bottom-right would overlap `right` by 1px at the top edge, so go bottom-left
+    # bottom-right would overlap `right` by 1px at the top: go bottom-left
     assert hide_position(left, (400, 300), [right]) == (-399, 799)
     assert hide_position(left, (400, 300), []) == (999, 799)
     below = Rect(0, 800, 2000, 800)
@@ -44,17 +44,22 @@ def test_match():
     calc = FakeAXWindow("Calculator", "x")
     assert Match(app="Calculator").compare(calc)
     assert not Match(app="Calculator", title="y").compare(calc)
-    assert Match(title=re.compile("^Pre")).compare(FakeAXWindow("A", "Preferences"))
+    assert Match(title=re.compile("^Pre")).compare(
+        FakeAXWindow("A", "Preferences")
+    )
 
 
 def test_match_func_is_anded_not_a_catch_all():
     small = Match(func=lambda w: w.title == "small")
     assert small.compare(FakeAXWindow("A", "small"))
     assert not small.compare(FakeAXWindow("A", "big"))
-    assert not Match(app="B", func=lambda w: True).compare(FakeAXWindow("A", "x"))
+    assert not Match(app="B", func=lambda w: True).compare(
+        FakeAXWindow("A", "x")
+    )
 
 
 # --- lazy + group against a fake window manager ---------------------------
+
 
 class FakeWin:
     def __init__(self, name):
