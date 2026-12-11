@@ -1,3 +1,7 @@
+macintile master branch:
+    * features
+    * bugfixes
+
 macintile 0.1.0, released 2026-12-11:
     * features
       - Columns layout (modelled on qtile's: focus, shuffle, grow, normalize,
