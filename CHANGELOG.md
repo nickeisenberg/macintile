@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.1.3, released 2026-12-11:
     * features
       - command line reworked (breaking):
         `macintile service enable | disable | restart | status` replace
