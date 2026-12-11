@@ -49,7 +49,8 @@ class Group:
 @dataclass
 class Match:
     """Matches windows, e.g. for ``float_rules``. Strings match exactly,
-    compiled regexes with ``search``. All given fields must match."""
+    compiled regexes with ``search``, ``func`` is called with the window.
+    All given fields must match."""
 
     app: str | re.Pattern[str] | None = None
     bundle_id: str | re.Pattern[str] | None = None
@@ -66,9 +67,11 @@ class Match:
             return pattern.search(value) is not None
         return pattern == value
 
-    def compare(self, app: str | None, bundle_id: str | None, title: str | None) -> bool:
+    def compare(self, win: Any) -> bool:
+        """``win`` has ``app_name``, ``bundle_id`` and ``title``."""
         return (
-            self._cmp(self.app, app)
-            and self._cmp(self.bundle_id, bundle_id)
-            and self._cmp(self.title, title)
+            self._cmp(self.app, win.app_name)
+            and self._cmp(self.bundle_id, win.bundle_id)
+            and self._cmp(self.title, win.title)
+            and (self.func is None or bool(self.func(win)))
         )

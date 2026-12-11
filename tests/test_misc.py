@@ -33,11 +33,25 @@ def test_hide_position_avoids_neighbour():
     assert Rect(x, y, 400, 300).intersection_area(below) == 0
 
 
+class FakeAXWindow:
+    def __init__(self, app_name, title, bundle_id=None):
+        self.app_name, self.title, self.bundle_id = app_name, title, bundle_id
+
+
 def test_match():
     import re
-    assert Match(app="Calculator").compare("Calculator", None, "x")
-    assert not Match(app="Calculator", title="y").compare("Calculator", None, "x")
-    assert Match(title=re.compile("^Pre")).compare("A", None, "Preferences")
+
+    calc = FakeAXWindow("Calculator", "x")
+    assert Match(app="Calculator").compare(calc)
+    assert not Match(app="Calculator", title="y").compare(calc)
+    assert Match(title=re.compile("^Pre")).compare(FakeAXWindow("A", "Preferences"))
+
+
+def test_match_func_is_anded_not_a_catch_all():
+    small = Match(func=lambda w: w.title == "small")
+    assert small.compare(FakeAXWindow("A", "small"))
+    assert not small.compare(FakeAXWindow("A", "big"))
+    assert not Match(app="B", func=lambda w: True).compare(FakeAXWindow("A", "x"))
 
 
 # --- lazy + group against a fake window manager ---------------------------
