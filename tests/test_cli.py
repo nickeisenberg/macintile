@@ -1,0 +1,96 @@
+import filecmp
+import sys
+
+import pytest
+
+from macintile import default_config, version
+from macintile.cli.commands import check, run, service
+from macintile.cli.parser import build_parser
+from macintile.confreader import write_default
+from macintile.geometry import Rect, stranded
+
+
+def parse(*argv):
+    return build_parser().parse_args(list(argv))
+
+
+def test_a_command_is_required(capsys):
+    with pytest.raises(SystemExit) as e:
+        parse()
+    assert e.value.code == 2
+
+
+def test_version(capsys):
+    with pytest.raises(SystemExit) as e:
+        parse("-v")
+    assert e.value.code == 0
+    assert capsys.readouterr().out.strip() == f"macintile {version()}"
+
+
+def test_run_options():
+    args = parse("--config", "~/x.py", "run", "--verbose", "--log-file", "l")
+    assert args.func is run.run
+    assert (args.config, args.verbose, args.log_file) == ("~/x.py", True, "l")
+
+
+def test_check():
+    assert parse("check").func is check.run
+
+
+@pytest.mark.parametrize("command", ["enable", "disable", "restart", "status"])
+def test_service_commands(command):
+    args = parse("service", command)
+    assert args.func is service.run and args.service_command == command
+
+
+def test_service_needs_a_subcommand():
+    with pytest.raises(SystemExit) as e:
+        parse("service")
+    assert e.value.code == 2
+
+
+def test_service_runs_this_python(tmp_path):
+    config = tmp_path / "config.py"
+    assert service._command(None) == [sys.executable, "-m", "macintile", "run"]
+    assert service._command(str(config)) == [
+        sys.executable,
+        "-m",
+        "macintile",
+        "--config",
+        str(config),
+        "run",
+    ]
+
+
+def test_write_default(tmp_path):
+    path = tmp_path / "macintile" / "config.py"
+    write_default(path)
+    assert filecmp.cmp(path, default_config.__file__, shallow=False)
+
+
+def test_stranded():
+    laptop = Rect(0, 0, 1728, 1117)
+    above = Rect(-92, -1080, 1920, 1080)
+    screens = [laptop, above]
+    assert not stranded(Rect(100, 100, 800, 600), screens)
+    assert not stranded(Rect(0, -900, 800, 600), screens)
+    # parked in the laptop's bottom-right corner, a 1px sliver showing
+    assert stranded(Rect(1727, 1116, 800, 600), screens)
+
+
+LAUNCHCTL_PRINT = """gui/501/local.macintile = {
+	active count = 1
+	state = running
+	program = /Users/me/Applications/Macintile.app/Contents/MacOS/Macintile
+	pid = 4321
+	last exit code = 1
+}
+"""
+
+
+def test_launchctl_print_fields():
+    from macintile.native import autostart
+
+    assert autostart._pid(LAUNCHCTL_PRINT) == 4321
+    assert autostart._field(LAUNCHCTL_PRINT, "last exit code") == "1"
+    assert autostart._field(LAUNCHCTL_PRINT, "nothing") is None
