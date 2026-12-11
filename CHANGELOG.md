@@ -4,8 +4,8 @@ macintile master branch:
         split/stack) and Floating
       - Groups, switched by parking hidden windows off-screen; groups pin to
         a display with `screen_affinity` (1-6 primary, 7-0 second by default)
-      - Menu bar indicator of the groups (`1 [2] 3  │  (7) 8`) with Retile,
-        Reload config and Quit
+      - Menu bar indicator of the groups and the current layout
+        (`1 [2] 3  │  (7) 8   columns`) with Retile, Reload config and Quit
       - qtile-style Python config (`Key`, `Group`, `Match`, `lazy`) at
         ~/.config/macintile/config.py; `macintile init-config` writes the
         default one
@@ -26,4 +26,6 @@ macintile master branch:
       - Switching to an empty group on the other monitor takes keyboard
         focus off the old monitor's window (macintile itself becomes the
         front app, like clicking the empty desktop), so the next new window
-        opens there
+        opens there; macOS re-activating the last app by itself (e.g. when
+        the Alacritty.app wrapper quits) no longer pulls focus back, only a
+        click, cmd-tab or a new window there does
