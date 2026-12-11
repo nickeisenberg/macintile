@@ -90,5 +90,5 @@ def test_stacked_column_hides_others():
 def test_clone_is_empty_with_same_options():
     lay = Columns(margin=5, num_columns=3)
     lay.add_client("a")
-    c = lay.clone()
+    c = lay.clone()  # a Columns: clone keeps the type
     assert c.get_windows() == [] and c.margin == 5 and c.num_columns == 3
