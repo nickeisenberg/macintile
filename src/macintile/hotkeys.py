@@ -1,0 +1,72 @@
+"""Global hotkeys via a CGEventTap. Matching keys are swallowed so they
+don't also reach the focused app."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable
+from typing import Any
+
+import Quartz
+from PyObjCTools import AppHelper
+
+from .keys import MOD_MASK
+
+log = logging.getLogger(__name__)
+
+Keymap = dict[tuple[int, int], Any]
+
+
+class HotkeyTap:
+    def __init__(self, keymap: Keymap, on_key: Callable[[Any], None]) -> None:
+        self.keymap = keymap
+        self.on_key = on_key
+        self._tap: Any = None
+        self._source: Any = None
+
+    def start(self) -> bool:
+        self._tap = Quartz.CGEventTapCreate(
+            Quartz.kCGSessionEventTap,
+            Quartz.kCGHeadInsertEventTap,
+            Quartz.kCGEventTapOptionDefault,
+            1 << Quartz.kCGEventKeyDown,
+            self._callback,
+            None,
+        )
+        if self._tap is None:
+            return False
+        self._source = Quartz.CFMachPortCreateRunLoopSource(None, self._tap, 0)
+        Quartz.CFRunLoopAddSource(
+            Quartz.CFRunLoopGetMain(), self._source, Quartz.kCFRunLoopCommonModes
+        )
+        Quartz.CGEventTapEnable(self._tap, True)
+        return True
+
+    def stop(self) -> None:
+        if self._tap is not None:
+            Quartz.CGEventTapEnable(self._tap, False)
+            Quartz.CFRunLoopRemoveSource(
+                Quartz.CFRunLoopGetMain(), self._source, Quartz.kCFRunLoopCommonModes
+            )
+            self._tap = self._source = None
+
+    def _callback(self, proxy: Any, type_: int, event: Any, refcon: Any) -> Any:
+        if type_ in (
+            Quartz.kCGEventTapDisabledByTimeout,
+            Quartz.kCGEventTapDisabledByUserInput,
+        ):
+            log.warning("event tap was disabled by macOS; re-enabling")
+            Quartz.CGEventTapEnable(self._tap, True)
+            return event
+        try:
+            code = Quartz.CGEventGetIntegerValueField(event, Quartz.kCGKeyboardEventKeycode)
+            flags = Quartz.CGEventGetFlags(event) & MOD_MASK
+            key = self.keymap.get((code, flags))
+        except Exception:
+            log.exception("error in event tap")
+            return event
+        if key is None:
+            return event
+        # Do the work outside the tap callback: a slow tap gets disabled by macOS.
+        AppHelper.callAfter(self.on_key, key)
+        return None
