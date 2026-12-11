@@ -1,5 +1,8 @@
 macintile master branch:
     * features
+      - reloading the config (mod+ctrl+r) applies all of it, as in
+        qtile: groups and layouts too, not only keys and float rules;
+        windows keep their group by name
     * bugfixes
 
 macintile 0.1.6, released 2026-12-11:
