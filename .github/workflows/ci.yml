@@ -36,7 +36,8 @@ jobs:
       - run: swiftc -O -o launcher src/macintile/native/launcher.swift
 
   build:
-    runs-on: macos-latest
+    # pure Python: the build needs no macOS (nor pyobjc)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
