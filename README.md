@@ -257,8 +257,10 @@ Reload config and Quit.
 - **Focus.** Focusing a window goes through private SkyLight calls, as
   yabai and AeroSpace do, because macOS often ignores Accessibility
   focus requests from a background process; it falls back to the public
-  API. An empty group takes focus by making macintile (which has no
-  windows) the front app, as clicking the empty desktop would.
+  API. An empty group takes focus the way clicking its empty desktop
+  does: macintile posts that click at the screen's centre (unless a
+  window is there) and puts the cursor back, so the active menu bar moves
+  to that display.
 - **Apps** are followed through NSWorkspace and per-app AX observers. An
   app that never announces its launch (a bare executable such as a
   non-bundled `alacritty`) is picked up when it comes to the front, or

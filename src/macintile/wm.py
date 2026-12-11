@@ -18,7 +18,7 @@ from .confreader import Config, ConfigError
 from .geometry import Rect, hide_position
 from .group import Group
 from .layout import Layout
-from .native import ax, displays, runloop
+from .native import ax, desktop, displays, runloop
 from .native.apps import AppTracker
 from .native.events import observe_screens
 from .native.input import HotkeyTap, user_switched_focus
@@ -372,7 +372,7 @@ class WindowManager:
             log.debug(
                 "focus: ignoring OS focus on %r; empty screen keeps it", win
             )
-            ax.focus_self()
+            desktop.focus(self.screens[self._sticky_screen].frame)
         return True
 
     def _follow_into_hidden_group(self, win: Window, follow: bool) -> bool:
@@ -480,14 +480,12 @@ class WindowManager:
         if win is not None:
             self.focus_window(win)
             return
-        log.debug(
-            "focus: group %s is empty; focusing macintile itself", group.name
-        )
+        log.debug("focus: group %s is empty; focusing its desktop", group.name)
         self.focused = None
-        if group.screen is not None:
-            self._current_screen = group.screen.index
-            self._sticky_screen = group.screen.index
-        ax.focus_self()
+        screen = group.screen or self.current_screen
+        self._current_screen = screen.index
+        self._sticky_screen = screen.index
+        desktop.focus(screen.frame)
 
     def show_group(
         self, group: Group, screen: Screen | None = None, focus: bool = True
