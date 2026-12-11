@@ -10,12 +10,17 @@ permissions:
 
 jobs:
   test:
-    # pyobjc installs only on macOS
-    runs-on: macos-latest
+    # pyobjc installs only on macOS. One job per supported macOS version:
+    # tests/test_native_names.py checks that every Apple API macintile
+    # uses exists on that version.
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.12", "3.13"]
+        include:
+          - { os: macos-14, python: "3.10" }
+          - { os: macos-15, python: "3.12" }
+          - { os: macos-26, python: "3.13" }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -24,10 +29,23 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
-      - run: ruff check
-      - run: ruff format --check
       - run: pytest
       - run: macintile --version
+
+  lint:
+    # ruff and pyright need no pyobjc: typings/ stands in for it
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv
+      - run: .venv/bin/pip install --no-deps -e .
+      - run: .venv/bin/pip install pytest ruff pyright
+      - run: .venv/bin/ruff check
+      - run: .venv/bin/ruff format --check
+      - run: .venv/bin/pyright
 
   launcher:
     runs-on: macos-latest
