@@ -1,5 +1,6 @@
 macintile master branch:
     * features
+      - licensed under MIT
       - native/ is type-checked: typings/ declares the pyobjc names it
         uses; pyright runs on the whole project in CI
       - CI tests on macOS 14, 15 and 26, and checks every Apple name

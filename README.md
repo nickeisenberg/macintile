@@ -336,3 +336,7 @@ To release:
 CI (`.github/workflows/ci.yml`) runs ruff, the tests on Python 3.10, 3.12
 and 3.13, compiles the launcher and checks the build, on macOS, for every
 commit to master and every pull request.
+
+## License
+
+MIT; see [LICENSE](LICENSE).
