@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import version
+from . import logs, version
 
 ACCESSIBILITY_PANE = (
     "x-apple.systempreferences:com.apple.preference.security"
@@ -53,6 +53,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     log = logging.getLogger(__name__)
     log.info("macintile %s", version())
     log.info("config: %s", config.path or "(built-in default)")
+    log.info("log file: %s", args.log_path)
 
     from .wm import WindowManager
 
@@ -81,6 +82,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             f"(no user config at {default_path()}; "
             "run `macintile init-config`)"
         )
+    print(f"Log file: {args.log_path}")
     return 0 if ok else 1
 
 
@@ -111,6 +113,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "-v", "--verbose", action="store_true", help="debug logging"
     )
+    parser.add_argument(
+        "--log-file",
+        help=f"log file for run (default: {logs.default_path()})",
+    )
     parser.add_argument("--version", action="version", version=version())
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("run", help="run the window manager (default)")
@@ -119,11 +125,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--force", action="store_true")
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
-        datefmt="%H:%M:%S",
+    args.log_path = (
+        Path(args.log_file).expanduser()
+        if args.log_file
+        else logs.default_path()
     )
+    running = args.command in (None, "run")
+    logs.setup(args.verbose, args.log_path if running else None)
     handlers = {
         "run": cmd_run,
         None: cmd_run,

@@ -57,6 +57,10 @@ macintile --version
 and restores the windows. `-c PATH` uses another config file. Without a
 config file it uses the built-in default (`src/macintile/default_config.py`).
 
+`run` also logs to `$XDG_STATE_HOME/macintile/macintile.log` (by default
+`~/.local/state/macintile/macintile.log`), rotated at 1 MB with 3 old
+files kept; `--log-file PATH` puts it elsewhere, `-v` adds debug lines.
+
 Two macOS settings help:
 
 - **Use one Space per display.** macintile only sees windows on the
