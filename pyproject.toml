@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "macintile"
-version = "0.1.4"
+version = "0.1.5.dev0"
 description = "A minimal, qtile-inspired tiling window manager for macOS, configured in Python."
 readme = "README.md"
 license = "MIT"
