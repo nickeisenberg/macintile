@@ -1,3 +1,7 @@
+macintile master branch:
+    * features
+    * bugfixes
+
 macintile 0.2.0, released 2026-12-11:
     * features
       - reloading the config (mod+ctrl+r) applies all of it, as in
