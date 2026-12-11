@@ -49,6 +49,7 @@ class WM(WindowManager):
         self._current_screen = 0
         self._sticky_screen = None
         self._desktop_click = None
+        self._user_moved = False
 
     def place_window(self, win, rect):
         self.placed[win] = rect
@@ -135,3 +136,23 @@ def test_click_on_a_window_lets_focus_follow(monkeypatch):
     wm._on_click(500, -500)  # then on the big screen's window
 
     assert not wm._held_by_desktop_click(on_big)
+
+
+def test_tiled_window_dragged_on_its_screen_snaps_back():
+    wm = WM()
+    big, _ = wm.groups
+    tiled = Win(Rect(0, -1080, 1920, 1080))
+    floating = Win(Rect(100, -900, 600, 400))
+    wm.manage(big, tiled)
+    wm.manage(big, floating, floating=True)
+    tiled.ax._frame = Rect(150, -1000, 1920, 1080)  # nudged, same screen
+    floating.ax._frame = Rect(300, -800, 600, 400)  # moved, same screen
+
+    wm.settle_moves()  # our own moves: nothing happens
+    assert wm.placed == {}
+
+    wm._user_moved = True  # the user dragged
+    wm.settle_moves()
+    assert wm.placed[tiled] == wm.screens[0].rect
+    assert floating not in wm.placed
+    assert not wm._user_moved

@@ -36,6 +36,7 @@ WINDOW_NOTIFICATIONS = (
     AS.kAXWindowMiniaturizedNotification,
     AS.kAXWindowDeminiaturizedNotification,
     AS.kAXWindowMovedNotification,
+    AS.kAXWindowResizedNotification,
 )
 _REGISTERED = (AS.kAXErrorSuccess, AS.kAXErrorNotificationAlreadyRegistered)
 
