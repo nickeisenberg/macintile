@@ -308,8 +308,8 @@ program runs, so type checkers can't see them. `typings/` holds type
 stubs for exactly the Apple names macintile uses, so pyright checks
 `native/` like the rest. `tests/test_native_names.py` keeps them honest:
 every Apple name `native/` uses must exist in pyobjc and be declared in
-`typings/`, and every stub must exist in pyobjc. CI runs it on macOS 14, 15
-and 26, so an API missing on one of them fails there, not on your Mac.
+`typings/`, and every stub must exist in pyobjc. CI runs it on macOS 15 and
+26, so an API missing on one of them fails there, not on your Mac.
 Using a new Apple name in `native/` means adding it to `typings/`.
 
 ## Versions and releases
