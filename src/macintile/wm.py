@@ -153,20 +153,60 @@ class WindowManager:
         self.focus_screen((self._current_screen - 1) % len(self.screens))
 
     def reload_config(self) -> None:
-        """Reload keys and float rules; groups and layouts need a restart."""
+        """Re-read the config and apply all of it, like qtile: keys, float
+        rules, groups and layouts. A broken config keeps the old one."""
         try:
             new = confreader.load(self.config.path)
-        except ConfigError as e:
+            groups = [Group(self, spec, new.layouts) for spec in new.groups]
+        except (ConfigError, ValueError) as e:
             log.error("config reload failed, keeping the old one: %s", e)
             return
-        self.config.keys = new.keys
-        self.config.float_rules = new.float_rules
+        self.config = new
         self.keymap = confreader.build_keymap(new.keys)
         if self._hotkeys is not None:
             self._hotkeys.keymap = self.keymap
+        self.replace_groups(groups)
+        try:
+            self.sync_focus(follow=False)
+        except Exception:
+            log.exception("focus sync failed")
         log.info(
-            "reloaded keys and float rules (restart for group/layout changes)"
+            "reloaded the config: %d keys, %d groups, layouts %s",
+            len(new.keys),
+            len(groups),
+            ", ".join(layout.name for layout in new.layouts),
         )
+
+    def replace_groups(self, groups: list[Group]) -> None:
+        """Swap in new groups (from a reloaded config). Screens keep showing
+        the group of the same name; windows stay in the group of the same
+        name, tiled, floating or fullscreen as they were; windows whose
+        group is gone join the group shown on their screen."""
+        by_name = {g.name: g for g in groups}
+        old = self.groups
+        # where each old group's windows are (or belong), before the swap
+        where = {g: g.screen or self.home_screen(g) for g in old}
+        previous = [
+            by_name.get(s.group.name) if s.group is not None else None
+            for s in self.screens
+        ]
+        self.groups, self.groups_map = groups, by_name
+        assign_groups(self.screens, groups, previous)
+        for g in old:
+            target = by_name.get(g.name) or where[g].group or groups[0]
+            for win in g.windows:
+                target.add(win, floating=win in g.floating)
+            for win in g.focus_history:
+                target.focus(win)
+            if g.fullscreen is not None and target.fullscreen is None:
+                target.fullscreen = g.fullscreen
+        for g in groups:
+            if g.screen is None:
+                for win in g.windows:
+                    self.hide_window(win, self.home_screen(g))
+        self._sticky_screen = None
+        self.relayout()
+        self.update_status()
 
     def shutdown(self) -> None:
         log.info("shutting down")

@@ -49,9 +49,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
         description=(
             "Restart the login macintile, which puts its hidden windows "
             "back on the way out; start it if it isn't running. Use it "
-            "after `pip install -U macintile`, or after changing groups or "
-            "layouts in the config (reloading only applies keys and float "
-            "rules)."
+            "after `pip install -U macintile`. (Config changes don't need "
+            "it: mod+ctrl+r reloads the whole config.)"
         ),
     )
     restart_parser.set_defaults(func=run)

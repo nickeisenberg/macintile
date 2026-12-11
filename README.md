@@ -102,8 +102,6 @@ seconds.
 - Only one macintile runs at a time. If you `macintile run` in a terminal
   while the login one runs, the new one says so and exits.
 - To update: `pip install -U macintile && macintile service restart`.
-  Restarting also applies config changes a reload doesn't (groups,
-  layouts).
 - After a crash, launchd starts macintile again, and windows the crashed
   one had hidden come back on screen.
 
@@ -136,9 +134,13 @@ you.
 ## Configuration
 
 `~/.config/macintile/config.py` (or `$XDG_CONFIG_HOME/macintile/`) is
-plain Python. It is read at start; `lazy.reload_config()` re-reads its
-keys and float rules, and groups and layouts take a restart. A config
-can import its own helper modules from the same folder.
+plain Python. It is read at start, and `mod+ctrl+r`
+(`lazy.reload_config()`, or Reload in the menu bar) applies all of it
+again, as in qtile: keys, float rules, groups and layouts. Windows stay
+in the group of the same name; windows of a group you removed join the
+group shown on their screen. A config with an error is logged and the
+old one kept. A config can import its own helper modules from the same
+folder.
 
 ```python
 import re
