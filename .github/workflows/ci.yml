@@ -34,7 +34,8 @@ jobs:
       - run: macintile --version
 
   lint:
-    # ruff and pyright need no pyobjc: typings/ stands in for it
+    # ruff and pyright need no pyobjc: typings/ stands in for it; the
+    # other dependencies are installed by hand
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +44,7 @@ jobs:
           python-version: "3.12"
       - run: python -m venv .venv
       - run: .venv/bin/pip install --no-deps -e .
-      - run: .venv/bin/pip install pytest ruff pyright
+      - run: .venv/bin/pip install argcomplete pytest ruff pyright
       - run: .venv/bin/ruff check
       - run: .venv/bin/ruff format --check
       - run: .venv/bin/pyright
