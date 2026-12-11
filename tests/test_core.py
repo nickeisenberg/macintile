@@ -57,12 +57,13 @@ PINNED = [
 def test_assign_groups_respects_affinity_and_previous():
     screens, groups = make(2, PINNED)
     assign_groups(screens, groups, [])
-    assert [s.group.name for s in screens] == ["1", "7"]
+    assert [s.group and s.group.name for s in screens] == ["1", "7"]
     assert groups[0].screen is screens[0] and groups[1].screen is None
     # a display goes away: the survivor keeps its group
     one, _ = make(1, [])
     assign_groups(one, groups, [screens[0].group, screens[1].group])
-    assert one[0].group.name == "1" and groups[2].screen is None
+    assert one[0].group is not None and one[0].group.name == "1"
+    assert groups[2].screen is None
 
 
 def test_affine_screen_needs_the_display():
