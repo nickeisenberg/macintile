@@ -1,4 +1,6 @@
-"""A window dragged onto another screen joins the group shown there."""
+"""Windows and focus across screens: a window dragged onto another screen
+joins the group shown there; a click on a screen's desktop makes it
+current."""
 
 from typing import Any, cast
 
@@ -6,6 +8,7 @@ from macintile.config import Group as GroupSpec
 from macintile.geometry import Rect
 from macintile.group import Group
 from macintile.layout import Columns
+from macintile.native import desktop
 from macintile.screen import Screen
 from macintile.wm import WindowManager
 
@@ -44,6 +47,8 @@ class WM(WindowManager):
         self.windows = {}
         self.focused = None
         self._current_screen = 0
+        self._sticky_screen = None
+        self._desktop_click = None
 
     def place_window(self, win, rect):
         self.placed[win] = rect
@@ -98,3 +103,35 @@ def test_windows_on_their_screen_or_hidden_stay():
 
     assert on_screen.group is big and hidden.group is big
     assert wm.placed == {}
+
+
+def test_desktop_click_makes_its_screen_current(monkeypatch):
+    monkeypatch.setattr(desktop, "window_at", lambda x, y: False)
+    wm = WM()
+    big, laptop = wm.groups
+    on_big: Any = Win(Rect(0, -1080, 1920, 1080))
+    wm.manage(big, on_big)
+    wm.focused = on_big
+
+    wm._on_click(800, 500)  # the laptop's desktop
+
+    assert wm._current_screen == 1 and wm.focused is None
+    assert wm.current_group is laptop
+    assert wm._sticky_screen == 1  # its group is empty: keep it
+    # macOS then activates Finder, which reports a window on the big one
+    assert wm._held_by_desktop_click(on_big)
+    assert wm._current_screen == 1
+
+
+def test_click_on_a_window_lets_focus_follow(monkeypatch):
+    wm = WM()
+    big, _ = wm.groups
+    on_big: Any = Win(Rect(0, -1080, 1920, 1080))
+    wm.manage(big, on_big)
+    monkeypatch.setattr(desktop, "window_at", lambda x, y: False)
+    wm._on_click(800, 500)
+    monkeypatch.setattr(desktop, "window_at", lambda x, y: True)
+
+    wm._on_click(500, -500)  # then on the big screen's window
+
+    assert not wm._held_by_desktop_click(on_big)

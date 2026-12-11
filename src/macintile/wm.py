@@ -32,6 +32,7 @@ log = logging.getLogger(__name__)
 
 FOCUS_DELAY = 0.02  # coalesce bursts of focus notifications
 REFOCUS_AFTER_CLOSE = 1.0  # seconds; see _follow_into_hidden_group
+DESKTOP_CLICK_HOLDS = 1.0  # seconds; see _on_click
 FLOAT_SIZE = (0.6, 0.7)  # of the screen, for windows made floating
 MOVE_SETTLE = 0.3  # s without moves (and mouse up) before a drag counts
 
@@ -60,6 +61,7 @@ class WindowManager:
         self._last_close = 0.0
         self._focus_scheduled = False
         self._last_move = 0.0
+        self._desktop_click: tuple[float, int] | None = None  # (when, screen)
         self._move_check_scheduled = False
         self._stopped = False
         self._hotkeys: HotkeyTap | None = None
@@ -201,7 +203,7 @@ class WindowManager:
         self.apps.start()
         self.relayout()
         self.sync_focus(follow=False)
-        self._hotkeys = HotkeyTap(self.keymap, self._on_key)
+        self._hotkeys = HotkeyTap(self.keymap, self._on_key, self._on_click)
         if not self._hotkeys.start():
             raise RuntimeError("could not create the keyboard event tap")
         self.update_status()
@@ -421,6 +423,8 @@ class WindowManager:
         focus (an event), so we may switch groups to go along with it."""
         key = self.apps.focused_window_key()
         win = self.windows.get(key) if key is not None else None
+        if self._held_by_desktop_click(win):
+            return
         sticky = self._sticky_screen
         if sticky is not None and self._keep_sticky(win, follow, sticky):
             return
@@ -436,6 +440,38 @@ class WindowManager:
             self._current_screen = win.group.screen.index
         win.group.focus(win)
         self.update_status()
+
+    def _on_click(self, x: float, y: float) -> None:
+        """A click on a screen's desktop (no window under it) makes that
+        screen current, as qtile's click-to-focus does, so the next window
+        opens there. No window gets focus, so this is the only sign of it."""
+        self._desktop_click = None  # a click on a window: focus follows it
+        screen = self._screen_at(x, y)
+        if screen is None or desktop.window_at(x, y):
+            return
+        self._desktop_click = (time.monotonic(), screen.index)
+        empty = screen.group is None or not screen.group.windows
+        self._sticky_screen = screen.index if empty else None
+        if screen.index != self._current_screen or self.focused is not None:
+            log.debug("focus: desktop click on screen %d", screen.index)
+            self._current_screen = screen.index
+            self.focused = None
+            self.update_status()
+
+    def _held_by_desktop_click(self, win: Window | None) -> bool:
+        """Just after a desktop click, macOS activates Finder, which may
+        report a window on another screen: keep the clicked screen. True if
+        the focus change is ignored."""
+        click = self._desktop_click
+        if click is None or time.monotonic() - click[0] > DESKTOP_CLICK_HOLDS:
+            return False
+        screen = win.group.screen if win and win.group else None
+        if screen is not None and screen.index == click[1]:
+            return False
+        self.focused = None
+        self._current_screen = click[1]
+        self.update_status()
+        return True
 
     def _keep_sticky(
         self, win: Window | None, follow: bool, sticky: int
@@ -482,6 +518,7 @@ class WindowManager:
 
     def _on_key(self, key: Any) -> None:
         log.debug("key %r", key)
+        self._desktop_click = None  # keys say where focus goes now
         try:
             self.sync_focus(follow=False)
             group = self.current_group
