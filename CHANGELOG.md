@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.1.4, released 2026-12-11:
     * features
     * bugfixes
       - apps macintile starts (a terminal from a key) no longer get
