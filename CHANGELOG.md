@@ -7,6 +7,7 @@ macintile master branch:
         is granted to "Macintile") and a LaunchAgent that restarts it
         after a crash
       - only one macintile runs at a time
+      - on PyPI: CI on macOS, and a tag v<version> publishes a release
     * bugfixes
       - switching to an empty group now moves the active menu bar to its
         display (macintile clicks that display's desktop, then puts the

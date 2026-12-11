@@ -8,15 +8,26 @@ version = "0.1.1.dev0"
 description = "A minimal, qtile-inspired tiling window manager for macOS, configured in Python."
 readme = "README.md"
 requires-python = ">=3.10"
+keywords = ["macos", "tiling", "window manager", "qtile"]
 classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: MacOS X :: Cocoa",
+    "Intended Audience :: End Users/Desktop",
     "Operating System :: MacOS :: MacOS X",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Desktop Environment :: Window Managers",
 ]
 dependencies = [
     "pyobjc-framework-Cocoa>=10",
     "pyobjc-framework-Quartz>=10",
     "pyobjc-framework-ApplicationServices>=10",
 ]
+
+[project.urls]
+Homepage = "https://github.com/nickeisenberg/macintile"
+Issues = "https://github.com/nickeisenberg/macintile/issues"
+Changelog = "https://github.com/nickeisenberg/macintile/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
