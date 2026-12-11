@@ -1,6 +1,8 @@
 macintile master branch:
     * features
     * bugfixes
+      - a click on a screen's empty desktop makes that screen current,
+        so the next window opens there; before, only the key did
       - a window dragged onto another screen joins the group shown there
         (tiled ones are tiled there, floating ones stay where dropped);
         before, the next layout put it back on its old screen
