@@ -9,7 +9,7 @@ Widths and heights are relative weights where 100 is "normal size".
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, ClassVar
 
 from ..geometry import Margin, Rect
 from .base import Layout, Placement, Win
@@ -25,7 +25,9 @@ def _spread(delta: int, n: int) -> list[int]:
 
 
 class _Column:
-    def __init__(self, split: bool, insert_position: int, width: int = 100) -> None:
+    def __init__(
+        self, split: bool, insert_position: int, width: int = 100
+    ) -> None:
         self.clients: list[Win] = []
         self._current = 0
         self.width = width
@@ -61,13 +63,17 @@ class _Column:
         self._current = self.clients.index(client)
 
     def add_client(self, client: Win, height: int = 100) -> None:
-        pos = max(0, self._current + self.insert_position) if self.clients else 0
+        pos = (
+            max(0, self._current + self.insert_position) if self.clients else 0
+        )
         self.clients.insert(min(pos, len(self.clients)), client)
         self._current = self.clients.index(client)
         self.heights[client] = height
         delta = 100 - height
         if delta:
-            for c, g in zip(self.clients, _spread(delta, len(self.clients))):
+            for c, g in zip(
+                self.clients, _spread(delta, len(self.clients)), strict=False
+            ):
                 self.heights[c] += g
 
     def remove(self, client: Win) -> None:
@@ -79,27 +85,37 @@ class _Column:
             self._current = max(0, self._current - 1)
         delta = self.heights.pop(client) - 100
         if delta and self.clients:
-            for c, g in zip(self.clients, _spread(delta, len(self.clients))):
+            for c, g in zip(
+                self.clients, _spread(delta, len(self.clients)), strict=False
+            ):
                 self.heights[c] += g
 
     def shuffle_up(self) -> None:
         i = self._current
         if i > 0:
-            self.clients[i - 1], self.clients[i] = self.clients[i], self.clients[i - 1]
+            self.clients[i - 1], self.clients[i] = (
+                self.clients[i],
+                self.clients[i - 1],
+            )
             self._current = i - 1
 
     def shuffle_down(self) -> None:
         i = self._current
         if i + 1 < len(self.clients):
-            self.clients[i + 1], self.clients[i] = self.clients[i], self.clients[i + 1]
+            self.clients[i + 1], self.clients[i] = (
+                self.clients[i],
+                self.clients[i + 1],
+            )
             self._current = i + 1
 
     def __repr__(self) -> str:
-        return f"<_Column width={self.width} split={self.split} {self.clients}>"
+        return (
+            f"<_Column width={self.width} split={self.split} {self.clients}>"
+        )
 
 
 class Columns(Layout):
-    defaults: dict[str, Any] = {
+    defaults: ClassVar[dict[str, Any]] = {
         "margin": 0,
         "margin_on_single": None,
         "split": True,
@@ -136,8 +152,12 @@ class Columns(Layout):
         if self.margin_on_single is None:
             self.margin_on_single = self.margin
         if self.align not in (LEFT, RIGHT):
-            raise ValueError("Columns: align must be Columns._left or Columns._right")
-        self.columns: list[_Column] = [_Column(self.split, self.insert_position)]
+            raise ValueError(
+                "Columns: align must be Columns._left or Columns._right"
+            )
+        self.columns: list[_Column] = [
+            _Column(self.split, self.insert_position)
+        ]
         self.current = 0
 
     # -- model --------------------------------------------------------------
@@ -186,7 +206,9 @@ class Columns(Layout):
             self.current = max(0, self.current - 1)
         delta = col.width - 100
         if delta:
-            for c, g in zip(self.columns, _spread(delta, len(self.columns))):
+            for c, g in zip(
+                self.columns, _spread(delta, len(self.columns)), strict=False
+            ):
                 c.width += g
 
     def add_client(self, client: Win) -> None:
@@ -225,13 +247,17 @@ class Columns(Layout):
                 ypos = 0
                 for c in col:
                     y = rect.y + int(0.5 + ypos * rect.h * 0.01 / len(col))
-                    height = int(0.5 + col.heights[c] * rect.h * 0.01 / len(col))
+                    height = int(
+                        0.5 + col.heights[c] * rect.h * 0.01 / len(col)
+                    )
                     ypos += col.heights[c]
                     out.append((c, Rect(x, y, width, height).shrink(margin)))
             else:
                 for c in col:
                     if c is col.cw:
-                        out.append((c, Rect(x, rect.y, width, rect.h).shrink(margin)))
+                        out.append(
+                            (c, Rect(x, rect.y, width, rect.h).shrink(margin))
+                        )
                     else:
                         out.append((c, None))
         return out
@@ -336,10 +362,9 @@ class Columns(Layout):
             if self.columns[self.current - 1].width > g:
                 self.columns[self.current - 1].width -= g
                 self.cc.width += g
-        elif len(self.columns) > 1:
-            if self.columns[0].width > g:
-                self.columns[1].width += g
-                self.cc.width -= g
+        elif len(self.columns) > 1 and self.columns[0].width > g:
+            self.columns[1].width += g
+            self.cc.width -= g
 
     def grow_right(self) -> None:
         g = self.grow_amount
@@ -347,10 +372,9 @@ class Columns(Layout):
             if self.columns[self.current + 1].width > g:
                 self.columns[self.current + 1].width -= g
                 self.cc.width += g
-        elif len(self.columns) > 1:
-            if self.cc.width > g:
-                self.cc.width -= g
-                self.columns[self.current - 1].width += g
+        elif len(self.columns) > 1 and self.cc.width > g:
+            self.cc.width -= g
+            self.columns[self.current - 1].width += g
 
     def grow_up(self) -> None:
         col, g = self.cc, self.grow_amount
@@ -359,10 +383,9 @@ class Columns(Layout):
             if col.heights[prev] > g:
                 col.heights[prev] -= g
                 col.heights[col.cw] += g
-        elif len(col) > 1:
-            if col.heights[col.cw] > g:
-                col.heights[col[1]] += g
-                col.heights[col.cw] -= g
+        elif len(col) > 1 and col.heights[col.cw] > g:
+            col.heights[col[1]] += g
+            col.heights[col.cw] -= g
 
     def grow_down(self) -> None:
         col, g = self.cc, self.grow_amount
@@ -371,10 +394,9 @@ class Columns(Layout):
             if col.heights[nxt] > g:
                 col.heights[nxt] -= g
                 col.heights[col.cw] += g
-        elif len(col) > 1:
-            if col.heights[col.cw] > g:
-                col.heights[col[col.current - 1]] += g
-                col.heights[col.cw] -= g
+        elif len(col) > 1 and col.heights[col.cw] > g:
+            col.heights[col[col.current - 1]] += g
+            col.heights[col.cw] -= g
 
     def normalize(self) -> None:
         for col in self.columns:
@@ -393,7 +415,10 @@ class Columns(Layout):
             self.columns[-1].width, self.columns[-2].width = main, secondary
 
     def _swap_column(self, src: int, dst: int) -> None:
-        self.columns[src], self.columns[dst] = self.columns[dst], self.columns[src]
+        self.columns[src], self.columns[dst] = (
+            self.columns[dst],
+            self.columns[src],
+        )
         self.current = dst
 
     def swap_column_left(self) -> None:

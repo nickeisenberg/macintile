@@ -42,17 +42,41 @@ keys = [
     Key(["control"], "j", lazy.layout.down(), desc="Focus down"),
     Key(["control"], "k", lazy.layout.up(), desc="Focus up"),
     # move
-    Key([mod, "control"], "h", lazy.layout.shuffle_left(), desc="Move window left"),
-    Key([mod, "control"], "l", lazy.layout.shuffle_right(), desc="Move window right"),
-    Key([mod, "control"], "j", lazy.layout.shuffle_down(), desc="Move window down"),
-    Key([mod, "control"], "k", lazy.layout.shuffle_up(), desc="Move window up"),
+    Key(
+        [mod, "control"],
+        "h",
+        lazy.layout.shuffle_left(),
+        desc="Move window left",
+    ),
+    Key(
+        [mod, "control"],
+        "l",
+        lazy.layout.shuffle_right(),
+        desc="Move window right",
+    ),
+    Key(
+        [mod, "control"],
+        "j",
+        lazy.layout.shuffle_down(),
+        desc="Move window down",
+    ),
+    Key(
+        [mod, "control"], "k", lazy.layout.shuffle_up(), desc="Move window up"
+    ),
     # resize
     Key([mod, "shift"], "h", lazy.layout.grow_left(), desc="Grow window left"),
-    Key([mod, "shift"], "l", lazy.layout.grow_right(), desc="Grow window right"),
+    Key(
+        [mod, "shift"], "l", lazy.layout.grow_right(), desc="Grow window right"
+    ),
     Key([mod, "shift"], "j", lazy.layout.grow_down(), desc="Grow window down"),
     Key([mod, "shift"], "k", lazy.layout.grow_up(), desc="Grow window up"),
     Key([mod], "n", lazy.layout.normalize(), desc="Reset all window sizes"),
-    Key([mod], "s", lazy.layout.toggle_split(), desc="Toggle column split/stack"),
+    Key(
+        [mod],
+        "s",
+        lazy.layout.toggle_split(),
+        desc="Toggle column split/stack",
+    ),
     # window
     Key([mod], "f", lazy.window.toggle_fullscreen(), desc="Toggle fullscreen"),
     Key([mod], "t", lazy.window.toggle_floating(), desc="Toggle floating"),
@@ -76,7 +100,12 @@ groups = [Group(str(i), screen_affinity=0) for i in range(1, 7)] + [
 
 for g in groups:
     keys += [
-        Key([mod], g.name, lazy.group[g.name].toscreen(), desc=f"Go to group {g.label}"),
+        Key(
+            [mod],
+            g.name,
+            lazy.group[g.name].toscreen(),
+            desc=f"Go to group {g.label}",
+        ),
         Key(
             [mod, "control"],
             g.name,
