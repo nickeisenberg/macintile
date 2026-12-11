@@ -13,12 +13,20 @@ from macintile.lazy import lazy
 mod = "mod1"  # alt / option
 sup = "mod4"  # cmd
 
-if os.path.exists("/Applications/Ghostty.app"):
-    terminal = "open -na Ghostty"
-elif os.path.exists("/Applications/Alacritty.app"):
-    terminal = "open -na Alacritty"
-else:
-    terminal = "open -a Terminal"
+
+def _find_app(name):
+    for d in ("/Applications", os.path.expanduser("~/Applications")):
+        path = os.path.join(d, f"{name}.app")
+        if os.path.exists(path):
+            return path
+    return None
+
+
+terminal = "open -a Terminal"
+for _name in ("Alacritty", "Ghostty"):
+    if _app := _find_app(_name):
+        terminal = f"open -na '{_app}'"
+        break
 
 keys = [
     # focus
