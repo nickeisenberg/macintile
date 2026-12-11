@@ -22,8 +22,8 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
 ## Install
 
 ```bash
-pip install -e .                          # from this folder
-pip install "macintile @ git+<repo-url>"  # from git
+pip install macintile                     # from PyPI
+pip install -e ".[dev]"                   # from a clone, to work on it
 ```
 
 Python 3.10 or newer. Dependencies: `pyobjc-framework-Cocoa`, `-Quartz`
@@ -316,5 +316,12 @@ To release:
 1. Set the version in `pyproject.toml` (`0.1.0`), and rename the
    CHANGELOG's "macintile master branch:" heading to
    "macintile 0.1.0, released <date>:" with a new empty one above it.
-2. Commit, and tag the commit (`git tag v0.1.0`).
+2. Commit, tag the commit (`git tag -a v0.1.0 -m ...`) and push both
+   (`git push --follow-tags`). The tag starts the Release workflow: it
+   checks that the tag matches `pyproject.toml`, builds, publishes to
+   PyPI and makes a GitHub release.
 3. Set the next development version (`0.2.0.dev0`) and commit.
+
+CI (`.github/workflows/ci.yml`) runs ruff, the tests on Python 3.10, 3.12
+and 3.13, compiles the launcher and checks the build, on macOS, for every
+commit to master and every pull request.
