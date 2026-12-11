@@ -1,7 +1,8 @@
-"""Default macintile config.
+"""macintile config.
 
-Copy it to ~/.config/macintile/config.py (``macintile init-config``) and edit.
-It is plain Python, like a qtile config.
+macintile wrote this file the first time it ran without one; edit it to
+taste. It is plain Python, like a qtile config. Delete it to get the
+default back on the next run.
 """
 
 import os

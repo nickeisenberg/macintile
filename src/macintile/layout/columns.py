@@ -11,8 +11,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Any, ClassVar
 
-from ..geometry import Margin, Rect
-from .base import Layout, Placement, Win
+from macintile.geometry import Margin, Rect
+from macintile.layout.base import Layout, Placement, Win
 
 LEFT = 0
 RIGHT = 1

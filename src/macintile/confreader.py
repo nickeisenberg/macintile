@@ -4,19 +4,28 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import shutil
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 
-from . import keys as keymod
-from . import paths
-from .config import Group, Key, Match
-from .layout import Columns, Layout
+from macintile import default_config, paths
+from macintile import keys as keymod
+from macintile.config import Group, Key, Match
+from macintile.errors import MacintileError
+from macintile.layout import Columns, Layout
 
 
-class ConfigError(Exception):
+class ConfigError(MacintileError):
     pass
+
+
+def write_default(path: Path) -> None:
+    """Write the default config to ``path`` (the first time macintile runs
+    without one), for the user to edit."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(default_config.__file__, path)
 
 
 @dataclass

@@ -24,6 +24,7 @@ dependencies = [
     "pyobjc-framework-Cocoa>=10",
     "pyobjc-framework-Quartz>=10",
     "pyobjc-framework-ApplicationServices>=10",
+    "argcomplete>=3",
 ]
 
 [project.urls]
@@ -35,7 +36,7 @@ Changelog = "https://github.com/nickeisenberg/macintile/blob/master/CHANGELOG.md
 dev = ["pytest", "ruff", "pyright"]
 
 [project.scripts]
-macintile = "macintile.cli:main"
+macintile = "macintile.cli.main:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
@@ -50,9 +51,13 @@ macintile = ["native/launcher.swift"]
 line-length = 79
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "TID"]
 # RUF001: the status bar text uses "│" on purpose.
 ignore = ["RUF001"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# absolute imports only: from macintile.x import y, never from .x import y
+ban-relative-imports = "all"
 
 [tool.ruff.lint.per-file-ignores]
 # The key code table is laid out by hand.

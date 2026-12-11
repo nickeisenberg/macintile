@@ -7,7 +7,7 @@ from typing import Any
 
 from AppKit import NSScreen
 
-from ..geometry import Rect
+from macintile.geometry import Rect
 
 
 def screen_rects() -> list[tuple[Rect, Rect]]:

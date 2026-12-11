@@ -5,11 +5,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .geometry import Rect
+from macintile.geometry import Rect
 
 if TYPE_CHECKING:
-    from .group import Group
-    from .native.ax import AXWindow
+    from macintile.group import Group
+    from macintile.native.ax import AXWindow
 
 
 class Window:

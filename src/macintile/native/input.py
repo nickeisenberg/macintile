@@ -11,7 +11,7 @@ from typing import Any
 import Quartz
 from PyObjCTools import AppHelper
 
-from ..keys import MOD_MASK
+from macintile.keys import MOD_MASK
 
 log = logging.getLogger(__name__)
 

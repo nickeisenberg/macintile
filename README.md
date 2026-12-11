@@ -47,19 +47,25 @@ Accessibility.
 ## Running
 
 ```bash
-macintile init-config   # write ~/.config/macintile/config.py to edit
-macintile check         # permission and config
-macintile -v            # run, with debug logging
+macintile run              # run in this terminal; ctrl-c quits
+macintile run --verbose    # with debug messages
+macintile check            # permission, config, log file, login service
 macintile --version
 ```
 
-`macintile` (or `macintile run`) runs in the foreground; ctrl-c quits it
-and restores the windows. `-c PATH` uses another config file. Without a
-config file it uses the built-in default (`src/macintile/default_config.py`).
+`run` quits on ctrl-c, `alt+shift+q` or Quit in the menu bar, and puts
+every hidden window back on screen. The first time it runs without a
+config file, it writes the default one to `~/.config/macintile/config.py`
+(or under `$XDG_CONFIG_HOME`) for you to edit; delete it to get the
+default back. `--config PATH` (before the command: `macintile --config
+PATH run`) uses another file, which must exist.
 
-`run` also logs to `$XDG_STATE_HOME/macintile/macintile.log` (by default
-`~/.local/state/macintile/macintile.log`), rotated at 1 MB with 3 old
-files kept; `--log-file PATH` puts it elsewhere, `-v` adds debug lines.
+`run` logs to the terminal and to `~/.local/state/macintile/macintile.log`
+(under `$XDG_STATE_HOME`), rotated at 1 MB with 3 old files kept;
+`--log-file PATH` puts it elsewhere.
+
+Tab completion: add `eval "$(register-python-argcomplete macintile)"` to
+`~/.zshrc` (or `~/.bashrc`).
 
 Two macOS settings help:
 
@@ -72,26 +78,34 @@ Two macOS settings help:
 ## Starting at login
 
 ```bash
-macintile install     # start at login, and now
-macintile uninstall   # stop starting at login
+macintile service enable    # start at login, and now
+macintile service restart   # restart it, e.g. after an update
+macintile service status    # enabled? running?
+macintile service disable   # stop it, and no longer start at login
 ```
 
-`install` builds `~/Applications/Macintile.app` and adds a LaunchAgent,
-`~/Library/LaunchAgents/local.macintile.plist`, that starts it at login,
-and again after a crash (not after you quit it). Grant Accessibility to
-**Macintile** once, when macOS asks; it starts within 10 seconds.
+`service enable` builds `~/Applications/Macintile.app` and adds a
+LaunchAgent, `~/Library/LaunchAgents/local.macintile.plist`, that starts
+it at login, and again after a crash (not after you quit it). Grant
+Accessibility to **Macintile** once, when macOS asks; it starts within 10
+seconds.
 
 - The app is a small compiled launcher (needs `swiftc`, from the Xcode
   Command Line Tools) that runs `python -m macintile run` from the Python
-  `install` was run with, as its child. So the permission belongs to
-  Macintile, not to Python or your terminal.
+  `service enable` was run with, as its child. So the permission belongs
+  to Macintile, not to Python or your terminal.
 - What it runs is written to `~/.local/state/macintile/command`, not into
-  the app: reinstalling (another venv, `-c` another config) leaves the
-  app unchanged, and macOS keeps its permission.
-- Only one macintile runs at a time. If you run it from a terminal while
-  the login one runs, the new one says so and exits.
-- `launchctl kickstart gui/$(id -u)/local.macintile` starts it again
-  after a quit.
+  the app: enabling again (another venv, `--config` another file) leaves
+  the app unchanged, and macOS keeps its permission. The app is only
+  rebuilt when its launcher changes, and then asks for the permission
+  again.
+- Only one macintile runs at a time. If you `macintile run` in a terminal
+  while the login one runs, the new one says so and exits.
+- To update: `pip install -U macintile && macintile service restart`.
+  Restarting also applies config changes a reload doesn't (groups,
+  layouts).
+- After a crash, launchd starts macintile again, and windows the crashed
+  one had hidden come back on screen.
 
 ## Default keys
 
@@ -288,7 +302,8 @@ Reload config and Quit.
 | `wm` | `WindowManager`: joins the native layer to the core, runs commands |
 | `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item, start at login (`autostart.py`, `launcher.swift`) |
 | `paths` | where the config, log and state files live (XDG) |
-| `cli` | the `macintile` command |
+| `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
+| `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
 
 Only `wm` joins the two: the core never imports `native/`, so it can be

@@ -90,3 +90,10 @@ def hide_position(
         if not any(r.intersection_area(o) > 0 for o in others):
             return (x, y)
     return candidates[0]
+
+
+def stranded(frame: Rect, screens: Sequence[Rect]) -> bool:
+    """Whether a window at ``frame`` is off every screen: its centre is on
+    none of them. Hidden (parked) windows are; so is one a crashed
+    macintile left parked."""
+    return not any(s.contains_point(*frame.center) for s in screens)
