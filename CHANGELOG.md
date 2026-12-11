@@ -12,6 +12,8 @@ macintile master branch:
       - Global hotkeys through a CGEventTap; bound keys don't reach the app
       - New windows tile, dialogs and fixed-size windows float, `float_rules`
         float others; quitting puts every hidden window back on screen
+      - Default config: `alt+b` opens a new browser window (Chrome, else
+        Firefox, else Safari), like `mod+b` in qtile
       - `macintile check` reports the Accessibility permission and the config
       - `--version` shows the commits since the last `v*` tag and the commit,
         also for an install from a git URL or `pip install .` (recorded in
