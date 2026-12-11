@@ -1,0 +1,405 @@
+"""Columns layout.
+
+Behaviour modelled on qtile's ``Columns`` layout (https://github.com/qtile/qtile,
+MIT licence) and reimplemented for macintile: the screen is split into columns;
+each column shows its windows split vertically, or stacked (one at a time).
+Widths and heights are relative weights where 100 is "normal size".
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from typing import Any
+
+from ..geometry import Margin, Rect
+from .base import Layout, Placement, Win
+
+LEFT = 0
+RIGHT = 1
+
+
+def _spread(delta: int, n: int) -> list[int]:
+    growth = [int(delta / n)] * n
+    growth[0] += delta - sum(growth)
+    return growth
+
+
+class _Column:
+    def __init__(self, split: bool, insert_position: int, width: int = 100) -> None:
+        self.clients: list[Win] = []
+        self._current = 0
+        self.width = width
+        self.split = split
+        self.insert_position = insert_position
+        self.heights: dict[Win, int] = {}
+
+    def __len__(self) -> int:
+        return len(self.clients)
+
+    def __iter__(self) -> Iterator[Win]:
+        return iter(self.clients)
+
+    def __contains__(self, client: Win) -> bool:
+        return client in self.clients
+
+    def __getitem__(self, i: int) -> Win:
+        return self.clients[i]
+
+    @property
+    def current(self) -> int:
+        return self._current
+
+    @current.setter
+    def current(self, i: int) -> None:
+        self._current = i % len(self.clients) if self.clients else 0
+
+    @property
+    def cw(self) -> Win | None:
+        return self.clients[self._current] if self.clients else None
+
+    def focus(self, client: Win) -> None:
+        self._current = self.clients.index(client)
+
+    def add_client(self, client: Win, height: int = 100) -> None:
+        pos = max(0, self._current + self.insert_position) if self.clients else 0
+        self.clients.insert(min(pos, len(self.clients)), client)
+        self._current = self.clients.index(client)
+        self.heights[client] = height
+        delta = 100 - height
+        if delta:
+            for c, g in zip(self.clients, _spread(delta, len(self.clients))):
+                self.heights[c] += g
+
+    def remove(self, client: Win) -> None:
+        idx = self.clients.index(client)
+        del self.clients[idx]
+        if not self.clients:
+            self._current = 0
+        elif idx <= self._current:
+            self._current = max(0, self._current - 1)
+        delta = self.heights.pop(client) - 100
+        if delta and self.clients:
+            for c, g in zip(self.clients, _spread(delta, len(self.clients))):
+                self.heights[c] += g
+
+    def shuffle_up(self) -> None:
+        i = self._current
+        if i > 0:
+            self.clients[i - 1], self.clients[i] = self.clients[i], self.clients[i - 1]
+            self._current = i - 1
+
+    def shuffle_down(self) -> None:
+        i = self._current
+        if i + 1 < len(self.clients):
+            self.clients[i + 1], self.clients[i] = self.clients[i], self.clients[i + 1]
+            self._current = i + 1
+
+    def __repr__(self) -> str:
+        return f"<_Column width={self.width} split={self.split} {self.clients}>"
+
+
+class Columns(Layout):
+    defaults: dict[str, Any] = {
+        "margin": 0,
+        "margin_on_single": None,
+        "split": True,
+        "num_columns": 2,
+        "grow_amount": 10,
+        "fair": False,
+        "insert_position": 0,
+        "wrap_focus_columns": True,
+        "wrap_focus_rows": True,
+        "wrap_focus_stacks": True,
+        "align": RIGHT,
+        "initial_ratio": 1,
+    }
+
+    _left = LEFT
+    _right = RIGHT
+
+    # options (set from ``defaults`` / config by Layout.__init__)
+    margin: Margin
+    margin_on_single: Margin  # None in config means "same as margin"
+    split: bool
+    num_columns: int
+    grow_amount: int
+    fair: bool
+    insert_position: int
+    wrap_focus_columns: bool
+    wrap_focus_rows: bool
+    wrap_focus_stacks: bool
+    align: int
+    initial_ratio: float
+
+    def __init__(self, **config: Any) -> None:
+        super().__init__(**config)
+        if self.margin_on_single is None:
+            self.margin_on_single = self.margin
+        if self.align not in (LEFT, RIGHT):
+            raise ValueError("Columns: align must be Columns._left or Columns._right")
+        self.columns: list[_Column] = [_Column(self.split, self.insert_position)]
+        self.current = 0
+
+    # -- model --------------------------------------------------------------
+
+    @property
+    def cc(self) -> _Column:
+        return self.columns[self.current]
+
+    @property
+    def current_window(self) -> Win | None:
+        return self.cc.cw
+
+    def get_windows(self) -> list[Win]:
+        return [c for col in self.columns for c in col]
+
+    def focus(self, client: Win) -> None:
+        for i, col in enumerate(self.columns):
+            if client in col:
+                col.focus(client)
+                self.current = i
+                return
+
+    def _ratio_widths(self) -> tuple[int, int]:
+        secondary = int(200 // (1 + self.initial_ratio))
+        return 200 - secondary, secondary
+
+    def add_column(self, prepend: bool = False) -> _Column:
+        col = _Column(self.split, self.insert_position)
+        if prepend:
+            self.columns.insert(0, col)
+            self.current += 1
+        else:
+            self.columns.append(col)
+        if len(self.columns) == 2 and not self.fair:
+            main, secondary = self._ratio_widths()
+            self.cc.width = main
+            col.width = secondary
+        return col
+
+    def remove_column(self, col: _Column) -> None:
+        if len(self.columns) == 1:
+            return
+        idx = self.columns.index(col)
+        del self.columns[idx]
+        if idx <= self.current:
+            self.current = max(0, self.current - 1)
+        delta = col.width - 100
+        if delta:
+            for c, g in zip(self.columns, _spread(delta, len(self.columns))):
+                c.width += g
+
+    def add_client(self, client: Win) -> None:
+        col = self.cc
+        if len(col) > 0 and len(self.columns) < self.num_columns:
+            col = self.add_column(prepend=self.align == LEFT)
+        if self.fair:
+            least = min(self.columns, key=len)
+            if len(least) < len(col):
+                col = least
+        self.current = self.columns.index(col)
+        col.add_client(client)
+
+    def remove(self, client: Win) -> Win | None:
+        for col in self.columns:
+            if client in col:
+                col.remove(client)
+                if len(col) == 0 and len(self.columns) > 1:
+                    self.remove_column(col)
+                break
+        return self.cc.cw
+
+    # -- geometry -----------------------------------------------------------
+
+    def arrange(self, rect: Rect) -> list[Placement]:
+        out: list[Placement] = []
+        ncols = len(self.columns)
+        pos = 0
+        for col in self.columns:
+            single = ncols == 1 and (len(col) == 1 or not col.split)
+            margin = self.margin_on_single if single else self.margin
+            x = rect.x + int(0.5 + pos * rect.w * 0.01 / ncols)
+            width = int(0.5 + col.width * rect.w * 0.01 / ncols)
+            pos += col.width
+            if col.split:
+                ypos = 0
+                for c in col:
+                    y = rect.y + int(0.5 + ypos * rect.h * 0.01 / len(col))
+                    height = int(0.5 + col.heights[c] * rect.h * 0.01 / len(col))
+                    ypos += col.heights[c]
+                    out.append((c, Rect(x, y, width, height).shrink(margin)))
+            else:
+                for c in col:
+                    if c is col.cw:
+                        out.append((c, Rect(x, rect.y, width, rect.h).shrink(margin)))
+                    else:
+                        out.append((c, None))
+        return out
+
+    # -- commands (same names as qtile) -------------------------------------
+
+    def toggle_split(self) -> None:
+        self.cc.split = not self.cc.split
+
+    def left(self) -> None:
+        if self.wrap_focus_columns:
+            if len(self.columns) > 1:
+                self.current = (self.current - 1) % len(self.columns)
+        elif self.current > 0:
+            self.current -= 1
+
+    def right(self) -> None:
+        if self.wrap_focus_columns:
+            if len(self.columns) > 1:
+                self.current = (self.current + 1) % len(self.columns)
+        elif self.current + 1 < len(self.columns):
+            self.current += 1
+
+    def _wrap(self, col: _Column) -> bool:
+        return self.wrap_focus_rows if col.split else self.wrap_focus_stacks
+
+    def up(self) -> None:
+        col = self.cc
+        if self._wrap(col):
+            if len(col) > 1:
+                col.current -= 1
+        elif col.current > 0:
+            col.current -= 1
+
+    def down(self) -> None:
+        col = self.cc
+        if self._wrap(col):
+            if len(col) > 1:
+                col.current += 1
+        elif col.current < len(col) - 1:
+            col.current += 1
+
+    def next(self) -> None:
+        if self.cc.split and self.cc.current < len(self.cc) - 1:
+            self.cc.current += 1
+        else:
+            self.current = (self.current + 1) % len(self.columns)
+            if self.cc.split:
+                self.cc.current = 0
+
+    def previous(self) -> None:
+        if self.cc.split and self.cc.current > 0:
+            self.cc.current -= 1
+        else:
+            self.current = (self.current - 1) % len(self.columns)
+            if self.cc.split:
+                self.cc.current = len(self.cc) - 1
+
+    def shuffle_left(self) -> None:
+        cur = self.cc
+        client = cur.cw
+        if client is None:
+            return
+        if self.current > 0:
+            self.current -= 1
+            self.cc.add_client(client, cur.heights[client])
+            cur.remove(client)
+            if len(cur) == 0:
+                self.remove_column(cur)
+        elif len(cur) > 1:
+            new = self.add_column(prepend=True)
+            new.add_client(client, cur.heights[client])
+            cur.remove(client)
+            self.current = 0
+
+    def shuffle_right(self) -> None:
+        cur = self.cc
+        client = cur.cw
+        if client is None:
+            return
+        if self.current + 1 < len(self.columns):
+            self.current += 1
+            self.cc.add_client(client, cur.heights[client])
+            cur.remove(client)
+            if len(cur) == 0:
+                self.remove_column(cur)
+        elif len(cur) > 1:
+            new = self.add_column()
+            new.add_client(client, cur.heights[client])
+            cur.remove(client)
+            self.current = len(self.columns) - 1
+
+    def shuffle_up(self) -> None:
+        self.cc.shuffle_up()
+
+    def shuffle_down(self) -> None:
+        self.cc.shuffle_down()
+
+    def grow_left(self) -> None:
+        g = self.grow_amount
+        if self.current > 0:
+            if self.columns[self.current - 1].width > g:
+                self.columns[self.current - 1].width -= g
+                self.cc.width += g
+        elif len(self.columns) > 1:
+            if self.columns[0].width > g:
+                self.columns[1].width += g
+                self.cc.width -= g
+
+    def grow_right(self) -> None:
+        g = self.grow_amount
+        if self.current + 1 < len(self.columns):
+            if self.columns[self.current + 1].width > g:
+                self.columns[self.current + 1].width -= g
+                self.cc.width += g
+        elif len(self.columns) > 1:
+            if self.cc.width > g:
+                self.cc.width -= g
+                self.columns[self.current - 1].width += g
+
+    def grow_up(self) -> None:
+        col, g = self.cc, self.grow_amount
+        if col.current > 0:
+            prev = col[col.current - 1]
+            if col.heights[prev] > g:
+                col.heights[prev] -= g
+                col.heights[col.cw] += g
+        elif len(col) > 1:
+            if col.heights[col.cw] > g:
+                col.heights[col[1]] += g
+                col.heights[col.cw] -= g
+
+    def grow_down(self) -> None:
+        col, g = self.cc, self.grow_amount
+        if col.current + 1 < len(col):
+            nxt = col[col.current + 1]
+            if col.heights[nxt] > g:
+                col.heights[nxt] -= g
+                col.heights[col.cw] += g
+        elif len(col) > 1:
+            if col.heights[col.cw] > g:
+                col.heights[col[col.current - 1]] += g
+                col.heights[col.cw] -= g
+
+    def normalize(self) -> None:
+        for col in self.columns:
+            for c in col:
+                col.heights[c] = 100
+            col.width = 100
+
+    def reset(self) -> None:
+        if self.initial_ratio == 1 or len(self.columns) == 1 or self.fair:
+            self.normalize()
+            return
+        main, secondary = self._ratio_widths()
+        if self.align == RIGHT:
+            self.columns[0].width, self.columns[1].width = main, secondary
+        else:
+            self.columns[-1].width, self.columns[-2].width = main, secondary
+
+    def _swap_column(self, src: int, dst: int) -> None:
+        self.columns[src], self.columns[dst] = self.columns[dst], self.columns[src]
+        self.current = dst
+
+    def swap_column_left(self) -> None:
+        src = self.current
+        self._swap_column(src, src - 1 if src > 0 else len(self.columns) - 1)
+
+    def swap_column_right(self) -> None:
+        src = self.current
+        self._swap_column(src, src + 1 if src < len(self.columns) - 1 else 0)
