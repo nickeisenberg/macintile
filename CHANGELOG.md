@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.2.0, released 2026-12-11:
     * features
       - reloading the config (mod+ctrl+r) applies all of it, as in
         qtile: groups and layouts too, not only keys and float rules;
