@@ -9,7 +9,6 @@ from typing import Any
 
 import ApplicationServices as AS
 from AppKit import (
-    NSApplication,
     NSApplicationActivateIgnoringOtherApps,
     NSRunningApplication,
 )
@@ -52,13 +51,6 @@ def focused_app_pid() -> int | None:
         return None
     err, pid = AS.AXUIElementGetPid(app, None)
     return pid if err == OK else None
-
-
-def focus_self() -> None:
-    """Make this (windowless) process the front app, so keystrokes go
-    nowhere: how an empty group gets "focus"."""
-    if not skylight.focus_self():
-        NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
 
 
 class AXApp:
