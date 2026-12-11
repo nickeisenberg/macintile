@@ -1,0 +1,292 @@
+# macintile
+
+A minimal tiling window manager for macOS, configured in Python the way
+qtile is. If you know qtile, the config will look familiar: `Key`,
+`Group`, `Match` and `lazy.layout.left()`.
+
+- **Columns layout**, after qtile's: focus, shuffle and grow with the
+  keyboard, split or stack a column, normalize. Plus Floating.
+- **Groups**, without Spaces. Switching group parks the other group's
+  windows off-screen and brings this one's back. Groups pin to a monitor
+  with `screen_affinity`: 1-6 on the main one, 7-0 on the second, like a
+  dual-monitor qtile setup.
+- **Global hotkeys** that the focused app never sees.
+- **A menu bar indicator** instead of a bar: `1 [2] 3  │  (7) 8   columns`.
+- **New windows tile by themselves**; dialogs and fixed-size windows
+  float, and so do any your `float_rules` name.
+- **Nothing is lost on quit**: ctrl-c, `alt+shift+q` or Quit in the menu
+  put every hidden window back on screen.
+- **Nothing to install but pyobjc**: no SIP changes, no Homebrew; one
+  Accessibility permission.
+
+## Install
+
+```bash
+pip install -e .                          # from this folder
+pip install "macintile @ git+<repo-url>"  # from git
+```
+
+Python 3.10 or newer. Dependencies: `pyobjc-framework-Cocoa`, `-Quartz`
+and `-ApplicationServices`.
+
+## Permission
+
+macintile moves other apps' windows and listens to the keyboard through
+the Accessibility API, so the app that starts it needs the
+Accessibility permission: System Settings → Privacy & Security →
+Accessibility.
+
+- Started from a terminal, that app is the **terminal** (Alacritty,
+  Ghostty, iTerm, ...). Under tmux it is still the terminal that runs
+  tmux; after granting, quit the terminal and `tmux kill-server`, as old
+  sessions keep the old permission.
+- A terminal opened through an AppleScript wrapper app shows up in the
+  list as **applet**: that is the wrapper, and the one to turn on.
+- `macintile check` tells you whether the permission is granted.
+
+## Running
+
+```bash
+macintile init-config   # write ~/.config/macintile/config.py to edit
+macintile check         # permission and config
+macintile -v            # run, with debug logging
+macintile --version
+```
+
+`macintile` (or `macintile run`) runs in the foreground; ctrl-c quits it
+and restores the windows. `-c PATH` uses another config file. Without a
+config file it uses the built-in default (`src/macintile/default_config.py`).
+
+Two macOS settings help:
+
+- **Use one Space per display.** macintile only sees windows on the
+  current Space.
+- **Turn off "Displays have separate Spaces"** (Desktop & Dock, needs a
+  log out) with two monitors: hidden windows are parked at a screen's
+  corner, which is more reliable when displays share one Space.
+
+Starting at login (a LaunchAgent, or a small `.app` so the permission
+has its own entry) is not done yet.
+
+## Default keys
+
+`mod` is alt (`mod1`), as in qtile.
+
+| Keys | Does |
+| --- | --- |
+| `ctrl+h/j/k/l` | focus left / down / up / right |
+| `mod+ctrl+h/j/k/l` | move the window left / down / up / right |
+| `mod+shift+h/j/k/l` | grow the window left / down / up / right |
+| `mod+n` | reset sizes |
+| `mod+s` | toggle the column between split and stacked |
+| `mod+f` | toggle fullscreen (fills the screen; not a macOS fullscreen Space) |
+| `mod+t` | toggle floating |
+| `mod+q` | close the window |
+| `mod+1`…`mod+0` | show group 1…10 |
+| `mod+ctrl+1`…`0` | move the window to that group, and go there |
+| `mod+Tab` | next layout |
+| `mod+Return` | terminal (Alacritty, else Ghostty, else Terminal) |
+| `mod+b` | new browser window (Chrome, else Firefox, else Safari) |
+| `mod+ctrl+r` | reload the config |
+| `mod+shift+q` | quit macintile |
+
+`ctrl+h/j/k/l` are taken from every app while macintile runs (ctrl-l no
+longer clears a terminal, for one); bind something else if that bothers
+you.
+
+## Configuration
+
+`~/.config/macintile/config.py` (or `$XDG_CONFIG_HOME/macintile/`) is
+plain Python. It is read at start; `lazy.reload_config()` re-reads its
+keys and float rules, and groups and layouts take a restart. A config
+can import its own helper modules from the same folder.
+
+```python
+import re
+
+from macintile.config import Group, Key, Match
+from macintile.layout import Columns, Floating
+from macintile.lazy import lazy
+
+mod = "mod1"  # alt
+
+keys = [
+    Key(["control"], "h", lazy.layout.left()),
+    Key([mod, "control"], "h", lazy.layout.shuffle_left()),
+    Key([mod], "Return", lazy.spawn("open -na Alacritty")),
+    Key([mod], "q", lazy.window.kill()),
+]
+
+groups = [Group(str(i), screen_affinity=0) for i in range(1, 7)] + [
+    Group("7", screen_affinity=1),
+    Group("0", label="10", screen_affinity=1),
+]
+for g in groups:
+    keys.append(Key([mod], g.name, lazy.group[g.name].toscreen()))
+
+layouts = [Columns(margin=3), Floating()]
+
+float_rules = [Match(app="System Settings"), Match(title=re.compile("^Pref"))]
+```
+
+What a config sets:
+
+| Name | Default | |
+| --- | --- | --- |
+| `keys` | none | a list of `Key` |
+| `groups` | `"1"` … `"9"` | a list of `Group` |
+| `layouts` | `[Columns()]` | each group gets its own copy of every layout |
+| `float_rules` | none | a list of `Match`; matching windows start floating |
+
+### Keys
+
+`Key(modifiers, key, *commands, desc="")`. Modifiers: `mod1` / `alt` /
+`option`, `mod4` / `cmd` / `super`, `control` / `ctrl`, `shift`. Keys:
+letters, digits, `Return`, `Tab`, `space`, `Escape`, `BackSpace`,
+`F1`-`F12`, the arrows, and punctuation by name (`minus`, `equal`,
+`bracketleft`, `semicolon`, `comma`, `period`, `slash`, `grave`, ...).
+Key codes follow the US layout.
+
+### Commands
+
+A command is a `lazy` call, or any function that takes the window
+manager.
+
+| Command | Does |
+| --- | --- |
+| `lazy.layout.<cmd>()` | a command of the current layout (below) |
+| `lazy.window.kill()` | close the focused window |
+| `lazy.window.toggle_floating()`, `.toggle_fullscreen()` | |
+| `lazy.window.togroup("3", switch_group=False)` | move it to group 3 |
+| `lazy.window.bring_to_front()` | |
+| `lazy.group["3"].toscreen()` | show group 3 (on its pinned screen, if any) |
+| `lazy.group.next_layout()`, `.prev_layout()` | the same as `lazy.next_layout()` |
+| `lazy.screen.next_group()`, `.prev_group()` | cycle the groups that belong on this screen |
+| `lazy.spawn("cmd")` | run a shell command (`open -a App` for apps) |
+| `lazy.next_layout()`, `lazy.prev_layout()` | |
+| `lazy.focus_screen(1)`, `lazy.next_screen()`, `lazy.prev_screen()` | |
+| `lazy.reload_config()`, `lazy.retile()`, `lazy.shutdown()` | |
+| `lazy.function(fn, *args)` | `fn(wm, *args)`; `wm` has qtile's `groups_map`, `current_group`, `current_window`, `screens`, ... |
+
+### Groups
+
+`Group(name, label=None, screen_affinity=None, layout=None)`.
+`screen_affinity` pins the group to a display: 0 is the main one (with
+the menu bar), then the others left to right. A pinned group always
+shows on its display; with that display unplugged it uses the current
+one. `layout` names the layout it starts with (`"columns"`).
+
+### Layouts
+
+**`Columns`**: the screen is split into columns, each showing its
+windows split vertically, or stacked (one at a time).
+
+| Option | Default | |
+| --- | --- | --- |
+| `margin` | `0` | gap around each window: a number or `[top, right, bottom, left]` |
+| `margin_on_single` | `margin` | the gap when there's one window |
+| `num_columns` | `2` | columns new windows open until there are this many |
+| `split` | `True` | new columns split (else stacked) |
+| `grow_amount` | `10` | step for `grow_*` |
+| `insert_position` | `0` | new windows go above (0) or below (1) the current one |
+| `fair` | `False` | new windows go to the column with the fewest |
+| `align` | `Columns._right` | side new columns open on |
+| `initial_ratio` | `1` | first column : second column |
+| `wrap_focus_columns`, `_rows`, `_stacks` | `True` | focus wraps around |
+
+Commands: `left`, `right`, `up`, `down`, `next`, `previous`,
+`shuffle_left` / `_right` / `_up` / `_down`, `grow_left` / `_right` /
+`_up` / `_down`, `normalize`, `reset`, `toggle_split`,
+`swap_column_left` / `_right`.
+
+qtile's border options (`border_width`, `border_focus`, ...) are accepted
+so a qtile layout config loads, but there are no borders yet.
+
+**`Floating`**: windows stay where they are.
+
+### Float rules
+
+`Match(app=None, bundle_id=None, title=None, func=None)`: strings match
+exactly, compiled regexes with `search`, `func(window)` returns a bool.
+Every given field must match.
+
+## The menu bar
+
+```
+1 [2] 3  │  (7) 8   columns
+```
+
+One part per screen, main screen first: the group it shows, in `[ ]` on
+the focused screen and `( )` on the other, then the hidden groups that
+hold windows. Last, the focused screen's layout. Its menu has Retile,
+Reload config and Quit.
+
+## How it works
+
+- **Windows** are moved and sized through the Accessibility API, the
+  same way Rectangle and Amethyst do it.
+- **Groups.** macOS has no public API for Spaces, so a hidden group's
+  windows are moved into a corner of their screen, with a 1px sliver
+  left on it (as AeroSpace does), the corner chosen so they don't land on
+  the other monitor.
+- **Focus.** Focusing a window goes through private SkyLight calls, as
+  yabai and AeroSpace do, because macOS often ignores Accessibility
+  focus requests from a background process; it falls back to the public
+  API. An empty group takes focus by making macintile (which has no
+  windows) the front app, as clicking the empty desktop would.
+- **Apps** are followed through NSWorkspace and per-app AX observers. An
+  app that never announces its launch (a bare executable such as a
+  non-bundled `alacritty`) is picked up when it comes to the front, or
+  by a rescan every 2 seconds.
+
+## Limitations
+
+- Windows on other Spaces, and in native macOS fullscreen, are left
+  alone.
+- Hidden windows leave a 1px sliver in a corner of the screen.
+- No window borders.
+- Key codes assume a US keyboard layout.
+- The private SkyLight calls could change in a future macOS; focusing
+  then falls back to the public API, which works less well across
+  monitors.
+
+## Layout
+
+| Module | Role |
+| --- | --- |
+| `config`, `lazy`, `keys`, `confreader`, `default_config` | the config API (`Key`, `Group`, `Match`, `lazy`), key parsing, loading the config file, the default config |
+| `layout/` | `Layout` base (`base.py`), `Columns`, `Floating`: pure, no OS |
+| `group`, `screen`, `window` | groups, screens and managed windows at run time |
+| `rules`, `status`, `geometry` | which windows tile or float, the menu bar text, rectangles and parking spots |
+| `wm` | `WindowManager`: joins the native layer to the core, runs commands |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item |
+| `cli` | the `macintile` command |
+
+Only `wm` joins the two: the core never imports `native/`, so it can be
+tested without a window server.
+
+## Tests
+
+```bash
+pip install -e ".[dev]"
+pytest              # layouts, groups, config, rules: no OS needed
+ruff check && ruff format --check
+```
+
+## Versions and releases
+
+The version is written in one place, `pyproject.toml`. Between releases
+it is the next one with `.dev0` (`0.1.0.dev0`). Run from a git checkout,
+`macintile --version` (and the first log line) shows more: the commits
+since the last release tag and the commit, `0.1.0.dev7+g2a75fe3`. An
+install from a git URL or with `pip install .` shows the same, as of
+when it was built: the build records it in the wheel. An editable
+install always shows the checkout as it is now.
+
+To release:
+
+1. Set the version in `pyproject.toml` (`0.1.0`), and rename the
+   CHANGELOG's "macintile master branch:" heading to
+   "macintile 0.1.0, released <date>:" with a new empty one above it.
+2. Commit, and tag the commit (`git tag v0.1.0`).
+3. Set the next development version (`0.2.0.dev0`) and commit.
