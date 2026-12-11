@@ -289,17 +289,28 @@ Reload config and Quit.
 | `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item, start at login (`autostart.py`, `launcher.swift`) |
 | `paths` | where the config, log and state files live (XDG) |
 | `cli` | the `macintile` command |
+| `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
 
 Only `wm` joins the two: the core never imports `native/`, so it can be
 tested without a window server.
 
-## Tests
+## Tests and type checking
 
 ```bash
 pip install -e ".[dev]"
-pytest              # layouts, groups, config, rules: no OS needed
+pytest              # layouts, groups, config, rules; on macOS also pyobjc
 ruff check && ruff format --check
+pyright             # the whole project, native/ included
 ```
+
+`native/` calls macOS through pyobjc, which builds its modules when the
+program runs, so type checkers can't see them. `typings/` holds type
+stubs for exactly the Apple names macintile uses, so pyright checks
+`native/` like the rest. `tests/test_native_names.py` keeps them honest:
+every Apple name `native/` uses must exist in pyobjc and be declared in
+`typings/`, and every stub must exist in pyobjc. CI runs it on macOS 14, 15
+and 26, so an API missing on one of them fails there, not on your Mac.
+Using a new Apple name in `native/` means adding it to `typings/`.
 
 ## Versions and releases
 
