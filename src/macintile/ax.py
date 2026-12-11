@@ -122,6 +122,18 @@ def focused_app_pid() -> int | None:
 _CPS_NO_WINDOWS = 0x400
 
 
+def user_switched_focus(within: float = 1.0) -> bool:
+    """Whether a focus change was likely the user's doing: a mouse click in
+    the last ``within`` seconds, or cmd held (cmd-tab)."""
+    import Quartz
+
+    state = Quartz.kCGEventSourceStateHIDSystemState
+    for kind in (Quartz.kCGEventLeftMouseDown, Quartz.kCGEventRightMouseDown):
+        if Quartz.CGEventSourceSecondsSinceLastEventType(state, kind) < within:
+            return True
+    return bool(Quartz.CGEventSourceFlagsState(state) & Quartz.kCGEventFlagMaskCommand)
+
+
 def focus_self() -> None:
     """Make this (windowless) process the front app, so keystrokes go
     nowhere; how an empty group or screen gets "focus"."""

@@ -76,6 +76,8 @@ class WindowManager:
         self._reconcile_scheduled = False
         self._focus_scheduled = False
         self._last_close = 0.0
+        # Screen we focused while it shows an empty group (see focus_group).
+        self._sticky_screen: int | None = None
         self._restored = False
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
@@ -516,6 +518,23 @@ class WindowManager:
         we refocus the current group instead.
         """
         win = self._focused_os_window()
+        if self._sticky_screen is not None:
+            on_sticky = (
+                win is not None
+                and win.group is not None
+                and win.group.screen is not None
+                and win.group.screen.index == self._sticky_screen
+            )
+            if on_sticky or ax.user_switched_focus():
+                self._sticky_screen = None
+            else:
+                # macOS moved focus by itself (e.g. an app quit and the last
+                # used app was re-activated): keep the empty screen focused.
+                self.focused = None
+                if win is not None and follow:
+                    log.debug("focus: ignoring OS focus on %r; empty screen keeps it", win)
+                    ax.focus_self()
+                return
         if win is None or win.group is None:
             self.focused = None
             return
@@ -597,6 +616,7 @@ class WindowManager:
             log.debug("focus: nothing to focus")
             return
         log.debug("focus %r (group %s)", win, win.group.name)
+        self._sticky_screen = None
         win.ax.focus()
         self.focused = win
         win.group.focus(win)
@@ -614,6 +634,7 @@ class WindowManager:
         self.focused = None
         if group.screen is not None:
             self._current_screen = group.screen.index
+            self._sticky_screen = group.screen.index
         ax.focus_self()
 
     def show_group(self, group: Group, screen: Screen | None = None, focus: bool = True) -> None:
@@ -695,7 +716,8 @@ class WindowManager:
                 elif g.screen is None and g.windows and self._home_screen(g) is s:
                     items.append(g.label)
             parts.append(" ".join(items))
-        return "  │  ".join(parts)
+        layout = self.current_screen.group.layout.name if self.current_screen.group else ""
+        return "  │  ".join(parts) + f"   {layout}"
 
     def update_status(self) -> None:
         if self._status is not None and self.screens:
