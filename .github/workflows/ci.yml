@@ -17,8 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, python: "3.10" }
-          - { os: macos-15, python: "3.12" }
+          # GitHub no longer offers macOS 14 runners
+          - { os: macos-15, python: "3.10" }
+          - { os: macos-26, python: "3.12" }
           - { os: macos-26, python: "3.13" }
     runs-on: ${{ matrix.os }}
     steps:
