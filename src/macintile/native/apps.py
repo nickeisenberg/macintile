@@ -54,7 +54,7 @@ class AppTracker:
         self.on_windows = on_windows
         self.on_focus = on_focus  # the OS moved focus
         self.on_close = on_close  # a window is closing; focus will jump
-        self.on_moved = on_moved  # a window moved (a drag, or us)
+        self.on_moved = on_moved  # a window moved or resized (a drag, or us)
         self._apps: dict[int, _App] = {}
         self._adding: set[int] = set()  # pids with an attach/retry in flight
         self._ignored: set[int] = set()  # pids that never accepted an observer
@@ -171,7 +171,10 @@ class AppTracker:
         if notification == AS.kAXFocusedWindowChangedNotification:
             self.on_focus()
             return
-        if notification == AS.kAXWindowMovedNotification:
+        if notification in (
+            AS.kAXWindowMovedNotification,
+            AS.kAXWindowResizedNotification,
+        ):
             self.on_moved()
             return
         if notification == AS.kAXUIElementDestroyedNotification:

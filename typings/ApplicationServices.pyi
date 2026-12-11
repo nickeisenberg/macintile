@@ -36,6 +36,7 @@ kAXWindowCreatedNotification: str
 kAXWindowDeminiaturizedNotification: str
 kAXWindowMiniaturizedNotification: str
 kAXWindowMovedNotification: str
+kAXWindowResizedNotification: str
 
 # AXValue types
 kAXValueCGPointType: int
