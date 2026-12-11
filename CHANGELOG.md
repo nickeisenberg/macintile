@@ -1,5 +1,7 @@
 macintile master branch:
     * features
+      - `macintile run` logs to ~/.local/state/macintile/macintile.log
+        (`$XDG_STATE_HOME`), rotated at 1 MB; `--log-file PATH` overrides it
     * bugfixes
 
 macintile 0.1.0, released 2026-12-11:
