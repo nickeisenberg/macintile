@@ -10,7 +10,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import version
 
 ACCESSIBILITY_PANE = (
     "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
@@ -49,7 +49,9 @@ def cmd_run(args: argparse.Namespace) -> int:
     except ConfigError as e:
         print(f"macintile: {e}", file=sys.stderr)
         return 1
-    logging.getLogger(__name__).info("config: %s", config.path or "(built-in default)")
+    log = logging.getLogger(__name__)
+    log.info("macintile %s", version())
+    log.info("config: %s", config.path or "(built-in default)")
 
     from .wm import WindowManager
 
@@ -93,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="macintile", description=__doc__)
     parser.add_argument("-c", "--config", help="config file (default: ~/.config/macintile/config.py)")
     parser.add_argument("-v", "--verbose", action="store_true", help="debug logging")
-    parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--version", action="version", version=version())
     sub = parser.add_subparsers(dest="command")
     sub.add_parser("run", help="run the window manager (default)")
     sub.add_parser("check", help="check permissions and config")
