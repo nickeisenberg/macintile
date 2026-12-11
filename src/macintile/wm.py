@@ -339,7 +339,8 @@ class WindowManager:
         focus (an event), so we may switch groups to go along with it."""
         key = self.apps.focused_window_key()
         win = self.windows.get(key) if key is not None else None
-        if self._sticky_screen is not None and self._keep_sticky(win, follow):
+        sticky = self._sticky_screen
+        if sticky is not None and self._keep_sticky(win, follow, sticky):
             return
         if win is None or win.group is None:
             self.focused = None
@@ -354,7 +355,9 @@ class WindowManager:
         win.group.focus(win)
         self.update_status()
 
-    def _keep_sticky(self, win: Window | None, follow: bool) -> bool:
+    def _keep_sticky(
+        self, win: Window | None, follow: bool, sticky: int
+    ) -> bool:
         """While an empty group holds focus, ignore focus changes macOS makes
         by itself (an app quit and the last used one came back); a click,
         cmd-tab or a window on that screen ends it. True if ignored."""
@@ -362,7 +365,7 @@ class WindowManager:
             win is not None
             and win.group is not None
             and win.group.screen is not None
-            and win.group.screen.index == self._sticky_screen
+            and win.group.screen.index == sticky
         )
         if on_sticky or user_switched_focus():
             self._sticky_screen = None
@@ -372,7 +375,7 @@ class WindowManager:
             log.debug(
                 "focus: ignoring OS focus on %r; empty screen keeps it", win
             )
-            desktop.focus(self.screens[self._sticky_screen].frame)
+            desktop.focus(self.screens[sticky].frame)
         return True
 
     def _follow_into_hidden_group(self, win: Window, follow: bool) -> bool:
@@ -407,7 +410,7 @@ class WindowManager:
             after = group.layout.current_window
             if (
                 self.current_group is group
-                and after is not None
+                and isinstance(after, Window)
                 and after is not before
             ):
                 self.focus_window(after)
