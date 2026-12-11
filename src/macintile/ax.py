@@ -32,6 +32,54 @@ except (OSError, AttributeError):  # pragma: no cover
     _get_window = None
 
 
+class _PSN(ctypes.Structure):
+    _fields_ = [("high", ctypes.c_uint32), ("low", ctypes.c_uint32)]
+
+
+# Private SkyLight calls that focus one specific window, as yabai and
+# AeroSpace do. Asking through AX (frontmost + main + raise) is often ignored
+# when it comes from a background process, e.g. focusing the other monitor.
+try:
+    _sl = ctypes.cdll.LoadLibrary("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight")
+    _set_front = _sl._SLPSSetFrontProcessWithOptions
+    _set_front.argtypes = [ctypes.POINTER(_PSN), ctypes.c_uint32, ctypes.c_uint32]
+    _set_front.restype = ctypes.c_int32
+    _post_event = _sl.SLPSPostEventRecordTo
+    _post_event.argtypes = [ctypes.POINTER(_PSN), ctypes.POINTER(ctypes.c_uint8)]
+    _post_event.restype = ctypes.c_int32
+    _get_psn = _lib.GetProcessForPID
+    _get_psn.argtypes = [ctypes.c_int, ctypes.POINTER(_PSN)]
+    _get_psn.restype = ctypes.c_int32
+except (OSError, AttributeError, NameError):  # pragma: no cover
+    _set_front = _post_event = _get_psn = None
+
+_CPS_USER_GENERATED = 0x200
+
+
+def _focus_private(pid: int, wid: int) -> bool:
+    """Make ``wid`` of ``pid`` the key window of the front app (yabai's way)."""
+    if _set_front is None or _post_event is None or _get_psn is None:
+        return False
+    psn = _PSN()
+    if _get_psn(pid, ctypes.byref(psn)) != OK:
+        return False
+    if _set_front(ctypes.byref(psn), wid, _CPS_USER_GENERATED) != OK:
+        return False
+    # Synthesised "make key window" event records.
+    buf = (ctypes.c_uint8 * 0xF8)()
+    buf[0x04] = 0xF8
+    buf[0x3A] = 0x10
+    for i, b in enumerate(wid.to_bytes(4, "little")):
+        buf[0x3C + i] = b
+    for i in range(0x20, 0x30):
+        buf[i] = 0xFF
+    buf[0x08] = 0x01
+    _post_event(ctypes.byref(psn), buf)
+    buf[0x08] = 0x02
+    _post_event(ctypes.byref(psn), buf)
+    return True
+
+
 def is_trusted(prompt: bool = False) -> bool:
     if prompt:
         opts = {AS.kAXTrustedCheckOptionPrompt: True}
@@ -195,6 +243,10 @@ class AXWindow:
         AS.AXUIElementPerformAction(self.element, AS.kAXRaiseAction)
 
     def focus(self) -> None:
+        if self.wid and _focus_private(self.app.pid, self.wid):
+            self.raise_()
+            return
+        log.debug("private focus unavailable for %r; using AX", self)
         set_(self.element, AS.kAXMainAttribute, True)
         self.raise_()
         if not set_(self.app.element, AS.kAXFrontmostAttribute, True):
