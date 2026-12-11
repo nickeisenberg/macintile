@@ -21,6 +21,10 @@ macintile master branch:
     * bugfixes
       - Apps that never announce their launch (a bare `alacritty` binary)
         are picked up when they come to the front, and by a 2s rescan
+      - `Match(func=...)` in `float_rules` no longer floats every window
+      - An app that quits while macintile is still attaching to it doesn't
+        leave its pid ignored, so a new app reusing the pid is managed
+      - A config that fails to load leaves no half-run module behind
       - Ctrl-C, SIGTERM and Quit stop macintile and restore hidden windows
       - Focusing a window on the other monitor (e.g. `alt+1` from group 7)
         works: windows are focused through SkyLight like yabai/AeroSpace, as

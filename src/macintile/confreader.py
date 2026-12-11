@@ -47,7 +47,11 @@ def _load_module(path: Path | None) -> ModuleType:
         raise ConfigError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except BaseException:
+        del sys.modules[spec.name]  # don't leave a half-run config behind
+        raise
     return module
 
 
