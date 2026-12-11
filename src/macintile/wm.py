@@ -35,6 +35,7 @@ log = logging.getLogger(__name__)
 RECONCILE_DELAY = 0.1  # let new windows settle (subrole, size) before classifying
 FOCUS_DELAY = 0.02
 APP_RETRIES = 20  # x 0.25s: apps that are still launching reject AX observers
+APP_SCAN_INTERVAL = 2.0  # seconds; catches apps NSWorkspace never announced
 REFOCUS_AFTER_CLOSE = 1.0  # seconds
 
 
@@ -68,6 +69,8 @@ class WindowManager:
         self.focused: Window | None = None
         self.apps: dict[int, _AppState] = {}
         self.windows: dict[Any, Window] = {}
+        self._adding: set[int] = set()  # pids with an add/retry in flight
+        self._ignored: set[int] = set()  # pids that never accepted an AX observer
 
         self._pending_pids: set[int] = set()
         self._reconcile_scheduled = False
@@ -196,7 +199,7 @@ class WindowManager:
         self._ws_observer = observe_workspace(
             launched=self._on_app_launched,
             terminated=self._on_app_terminated,
-            activated=lambda _app: self._schedule_focus_sync(),
+            activated=self._on_app_activated,
             screens_changed=self._on_screens_changed,
         )
         for running in NSWorkspace.sharedWorkspace().runningApplications():
@@ -208,6 +211,7 @@ class WindowManager:
         if not self._hotkeys.start():
             raise RuntimeError("could not create the keyboard event tap (Accessibility permission?)")
         self.update_status()
+        AppHelper.callLater(APP_SCAN_INTERVAL, self._scan_apps)
         log.info(
             "macintile running: %d screen(s), %d window(s)", len(self.screens), len(self.windows)
         )
@@ -295,8 +299,27 @@ class WindowManager:
     def _on_app_launched(self, running: Any) -> None:
         self._add_app(running)
 
+    def _on_app_activated(self, running: Any) -> None:
+        # Bare executables (e.g. a non-bundled alacritty) often never get a
+        # launch notification; pick them up when they first come to the front.
+        if running.processIdentifier() not in self.apps:
+            self._add_app(running)
+        self._schedule_focus_sync()
+
+    def _scan_apps(self) -> None:
+        try:
+            for running in NSWorkspace.sharedWorkspace().runningApplications():
+                if running.processIdentifier() not in self.apps:
+                    self._add_app(running)
+        except Exception:
+            log.exception("app scan failed")
+        finally:
+            if not self._restored:
+                AppHelper.callLater(APP_SCAN_INTERVAL, self._scan_apps)
+
     def _on_app_terminated(self, running: Any) -> None:
         pid = running.processIdentifier()
+        self._ignored.discard(pid)  # pids get reused
         state = self.apps.pop(pid, None)
         if state is None:
             return
@@ -308,25 +331,36 @@ class WindowManager:
                 self._forget(key, win)
         self._after_windows_changed(touched, closed=True)
 
-    def _add_app(self, running: Any, initial: bool = False, attempt: int = 0) -> None:
+    def _add_app(self, running: Any, initial: bool = False) -> None:
+        # Checked every time: bare executables can turn into regular apps late.
         if running.activationPolicy() != NSApplicationActivationPolicyRegular:
             return
         pid = running.processIdentifier()
-        if pid == os.getpid() or pid in self.apps:
+        if pid == os.getpid() or pid in self.apps or pid in self._adding or pid in self._ignored:
             return
+        self._adding.add(pid)
+        self._try_add_app(running, initial, 0)
+
+    def _try_add_app(self, running: Any, initial: bool, attempt: int) -> None:
+        pid = running.processIdentifier()
         app = ax.AXApp(pid, running.localizedName(), running.bundleIdentifier())
         try:
             observer = AppObserver(pid, app.element, self._on_ax_event)
         except OSError as e:
             log.debug("%s", e)
+            self._adding.discard(pid)
+            self._ignored.add(pid)
             return
         if not observer.watch_app():
             observer.close()
             if attempt < APP_RETRIES and not running.isTerminated():
-                AppHelper.callLater(0.25, self._add_app, running, initial, attempt + 1)
+                AppHelper.callLater(0.25, self._try_add_app, running, initial, attempt + 1)
             else:
                 log.debug("giving up on %s", app)
+                self._adding.discard(pid)
+                self._ignored.add(pid)
             return
+        self._adding.discard(pid)
         self.apps[pid] = _AppState(app, observer)
         log.debug("watching %s", app)
         touched = self.reconcile(pid, initial=initial)
