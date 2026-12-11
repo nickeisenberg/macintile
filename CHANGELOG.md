@@ -1,6 +1,8 @@
 macintile master branch:
     * features
     * bugfixes
+      - a tiled window dragged or resized on its own screen snaps back to
+        its tile when you let go; before, it stayed until the next layout
       - a click on a screen's empty desktop makes that screen current,
         so the next window opens there; before, only the key did
       - a window dragged onto another screen joins the group shown there
