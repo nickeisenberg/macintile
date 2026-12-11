@@ -77,7 +77,11 @@ def is_loaded() -> bool:
 
 
 def _launcher_source() -> bytes:
-    return resources.files(__package__).joinpath("launcher.swift").read_bytes()
+    return (
+        resources.files("macintile.native")
+        .joinpath("launcher.swift")
+        .read_bytes()
+    )
 
 
 def build_app() -> bool:

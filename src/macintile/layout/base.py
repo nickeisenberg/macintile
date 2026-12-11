@@ -10,13 +10,14 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Hashable
-from typing import Any, ClassVar
+from typing import Any, ClassVar, TypeVar
 
 from ..geometry import Rect
 
 Win = Hashable
 # (window, rect) to show the window there, or (window, None) to hide it.
 Placement = tuple[Win, Rect | None]
+_L = TypeVar("_L", bound="Layout")
 
 # qtile options we accept so qtile-style configs load, but cannot render yet.
 _UNRENDERED = {
@@ -51,7 +52,7 @@ class Layout(ABC):
     def name(self) -> str:
         return type(self).__name__.lower()
 
-    def clone(self) -> Layout:
+    def clone(self: _L) -> _L:
         """A fresh, empty layout with the same options (one per group)."""
         return type(self)(**self._config)
 

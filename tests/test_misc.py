@@ -1,3 +1,5 @@
+from typing import Any, cast
+
 import pytest
 
 from macintile import keys
@@ -80,7 +82,7 @@ class FakeWM:
         self.placed, self.hid = {}, []
         self.screens = [FakeScreen()]
         self.group = Group(self, GroupSpec("1"), [Columns()])
-        self.group.screen = self.screens[0]
+        self.group.screen = cast(Any, self.screens[0])
         self.calls = []
 
     def select(self, sel, key):
