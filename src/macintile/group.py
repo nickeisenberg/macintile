@@ -1,0 +1,155 @@
+"""Runtime groups (workspaces).
+
+A group owns a set of windows and one instance of every configured layout. A
+group is either shown on a screen or hidden (its windows parked off-screen).
+All OS work goes through the window manager (``place_window``, ``hide_window``,
+``restore_window``, ``raise_window``) so this module stays testable.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any
+
+from . import config
+from .layout.base import Layout
+
+if TYPE_CHECKING:
+    from .screen import Screen
+
+
+class Group:
+    def __init__(self, wm: Any, spec: config.Group, layouts: Sequence[Layout]) -> None:
+        self.wm = wm
+        self.name = spec.name
+        self.label = spec.label or spec.name
+        self.screen_affinity = spec.screen_affinity
+        self.layouts = [layout.clone() for layout in layouts]
+        self.current_layout = 0
+        if spec.layout is not None:
+            names = [layout.name for layout in self.layouts]
+            if spec.layout.lower() not in names:
+                raise ValueError(f"group {spec.name!r}: no layout named {spec.layout!r}")
+            self.current_layout = names.index(spec.layout.lower())
+        self.windows: list[Any] = []
+        self.floating: set[Any] = set()
+        self.focus_history: list[Any] = []
+        self.fullscreen: Any = None
+        self.screen: Screen | None = None
+
+    # -- state --------------------------------------------------------------
+
+    @property
+    def layout(self) -> Layout:
+        return self.layouts[self.current_layout]
+
+    @property
+    def current_window(self) -> Any:
+        """The window that should have focus when this group is shown."""
+        last = self.focus_history[-1] if self.focus_history else None
+        if last is not None and (last in self.floating or last is self.fullscreen):
+            return last
+        return self.layout.current_window or last
+
+    def add(self, win: Any, floating: bool = False) -> None:
+        win.group = self
+        self.windows.append(win)
+        if floating:
+            self.floating.add(win)
+        else:
+            for layout in self.layouts:
+                layout.add_client(win)
+
+    def remove(self, win: Any) -> None:
+        self.windows.remove(win)
+        if win in self.floating:
+            self.floating.discard(win)
+        else:
+            for layout in self.layouts:
+                layout.remove(win)
+        if win in self.focus_history:
+            self.focus_history.remove(win)
+        if self.fullscreen is win:
+            self.fullscreen = None
+        win.group = None
+
+    def focus(self, win: Any) -> None:
+        if win not in self.windows:
+            return
+        if win in self.focus_history:
+            self.focus_history.remove(win)
+        self.focus_history.append(win)
+        if win not in self.floating:
+            for layout in self.layouts:
+                layout.focus(win)
+
+    def set_floating(self, win: Any, floating: bool) -> None:
+        if floating == (win in self.floating):
+            return
+        if floating:
+            self.floating.add(win)
+            for layout in self.layouts:
+                layout.remove(win)
+        else:
+            self.floating.discard(win)
+            for layout in self.layouts:
+                layout.add_client(win)
+
+    # -- geometry -----------------------------------------------------------
+
+    def layout_all(self) -> None:
+        if self.screen is None:
+            return
+        rect = self.screen.rect
+        placed = set()
+        for win, r in self.layout.arrange(rect):
+            placed.add(win)
+            if win is self.fullscreen:
+                continue
+            if r is None:
+                self.wm.hide_window(win, self.screen)
+            else:
+                self.wm.place_window(win, r)
+        for win in self.windows:
+            if win not in placed and win is not self.fullscreen and win.hidden:
+                self.wm.restore_window(win, self.screen)
+        if self.fullscreen is not None:
+            self.wm.place_window(self.fullscreen, rect)
+            self.wm.raise_window(self.fullscreen)
+
+    def hide(self) -> None:
+        if self.screen is None:
+            return
+        for win in self.windows:
+            self.wm.hide_window(win, self.screen)
+
+    # -- commands (lazy.group...) -------------------------------------------
+
+    def select(self, sel: str, key: Any) -> Any:
+        if sel == "layout":
+            return self.layout if key is None else self.layouts[key]
+        if sel == "window":
+            return self.current_window
+        if sel == "screen":
+            return self.screen
+        return None
+
+    def toscreen(self, screen: int | None = None) -> None:
+        """Show this group (on its affine screen, else the current one)."""
+        target = self.wm.screens[screen] if screen is not None else None
+        self.wm.show_group(self, target)
+
+    def next_layout(self) -> None:
+        self.set_layout((self.current_layout + 1) % len(self.layouts))
+
+    def prev_layout(self) -> None:
+        self.set_layout((self.current_layout - 1) % len(self.layouts))
+
+    def set_layout(self, index: int) -> None:
+        self.current_layout = index
+        last = self.focus_history[-1] if self.focus_history else None
+        if last is not None and last not in self.floating:
+            self.layout.focus(last)
+
+    def __repr__(self) -> str:
+        return f"<Group {self.name} {len(self.windows)} windows>"

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "macintile"
+version = "0.1.0"
+description = "A minimal, qtile-inspired tiling window manager for macOS, configured in Python."
+readme = "README.md"
+requires-python = ">=3.10"
+classifiers = [
+    "Operating System :: MacOS :: MacOS X",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    "pyobjc-framework-Cocoa>=10",
+    "pyobjc-framework-Quartz>=10",
+    "pyobjc-framework-ApplicationServices>=10",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+macintile = "macintile.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/macintile"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
