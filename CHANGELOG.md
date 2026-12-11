@@ -1,3 +1,7 @@
+macintile master branch:
+    * features
+    * bugfixes
+
 macintile 0.1.5, released 2026-12-11:
     * features
     * bugfixes
