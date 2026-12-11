@@ -1,0 +1,100 @@
+"""A window dragged onto another screen joins the group shown there."""
+
+from typing import Any, cast
+
+from macintile.config import Group as GroupSpec
+from macintile.geometry import Rect
+from macintile.group import Group
+from macintile.layout import Columns
+from macintile.screen import Screen
+from macintile.wm import WindowManager
+
+
+class AX:
+    def __init__(self, frame):
+        self._frame = frame
+
+    def frame(self):
+        return self._frame
+
+
+class Win:
+    def __init__(self, frame):
+        self.group, self.hidden, self.ax = None, False, AX(frame)
+
+    def __repr__(self):
+        return "<Win>"
+
+
+class WM(WindowManager):
+    """The window manager's state without the OS: placements recorded."""
+
+    def __init__(self):
+        self.placed = {}
+        big = Rect(0, -1080, 1920, 1080)  # the external display, above
+        laptop = Rect(0, 0, 1728, 1117)
+        self.screens = [
+            Screen(self, i, r, r) for i, r in enumerate([big, laptop])
+        ]
+        self.groups = [
+            Group(self, GroupSpec(name), [Columns()]) for name in "12"
+        ]
+        for screen, group in zip(self.screens, self.groups, strict=True):
+            screen.group, group.screen = group, screen
+        self.windows = {}
+        self.focused = None
+        self._current_screen = 0
+
+    def place_window(self, win, rect):
+        self.placed[win] = rect
+        cast(Any, win.ax)._frame = rect
+
+    def update_status(self):
+        pass
+
+    def manage(self, group, *wins, floating=False):
+        for w in wins:
+            group.add(w, floating=floating)
+            cast(Any, self.windows)[len(self.windows)] = w
+
+
+def test_dragged_window_joins_the_other_screens_group():
+    wm = WM()
+    big, laptop = wm.groups
+    stays = Win(Rect(0, -1080, 960, 1080))
+    dragged = Win(Rect(400, 300, 800, 600))  # dropped on the laptop
+    wm.manage(big, stays, dragged)
+
+    wm.adopt_moved_windows()
+
+    assert dragged.group is laptop and stays.group is big
+    # tiled into the laptop's screen; the other window fills the big one
+    assert wm.placed[dragged] == wm.screens[1].rect
+    assert wm.placed[stays] == wm.screens[0].rect
+    assert wm.focused is dragged and wm._current_screen == 1
+
+
+def test_floating_stays_floating_and_where_dropped():
+    wm = WM()
+    big, laptop = wm.groups
+    dragged = Win(Rect(400, 300, 800, 600))
+    wm.manage(big, dragged, floating=True)
+
+    wm.adopt_moved_windows()
+
+    assert dragged.group is laptop and dragged in laptop.floating
+    assert dragged not in wm.placed
+
+
+def test_windows_on_their_screen_or_hidden_stay():
+    wm = WM()
+    big, _ = wm.groups
+    on_screen = Win(Rect(0, -1080, 960, 1080))
+    hidden = Win(Rect(1727, 1116, 800, 600))  # parked in a corner
+    hidden.hidden = True
+    wm.manage(big, on_screen, hidden)
+
+    wm.adopt_moved_windows()
+
+    assert on_screen.group is big and hidden.group is big
+    assert wm.placed == {}

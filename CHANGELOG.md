@@ -1,6 +1,9 @@
 macintile master branch:
     * features
     * bugfixes
+      - a window dragged onto another screen joins the group shown there
+        (tiled ones are tiled there, floating ones stay where dropped);
+        before, the next layout put it back on its old screen
 
 macintile 0.1.5, released 2026-12-11:
     * features

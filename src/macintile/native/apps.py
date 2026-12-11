@@ -48,11 +48,13 @@ class AppTracker:
         on_windows: OnWindows,
         on_focus: Callable[[], None],
         on_close: Callable[[], None],
+        on_moved: Callable[[], None],
     ) -> None:
         self.classify = classify
         self.on_windows = on_windows
         self.on_focus = on_focus  # the OS moved focus
         self.on_close = on_close  # a window is closing; focus will jump
+        self.on_moved = on_moved  # a window moved (a drag, or us)
         self._apps: dict[int, _App] = {}
         self._adding: set[int] = set()  # pids with an attach/retry in flight
         self._ignored: set[int] = set()  # pids that never accepted an observer
@@ -168,6 +170,9 @@ class AppTracker:
     def _on_ax_event(self, pid: int, element: Any, notification: str) -> None:
         if notification == AS.kAXFocusedWindowChangedNotification:
             self.on_focus()
+            return
+        if notification == AS.kAXWindowMovedNotification:
+            self.on_moved()
             return
         if notification == AS.kAXUIElementDestroyedNotification:
             self.on_close()
