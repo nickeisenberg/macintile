@@ -34,6 +34,7 @@ class WM(WindowManager):
 
     def __init__(self):
         self.placed = {}
+        self.hidden_on = {}
         big = Rect(0, -1080, 1920, 1080)  # the external display, above
         laptop = Rect(0, 0, 1728, 1117)
         self.screens = [
@@ -51,9 +52,14 @@ class WM(WindowManager):
         self._desktop_click = None
         self._user_moved = False
 
+    def hide_window(self, win, screen, force=False):
+        self.hidden_on[win] = screen
+        win.hidden = True
+
     def place_window(self, win, rect):
         self.placed[win] = rect
         cast(Any, win.ax)._frame = rect
+        win.hidden = False
 
     def update_status(self):
         pass
@@ -156,3 +162,61 @@ def test_tiled_window_dragged_on_its_screen_snaps_back():
     assert wm.placed[tiled] == wm.screens[0].rect
     assert floating not in wm.placed
     assert not wm._user_moved
+
+
+def test_reload_keeps_windows_in_their_groups_by_name():
+    wm = WM()
+    one, two = wm.groups
+    three = Group(wm, GroupSpec("3"), [Columns()])  # hidden
+    wm.groups.append(three)
+    tiled: Any = Win(Rect(0, -1080, 1920, 1080))
+    floating: Any = Win(Rect(100, 100, 600, 400))
+    parked: Any = Win(Rect(1727, 1116, 800, 600))
+    parked.hidden = True
+    wm.manage(one, tiled)
+    wm.manage(two, floating, floating=True)
+    wm.manage(three, parked)
+
+    # the new config drops group 3
+    new = [Group(wm, GroupSpec(n), [Columns()]) for n in ("1", "2", "4")]
+    wm.replace_groups(new)
+
+    one2, two2, four = new
+    assert wm.groups is new and wm.groups_map["4"] is four
+    assert [s.group for s in wm.screens] == [one2, two2]
+    assert tiled.group is one2 and tiled in one2.layout.get_windows()
+    assert floating.group is two2 and floating in two2.floating
+    # group 3 is gone: its window joins the group on its home screen (0)
+    assert parked.group is one2 and not parked.hidden
+    assert wm.placed[tiled] != wm.placed[parked]  # both tiled on screen 0
+
+
+def test_reload_renamed_shown_group():
+    wm = WM()
+    one, _ = wm.groups
+    win: Any = Win(Rect(0, -1080, 1920, 1080))
+    wm.manage(one, win)
+
+    # group 1 is gone; screen 0 shows the first free group, "5"
+    new = [Group(wm, GroupSpec(n), [Columns()]) for n in ("5", "2", "6")]
+    wm.replace_groups(new)
+
+    assert wm.screens[0].group is new[0]
+    assert win.group is new[0]  # joins the group now on its screen
+    assert win not in wm.hidden_on
+
+
+def test_reload_keeps_hidden_groups_hidden():
+    wm = WM()
+    three = Group(wm, GroupSpec("3"), [Columns()])
+    wm.groups.append(three)
+    win: Any = Win(Rect(1727, 1116, 800, 600))
+    win.hidden = True
+    wm.manage(three, win)
+
+    new = [Group(wm, GroupSpec(n), [Columns()]) for n in ("1", "2", "3")]
+    wm.replace_groups(new)
+
+    assert win.group is new[2] and new[2].screen is None
+    assert wm.hidden_on[win] is wm.screens[0]
+    assert win not in wm.placed
