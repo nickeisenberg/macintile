@@ -1,6 +1,9 @@
 macintile master branch:
     * features
     * bugfixes
+      - apps macintile starts (a terminal from a key) no longer get
+        macintile's venv on their PATH; run `macintile service enable`
+        again to apply
 
 macintile 0.1.3, released 2026-12-11:
     * features
