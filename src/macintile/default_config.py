@@ -28,6 +28,13 @@ for _name in ("Alacritty", "Ghostty"):
         terminal = f"open -na '{_app}'"
         break
 
+# A new browser window (in the current group), like qtile's `google-chrome`.
+browser = "open -a Safari"
+for _name in ("Google Chrome", "Firefox"):
+    if _app := _find_app(_name):
+        browser = f"open -na '{_app}' --args --new-window"
+        break
+
 keys = [
     # focus
     Key(["control"], "h", lazy.layout.left(), desc="Focus left"),
@@ -52,6 +59,7 @@ keys = [
     Key([mod], "q", lazy.window.kill(), desc="Close window"),
     # misc
     Key([mod], "Return", lazy.spawn(terminal), desc="Launch terminal"),
+    Key([mod], "b", lazy.spawn(browser), desc="Launch browser"),
     Key([mod], "Tab", lazy.next_layout(), desc="Next layout"),
     Key([mod, "control"], "r", lazy.reload_config(), desc="Reload config"),
     Key([mod, "shift"], "q", lazy.shutdown(), desc="Quit macintile"),
