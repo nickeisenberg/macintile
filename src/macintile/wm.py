@@ -61,6 +61,7 @@ class WindowManager:
         self._last_close = 0.0
         self._focus_scheduled = False
         self._last_move = 0.0
+        self._user_moved = False  # a window was dragged (mouse held)
         self._desktop_click: tuple[float, int] | None = None  # (when, screen)
         self._move_check_scheduled = False
         self._stopped = False
@@ -343,22 +344,36 @@ class WindowManager:
 
     def _on_moved(self) -> None:
         self._last_move = time.monotonic()
+        if mouse_down():  # the user drags; our own moves come mouse up
+            self._user_moved = True
         if not self._move_check_scheduled:
             self._move_check_scheduled = True
             runloop.call_later(MOVE_SETTLE, self._run_move_check)
 
     def _run_move_check(self) -> None:
         """Once the drag is over (mouse up, nothing moved for a moment),
-        let windows that changed screens join the group shown there."""
+        settle the moves."""
         settling = time.monotonic() - self._last_move < MOVE_SETTLE
         if settling or mouse_down():
             runloop.call_later(MOVE_SETTLE, self._run_move_check)
             return
         self._move_check_scheduled = False
         try:
-            self.adopt_moved_windows()
+            self.settle_moves()
         except Exception:
             log.exception("checking moved windows failed")
+
+    def settle_moves(self) -> None:
+        """After windows moved: those now on another screen change groups;
+        and if the user dragged or resized one, tiled windows go back to
+        their tiles (floating ones stay where they were put)."""
+        self.adopt_moved_windows()
+        if not self._user_moved:
+            return
+        self._user_moved = False
+        for screen in self.screens:
+            if screen.group is not None:
+                screen.group.layout_all()
 
     def adopt_moved_windows(self) -> None:
         """A window dragged onto another screen joins the group shown there,
