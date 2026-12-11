@@ -8,6 +8,9 @@ macintile master branch:
         after a crash
       - only one macintile runs at a time
     * bugfixes
+      - switching to an empty group now moves the active menu bar to its
+        display (macintile clicks that display's desktop, then puts the
+        cursor back), so its indicator is no longer dimmed
 
 macintile 0.1.0, released 2026-12-11:
     * features
