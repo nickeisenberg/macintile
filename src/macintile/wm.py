@@ -13,20 +13,20 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from . import confreader
-from .confreader import Config, ConfigError
-from .geometry import Rect, hide_position
-from .group import Group
-from .layout import Layout
-from .native import ax, desktop, displays, runloop
-from .native.apps import AppTracker
-from .native.events import observe_screens
-from .native.input import HotkeyTap, user_switched_focus
-from .native.statusbar import StatusBar
-from .rules import Kind, classify
-from .screen import Screen, affine_screen, assign_groups
-from .status import format_status
-from .window import Window
+from macintile import confreader, geometry
+from macintile.confreader import Config, ConfigError
+from macintile.geometry import Rect, hide_position
+from macintile.group import Group
+from macintile.layout import Layout
+from macintile.native import ax, desktop, displays, runloop
+from macintile.native.apps import AppTracker
+from macintile.native.events import observe_screens
+from macintile.native.input import HotkeyTap, user_switched_focus
+from macintile.native.statusbar import StatusBar
+from macintile.rules import Kind, classify
+from macintile.screen import Screen, affine_screen, assign_groups
+from macintile.status import format_status
+from macintile.window import Window
 
 log = logging.getLogger(__name__)
 
@@ -292,7 +292,20 @@ class WindowManager:
         group = self._group_for_new_window(win, initial)
         group.add(win, floating=kind == "float")
         log.debug("managing %r in group %s (%s)", win, group.name, kind)
+        if initial and kind == "float":
+            self._rescue(win, group)
         return group
+
+    def _rescue(self, win: Window, group: Group) -> None:
+        """At startup, bring back a floating window that is off every
+        screen: one a crashed macintile left parked. (Tiled ones come back
+        when their group is laid out.)"""
+        frame = win.ax.frame()
+        screens = [s.frame for s in self.screens]
+        if frame is None or not geometry.stranded(frame, screens):
+            return
+        log.info("bringing back %r, left off-screen", win)
+        self.restore_window(win, group.screen or self.current_screen)
 
     def _forget(self, win: Window) -> None:
         log.debug("forgetting %r", win)

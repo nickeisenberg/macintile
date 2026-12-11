@@ -15,8 +15,8 @@ from __future__ import annotations
 
 import Quartz
 
-from ..geometry import Rect
-from . import skylight
+from macintile.geometry import Rect
+from macintile.native import skylight
 
 # Windows at these layers under the point would take the click: normal
 # windows (0) up to floating panels (3). The desktop's layer is negative.

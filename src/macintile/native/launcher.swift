@@ -1,4 +1,4 @@
-// Macintile.app's executable, built by `macintile install`.
+// Macintile.app's executable, built by `macintile service enable`.
 //
 // It runs the command written in $XDG_STATE_HOME/macintile/command (one
 // argument per line; ~/.local/state by default) as a child process and
@@ -24,11 +24,11 @@ let stateDir = env["XDG_STATE_HOME"] ?? "\(home)/.local/state"
 let commandFile = "\(stateDir)/macintile/command"
 
 guard let text = try? String(contentsOfFile: commandFile, encoding: .utf8) else {
-    fail("cannot read \(commandFile); run `macintile install`")
+    fail("cannot read \(commandFile); run `macintile service enable`")
 }
 let argv = text.split(separator: "\n").map(String.init).filter { !$0.isEmpty }
 guard let exe = argv.first, FileManager.default.isExecutableFile(atPath: exe) else {
-    fail("\(argv.first ?? "(empty)") is not executable; run `macintile install` again")
+    fail("\(argv.first ?? "(empty)") is not executable; run `macintile service enable` again")
 }
 
 let child = Process()
