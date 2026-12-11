@@ -81,6 +81,15 @@ class HotkeyTap:
         return None
 
 
+def mouse_down() -> bool:
+    """Whether the left mouse button is held (a window drag goes on)."""
+    return bool(
+        Quartz.CGEventSourceButtonState(
+            Quartz.kCGEventSourceStateHIDSystemState, Quartz.kCGMouseButtonLeft
+        )
+    )
+
+
 def user_switched_focus(within: float = 1.0) -> bool:
     """Whether a focus change was likely the user's doing: a mouse click in
     the last ``within`` seconds, or cmd held (cmd-tab)."""
