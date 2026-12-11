@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import logging
+import os
 from collections.abc import Iterator
 from typing import Any
 
@@ -109,9 +110,29 @@ def element_pid(el: Any) -> int | None:
     return pid if err == OK else None
 
 
+_system_wide = AS.AXUIElementCreateSystemWide()
+AS.AXUIElementSetMessagingTimeout(_system_wide, MESSAGING_TIMEOUT)
+
+
 def focused_app_pid() -> int | None:
-    app = get(AS.AXUIElementCreateSystemWide(), AS.kAXFocusedApplicationAttribute)
+    app = get(_system_wide, AS.kAXFocusedApplicationAttribute)
     return element_pid(app) if app is not None else None
+
+
+_CPS_NO_WINDOWS = 0x400
+
+
+def focus_self() -> None:
+    """Make this (windowless) process the front app, so keystrokes go
+    nowhere; how an empty group or screen gets "focus"."""
+    if _set_front is not None and _get_psn is not None:
+        psn = _PSN()
+        if _get_psn(os.getpid(), ctypes.byref(psn)) == OK:
+            if _set_front(ctypes.byref(psn), 0, _CPS_NO_WINDOWS) == OK:
+                return
+    from AppKit import NSApplication
+
+    NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
 
 
 def screen_rects() -> list[tuple[Rect, Rect]]:

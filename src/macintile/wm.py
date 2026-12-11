@@ -144,7 +144,7 @@ class WindowManager:
             self._current_screen = index
             group = self.screens[index].group
             if group is not None:
-                self.focus_window(group.current_window)
+                self.focus_group(group)
             self.update_status()
 
     def next_screen(self) -> None:
@@ -483,7 +483,7 @@ class WindowManager:
         self._after_windows_changed(touched, closed=lost_focus)
         if lost_focus:
             # The focused window closed: like qtile, focus the next one in the group.
-            self.focus_window(self.current_group.current_window)
+            self.focus_group(self.current_group)
 
     def _schedule_focus_sync(self) -> None:
         if not self._focus_scheduled:
@@ -526,7 +526,7 @@ class WindowManager:
                 return
             if time.monotonic() - self._last_close < REFOCUS_AFTER_CLOSE:
                 self.focused = None
-                self.focus_window(self.current_group.current_window)
+                self.focus_group(self.current_group)
                 return
             self.show_group(group, focus=False)
         self.focused = win
@@ -603,6 +603,19 @@ class WindowManager:
         if win.group.screen is not None:
             self._current_screen = win.group.screen.index
 
+    def focus_group(self, group: Group) -> None:
+        """Focus the group's window; for an empty group, take keyboard focus
+        away from the other screen's window, like clicking the empty desktop."""
+        win = group.current_window
+        if win is not None:
+            self.focus_window(win)
+            return
+        log.debug("focus: group %s is empty; focusing macintile itself", group.name)
+        self.focused = None
+        if group.screen is not None:
+            self._current_screen = group.screen.index
+        ax.focus_self()
+
     def show_group(self, group: Group, screen: Screen | None = None, focus: bool = True) -> None:
         target = screen or self._target_screen(group)
         if group.screen is not target:
@@ -622,7 +635,7 @@ class WindowManager:
             group.layout_all()
         self._current_screen = target.index
         if focus:
-            self.focus_window(group.current_window)
+            self.focus_group(group)
         self.update_status()
 
     def move_window_to_group(self, win: Window, name: str, switch_group: bool = False) -> None:
@@ -639,7 +652,7 @@ class WindowManager:
             self.show_group(target, focus=False)
             self.focus_window(win)
         else:
-            self.focus_window(src.current_window)
+            self.focus_group(src)
         self.relayout()
         self.update_status()
 

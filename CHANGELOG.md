@@ -23,3 +23,7 @@ macintile master branch:
       - Focusing a window on the other monitor (e.g. `alt+1` from group 7)
         works: windows are focused through SkyLight like yabai/AeroSpace, as
         macOS often ignores AX focus requests from a background process
+      - Switching to an empty group on the other monitor takes keyboard
+        focus off the old monitor's window (macintile itself becomes the
+        front app, like clicking the empty desktop), so the next new window
+        opens there
