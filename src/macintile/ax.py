@@ -212,6 +212,14 @@ class AXWindow:
     # -- attributes ---------------------------------------------------------
 
     @property
+    def app_name(self) -> str | None:
+        return self.app.name
+
+    @property
+    def bundle_id(self) -> str | None:
+        return self.app.bundle_id
+
+    @property
     def title(self) -> str | None:
         return get(self.element, AS.kAXTitleAttribute)
 
