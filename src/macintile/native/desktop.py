@@ -28,13 +28,13 @@ _source = None
 def focus(frame: Rect) -> None:
     """Take focus onto the display whose full frame is ``frame``."""
     x, y = frame.center
-    if _window_at(x, y):
+    if window_at(x, y):
         skylight.focus_self()  # keystrokes go nowhere; menu bar stays
         return
     _click(x, y)
 
 
-def _window_at(x: float, y: float) -> bool:
+def window_at(x: float, y: float) -> bool:
     """Whether another app's (or our) window covers the point."""
     infos = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionOnScreenOnly

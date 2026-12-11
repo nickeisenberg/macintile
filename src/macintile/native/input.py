@@ -1,6 +1,6 @@
 """Keyboard and mouse input: global hotkeys through a CGEventTap (bound keys
-are swallowed so they don't also reach the focused app), and whether the
-user just switched focus themselves."""
+are swallowed so they don't also reach the focused app; clicks are only
+reported), and whether the user just switched focus themselves."""
 
 from __future__ import annotations
 
@@ -19,9 +19,15 @@ Keymap = dict[tuple[int, int], Any]
 
 
 class HotkeyTap:
-    def __init__(self, keymap: Keymap, on_key: Callable[[Any], None]) -> None:
+    def __init__(
+        self,
+        keymap: Keymap,
+        on_key: Callable[[Any], None],
+        on_click: Callable[[float, float], None],
+    ) -> None:
         self.keymap = keymap
         self.on_key = on_key
+        self.on_click = on_click  # a left click at (x, y); passed on
         self._tap: Any = None
         self._source: Any = None
 
@@ -30,7 +36,7 @@ class HotkeyTap:
             Quartz.kCGSessionEventTap,
             Quartz.kCGHeadInsertEventTap,
             Quartz.kCGEventTapOptionDefault,
-            1 << Quartz.kCGEventKeyDown,
+            1 << Quartz.kCGEventKeyDown | 1 << Quartz.kCGEventLeftMouseDown,
             self._callback,
             None,
         )
@@ -64,6 +70,10 @@ class HotkeyTap:
         ):
             log.warning("event tap was disabled by macOS; re-enabling")
             Quartz.CGEventTapEnable(self._tap, True)
+            return event
+        if type_ == Quartz.kCGEventLeftMouseDown:
+            where = Quartz.CGEventGetLocation(event)
+            AppHelper.callAfter(self.on_click, where.x, where.y)
             return event
         try:
             code = Quartz.CGEventGetIntegerValueField(
