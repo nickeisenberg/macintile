@@ -23,6 +23,8 @@ def _check_permission(prompt: bool) -> bool:
     if ax.is_trusted():
         return True
     host = os.environ.get("TERM_PROGRAM") or "the app that launched macintile"
+    if host == "tmux":
+        host = "the terminal app running tmux (e.g. Alacritty, Ghostty, iTerm)"
     print(
         "macintile needs Accessibility access.\n"
         f"  Grant it to: {host}  (or, when run by launchd, to "
