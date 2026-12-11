@@ -48,6 +48,7 @@ class AppObserver:
         self.pid = pid
         self.app_element = app_element
 
+        @objc.callbackFor(AS.AXObserverCreate)
         def callback(observer: Any, element: Any, notification: str, refcon: Any) -> None:
             try:
                 handler(pid, element, str(notification))
