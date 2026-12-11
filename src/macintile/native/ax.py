@@ -11,6 +11,7 @@ import ApplicationServices as AS
 from AppKit import (
     NSApplicationActivateIgnoringOtherApps,
     NSRunningApplication,
+    NSWorkspace,
 )
 from Quartz import CGPoint, CGSize
 
@@ -46,11 +47,16 @@ AS.AXUIElementSetMessagingTimeout(_system_wide, MESSAGING_TIMEOUT)
 
 
 def focused_app_pid() -> int | None:
+    """The focused app's pid. Accessibility knows best (it sees panels such
+    as Spotlight), but it answers nothing while Chrome is focused: then ask
+    NSWorkspace for the front app."""
     app = get(_system_wide, AS.kAXFocusedApplicationAttribute)
-    if app is None:
-        return None
-    err, pid = AS.AXUIElementGetPid(app, None)
-    return pid if err == OK else None
+    if app is not None:
+        err, pid = AS.AXUIElementGetPid(app, None)
+        if err == OK:
+            return pid
+    front = NSWorkspace.sharedWorkspace().frontmostApplication()
+    return front.processIdentifier() if front is not None else None
 
 
 class AXApp:
