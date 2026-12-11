@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
-import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
 
 from . import keys as keymod
+from . import paths
 from .config import Group, Key, Match
 from .layout import Columns, Layout
 
@@ -26,11 +26,6 @@ class Config:
     groups: list[Group]
     layouts: list[Layout]
     float_rules: list[Match]
-
-
-def default_path() -> Path:
-    base = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
-    return Path(base) / "macintile" / "config.py"
 
 
 def _load_module(path: Path | None) -> ModuleType:
@@ -65,7 +60,7 @@ def load(path: str | Path | None = None) -> Config:
         if not p.exists():
             raise ConfigError(f"config file not found: {p}")
     else:
-        p = default_path() if default_path().exists() else None
+        p = paths.config_file() if paths.config_file().exists() else None
     try:
         module = _load_module(p)
     except ConfigError:

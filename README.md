@@ -69,8 +69,29 @@ Two macOS settings help:
   log out) with two monitors: hidden windows are parked at a screen's
   corner, which is more reliable when displays share one Space.
 
-Starting at login (a LaunchAgent, or a small `.app` so the permission
-has its own entry) is not done yet.
+## Starting at login
+
+```bash
+macintile install     # start at login, and now
+macintile uninstall   # stop starting at login
+```
+
+`install` builds `~/Applications/Macintile.app` and adds a LaunchAgent,
+`~/Library/LaunchAgents/local.macintile.plist`, that starts it at login,
+and again after a crash (not after you quit it). Grant Accessibility to
+**Macintile** once, when macOS asks; it starts within 10 seconds.
+
+- The app is a small compiled launcher (needs `swiftc`, from the Xcode
+  Command Line Tools) that runs `python -m macintile run` from the Python
+  `install` was run with, as its child. So the permission belongs to
+  Macintile, not to Python or your terminal.
+- What it runs is written to `~/.local/state/macintile/command`, not into
+  the app: reinstalling (another venv, `-c` another config) leaves the
+  app unchanged, and macOS keeps its permission.
+- Only one macintile runs at a time. If you run it from a terminal while
+  the login one runs, the new one says so and exits.
+- `launchctl kickstart gui/$(id -u)/local.macintile` starts it again
+  after a quit.
 
 ## Default keys
 
@@ -263,7 +284,8 @@ Reload config and Quit.
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
 | `rules`, `status`, `geometry` | which windows tile or float, the menu bar text, rectangles and parking spots |
 | `wm` | `WindowManager`: joins the native layer to the core, runs commands |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item, start at login (`autostart.py`, `launcher.swift`) |
+| `paths` | where the config, log and state files live (XDG) |
 | `cli` | the `macintile` command |
 
 Only `wm` joins the two: the core never imports `native/`, so it can be
