@@ -5,7 +5,8 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
 `Group`, `Match` and `lazy.layout.left()`.
 
 - **Columns layout**, after qtile's: focus, shuffle and grow with the
-  keyboard, split or stack a column, normalize. Plus Floating.
+  keyboard, split or stack a column, normalize. Plus MonadTall and
+  Floating.
 - **Groups**, without Spaces. Switching group parks the other group's
   windows off-screen and brings this one's back. Groups pin to a monitor
   with `screen_affinity`: 1-6 on the main one, 7-0 on the second, like a
@@ -253,6 +254,28 @@ never covers a neighbour or the gap between windows. Windows in front of
 the focused one cover it, as they would the window. Only the focused
 window has one: qtile's `border_normal` and the other border options are
 accepted, so a qtile config loads, but not drawn.
+
+**`MonadTall`**: one main window on one side, the rest stacked in a
+column on the other, like qtile's (and xmonad's Tall).
+
+| Option | Default | |
+| --- | --- | --- |
+| `margin` | `0` | gap around each window |
+| `single_margin` | `margin` | the gap when there's one window |
+| `ratio` | `0.5` | the main window's share of the width |
+| `min_ratio`, `max_ratio` | `0.25`, `0.75` | how far `ratio` may go |
+| `change_ratio` | `0.05` | step for `grow_main` / `shrink_main` |
+| `change_size` | `20` | step, in points, for `grow` / `shrink` of a secondary window |
+| `min_secondary_size` | `85` | smallest height of a secondary window, in points |
+| `align` | `MonadTall._left` | side of the main window |
+| `new_client_position` | `"after_current"` | or `"before_current"`, `"top"` (becomes main), `"bottom"` |
+| `border_width`, `border_focus`, `border_radius` | `2`, `"#ff0000"`, `None` | as for Columns |
+
+Commands: qtile's `left`, `right`, `up`, `down`, `next`, `previous`,
+`shuffle_up` / `_down`, `swap_left` / `_right`, `swap_main`, `flip`,
+`grow`, `shrink`, `grow_main`, `shrink_main`, `set_ratio`, `maximize`,
+`normalize`, `reset`; and Columns' `shuffle_left` / `_right` and
+`grow_left` / `_right` / `_up` / `_down`, so the same keys work in both.
 
 **`Floating`**: windows stay where they are. It takes the same border
 options (defaults `1`, `"#0000ff"`, `None`), and they also give the border
