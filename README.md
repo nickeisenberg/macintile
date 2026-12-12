@@ -82,7 +82,7 @@ every hidden window back on screen.
 
 ```bash
 macintile service enable    # start now, and at every login
-macintile service status    # is it enabled? running?
+macintile service status    # enabled? running? which version, and is it out of date?
 macintile service restart   # restart it, e.g. after an update
 macintile service disable   # stop it, and no longer start it at login
 ```

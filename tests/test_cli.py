@@ -110,3 +110,46 @@ def test_service_path_drops_venvs_and_repeats(tmp_path):
     )
     assert service_path(path) == f"/usr/bin:{conda}"
     assert service_path("/a::/b:/a") == "/a:/b"
+
+
+def test_lock_says_who_runs(tmp_path, monkeypatch):
+    import os
+    import time
+
+    from macintile import instance, paths
+
+    monkeypatch.setattr(paths, "lock_file", lambda: tmp_path / "lock")
+    monkeypatch.setattr(instance, "_held", None)
+    assert instance.running() is None
+
+    before = time.time()
+    assert instance.acquire("0.4.0")
+    try:
+        r = instance.running()
+        assert r is not None
+        assert (r.pid, r.version) == (os.getpid(), "0.4.0")
+        assert before <= r.started <= time.time()
+        # the files on disk are older than a copy started now...
+        assert not instance.code_changed_after(time.time() + 1)
+        # ...and newer than one started long ago
+        assert instance.code_changed_after(0)
+    finally:
+        assert instance._held is not None
+        os.close(instance._held)
+
+
+def test_lock_from_an_older_macintile(tmp_path, monkeypatch):
+    import fcntl
+    import os
+
+    from macintile import instance, paths
+
+    lock = tmp_path / "lock"
+    monkeypatch.setattr(paths, "lock_file", lambda: lock)
+    fd = os.open(lock, os.O_RDWR | os.O_CREAT)
+    fcntl.flock(fd, fcntl.LOCK_EX)  # held, but nothing written in it
+    try:
+        assert instance.is_running()
+        assert instance.running() is None
+    finally:
+        os.close(fd)

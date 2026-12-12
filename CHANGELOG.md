@@ -3,6 +3,9 @@ macintile master branch:
       - `Group(..., matches=[Match(...)])` sends an app's windows to that
         group, like qtile's: a new matching window opens there, hidden if
         the group isn't shown; macintile starting puts them back there too
+      - `macintile service status` shows the running copy's version and
+        start time, and says when the code on disk is newer (an upgrade,
+        or an edit in a checkout) and a restart is needed
     * bugfixes
 
 macintile 0.3.0, released 2026-12-12:
