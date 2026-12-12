@@ -20,9 +20,7 @@ from macintile.screen import Screen, affine_screen
 
 class Segment(NamedTuple):
     text: str
-    # a group: holding windows (True, drawn dark) or empty (False, drawn
-    # light); None for the rest (layout, spaces), drawn in the label colour
-    occupied: bool | None = None
+    occupied: bool = False  # a group holding windows: drawn dark
 
 
 def text_of(segments: Sequence[Segment]) -> str:

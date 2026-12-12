@@ -107,20 +107,15 @@ class _MenuTarget(NSObject):
 
 
 def _attributed(segments: Sequence[Segment]) -> Any:
-    """The segments as menu bar text: groups holding windows black, empty
-    ones white, the rest (layout, separators) in the label colour."""
+    """The segments as menu bar text: groups holding windows black, the
+    rest white."""
     font = NSFont.menuBarFontOfSize_(0)
     dark, light = NSColor.blackColor(), NSColor.whiteColor()
-    plain = NSColor.labelColor()
     out = NSMutableAttributedString.alloc().init()
     for seg in segments:
-        if seg.occupied is None:
-            color = plain
-        else:
-            color = dark if seg.occupied else light
         attrs = {
             NSFontAttributeName: font,
-            NSForegroundColorAttributeName: color,
+            NSForegroundColorAttributeName: dark if seg.occupied else light,
         }
         part = NSMutableAttributedString.alloc().initWithString_attributes_(
             seg.text, attrs
