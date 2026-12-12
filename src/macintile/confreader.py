@@ -100,6 +100,10 @@ def validate(cfg: Config) -> None:
     names = [g.name for g in cfg.groups]
     if len(names) != len(set(names)):
         problems.append(f"duplicate group names: {names}")
+    for g in cfg.groups:
+        for m in g.matches:
+            if not isinstance(m, Match):
+                problems.append(f"group {g.name!r}: not a Match: {m!r}")
     for layout in cfg.layouts:
         if not isinstance(layout, Layout):
             problems.append(f"not a layout: {layout!r}")

@@ -222,3 +222,43 @@ def test_reload_keeps_hidden_groups_hidden():
     assert win.group is new[2] and new[2].screen is None
     assert wm.hidden_on[win] is wm.screens[0]
     assert win not in wm.placed
+
+
+class AppAX(AX):
+    """An AX window of an app, as ``Match`` reads it."""
+
+    def __init__(self, app, frame=None, title=""):
+        super().__init__(frame or Rect(0, 0, 800, 600))
+        self.app_name, self.bundle_id, self.title = app, None, title
+        self.key = (app, title)
+
+
+def test_matched_windows_open_in_their_group():
+    from macintile.config import Match
+
+    wm = WM()
+    _, laptop = wm.groups
+    hidden = Group(wm, GroupSpec("9", matches=[Match(app="Slack")]), [])
+    wm.groups.append(hidden)
+    wm._current_screen = 1  # the laptop's group is current
+
+    slack = wm._manage(cast(Any, AppAX("Slack")), "tile", False)
+    other = wm._manage(cast(Any, AppAX("Terminal")), "tile", False)
+
+    assert slack is hidden and other is laptop
+    # group 9 is not shown: its new window is parked at once
+    (win,) = hidden.windows
+    assert win.hidden and wm.hidden_on[win] is wm.screens[0]
+
+
+def test_matches_win_over_the_screen_at_startup():
+    from macintile.config import Match
+
+    wm = WM()
+    big, _ = wm.groups
+    big.matches = [Match(app="Mail")]
+    on_laptop = Rect(100, 100, 800, 600)
+
+    group = wm._manage(cast(Any, AppAX("Mail", on_laptop)), "tile", True)
+
+    assert group is big

@@ -164,3 +164,19 @@ def test_screen_indicator_in_config(tmp_path):
         path.write_text(bad)
         with pytest.raises(confreader.ConfigError):
             confreader.load(path)
+
+
+def test_group_matches_must_be_matches(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile.config import Group, Match\n"
+        "groups = [Group('1', matches=[Match(app='Slack')])]\n"
+    )
+    (g,) = confreader.load(path).groups
+    assert g.matches == [Match(app="Slack")]
+    path.write_text(
+        "from macintile.config import Group\n"
+        "groups = [Group('1', matches=['Slack'])]\n"
+    )
+    with pytest.raises(confreader.ConfigError, match="not a Match"):
+        confreader.load(path)

@@ -1,5 +1,8 @@
 macintile master branch:
     * features
+      - `Group(..., matches=[Match(...)])` sends an app's windows to that
+        group, like qtile's: a new matching window opens there, hidden if
+        the group isn't shown; macintile starting puts them back there too
     * bugfixes
 
 macintile 0.3.0, released 2026-12-12:

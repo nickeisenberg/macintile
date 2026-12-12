@@ -27,6 +27,7 @@ class Group:
         self.name = spec.name
         self.label = spec.label or spec.name
         self.screen_affinity = spec.screen_affinity
+        self.matches = list(spec.matches)
         self.layouts = [layout.clone() for layout in layouts]
         self.current_layout = 0
         if spec.layout is not None:

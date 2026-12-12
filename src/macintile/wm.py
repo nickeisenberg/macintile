@@ -358,6 +358,8 @@ class WindowManager:
         group = self._group_for_new_window(win, initial)
         group.add(win, floating=kind == "float")
         log.debug("managing %r in group %s (%s)", win, group.name, kind)
+        if group.screen is None:  # matched to a group not shown
+            self.hide_window(win, self.home_screen(group))
         if initial and kind == "float":
             self._rescue(win, group)
         return group
@@ -381,8 +383,12 @@ class WindowManager:
             self.focused = None
 
     def _group_for_new_window(self, win: Window, initial: bool) -> Group:
-        """New windows join the current group; at startup, the group of the
-        screen they are on."""
+        """New windows join the first group whose ``matches`` they match;
+        else the current group, or at startup the group of the screen they
+        are on."""
+        for group in self.groups:
+            if any(m.compare(win.ax) for m in group.matches):
+                return group
         if initial and len(self.screens) > 1:
             frame = win.ax.frame()
             if frame is not None:

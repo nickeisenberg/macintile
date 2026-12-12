@@ -35,12 +35,14 @@ class Key:
 
 @dataclass
 class Group:
-    """A workspace. ``screen_affinity`` pins it to a monitor (0 = primary)."""
+    """A workspace. ``screen_affinity`` pins it to a monitor (0 = primary).
+    ``matches``: new windows matching any of these open in this group."""
 
     name: str
     label: str | None = None
     screen_affinity: int | None = None
     layout: str | None = None  # name of the initial layout, e.g. "columns"
+    matches: list[Match] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.name = str(self.name)
