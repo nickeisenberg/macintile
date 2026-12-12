@@ -12,6 +12,8 @@ macintile master branch:
       - layout options are typed keyword arguments, so an editor or type
         checker reading the config completes them and catches typos and
         wrong types; `margin` is now an option of Columns only
+      - a MonadTall layout, after qtile's: a main window beside a stack of
+        the others; Columns' key commands work in it too
     * bugfixes
       - changing the layout on one screen no longer looks like it changed
         the other's too: the indicator named only the focused screen's
