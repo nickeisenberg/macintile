@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
-from macintile import instance, paths
+from macintile import instance, paths, version
 
 
 def register(subparsers: argparse._SubParsersAction) -> None:
@@ -132,7 +133,40 @@ def run(args: argparse.Namespace) -> None:
             if status.command is not None:
                 print(f"Runs: {' '.join(status.command)}")
 
+            _print_running()
+
             print(f"Log file: {paths.log_file()}")
 
         case _:
             raise RuntimeError(f"Unknown command '{args.service_command}'.")
+
+
+def _print_running() -> None:
+    """The running macintile's version and start, and whether the code on
+    disk is newer (an upgrade, or an edit in a checkout)."""
+    running = instance.running()
+
+    if running is None:
+        if instance.is_running():  # started before macintile recorded it
+            print(
+                "Version: unknown (an older copy): run `macintile service "
+                "restart` to use the code on disk."
+            )
+        return
+
+    started = time.strftime("%Y-%m-%d %H:%M", time.localtime(running.started))
+
+    print(f"Version: {running.version or '?'} (started {started})")
+
+    on_disk = version()
+
+    if running.version and running.version != on_disk:
+        print(
+            f"  The code on disk is {on_disk}: run `macintile service "
+            "restart` to use it."
+        )
+    elif instance.code_changed_after(running.started):
+        print(
+            "  The code on disk changed since it started: run "
+            "`macintile service restart` to use it."
+        )

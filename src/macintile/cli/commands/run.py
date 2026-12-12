@@ -43,7 +43,7 @@ def run(args: argparse.Namespace) -> None:
 
     logs.setup(args.verbose, log_file)
 
-    if not instance.acquire():
+    if not instance.acquire(version()):
         # not an error: the login service must not keep retrying
         print("macintile is already running", file=sys.stderr)
         return
