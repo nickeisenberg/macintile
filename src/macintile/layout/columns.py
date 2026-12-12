@@ -11,7 +11,14 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 from macintile.geometry import Margin, Rect
-from macintile.layout.base import Layout, Placement, Win
+from macintile.layout.base import (
+    Layout,
+    Placement,
+    Win,
+    margin_sum,
+    min_size,
+    split,
+)
 
 LEFT = 0
 RIGHT = 1
@@ -250,21 +257,33 @@ class Columns(Layout):
     def arrange(self, rect: Rect) -> list[Placement]:
         out: list[Placement] = []
         ncols = len(self.columns)
-        pos = 0
-        for col in self.columns:
-            single = ncols == 1 and (len(col) == 1 or not col.split)
-            margin = self.margin_on_single if single else self.margin
-            x = rect.x + int(0.5 + pos * rect.w * 0.01 / ncols)
-            width = int(0.5 + col.width * rect.w * 0.01 / ncols)
-            pos += col.width
+        margins = [
+            self.margin_on_single
+            if ncols == 1 and (len(col) == 1 or not col.split)
+            else self.margin
+            for col in self.columns
+        ]
+        xs = split(
+            rect.x,
+            rect.w,
+            [col.width for col in self.columns],
+            [
+                max((min_size(c)[0] for c in col), default=0)
+                + margin_sum(m)[0]
+                for col, m in zip(self.columns, margins, strict=True)
+            ],
+        )
+        for col, margin, (x, width) in zip(
+            self.columns, margins, xs, strict=True
+        ):
             if col.split:
-                ypos = 0
-                for c in col:
-                    y = rect.y + int(0.5 + ypos * rect.h * 0.01 / len(col))
-                    height = int(
-                        0.5 + col.heights[c] * rect.h * 0.01 / len(col)
-                    )
-                    ypos += col.heights[c]
+                ys = split(
+                    rect.y,
+                    rect.h,
+                    [col.heights[c] for c in col],
+                    [min_size(c)[1] + margin_sum(margin)[1] for c in col],
+                )
+                for c, (y, height) in zip(col, ys, strict=True):
                     out.append((c, Rect(x, y, width, height).shrink(margin)))
             else:
                 for c in col:

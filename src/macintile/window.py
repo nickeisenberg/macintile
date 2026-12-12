@@ -20,6 +20,9 @@ class Window:
         self.hidden = False  # parked off-screen by us
         self.saved_rect: Rect | None = None  # where it was before we hid it
         self.pre_fullscreen_rect: Rect | None = None
+        # the smallest size the app lets it take, learned when it refused
+        # to go smaller (layouts read it to share space around it)
+        self.min_size: tuple[float, float] = (0.0, 0.0)
 
     @property
     def name(self) -> str:

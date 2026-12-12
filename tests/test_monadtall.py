@@ -169,3 +169,24 @@ def test_focus_moves_after_a_window_is_swapped_into_main():
     assert lay.get_windows() == ["a", "b", "c", "d"]
     lay.right()
     assert lay.current_window == "d"
+
+
+class Sized:
+    def __init__(self, name, min_size=(0.0, 0.0)):
+        self.name = name
+        self.min_size = min_size
+
+
+def test_secondary_minimum_height_and_widths():
+    lay = MonadTall()
+    main = Sized("main", (600, 0))
+    sec = [Sized("a", (0, 375)), Sized("b", (0, 375)), Sized("c")]
+    for w in (main, *sec):
+        lay.add_client(w)
+    lay.clients = [main, *sec]
+    r = rects(lay)
+    assert r[main].w >= 600
+    assert r[sec[0]].h >= 375 and r[sec[1]].h >= 375
+    ys = sorted((r[w].y, r[w].bottom) for w in sec)
+    for (_, bottom), (top, _) in itertools.pairwise(ys):
+        assert bottom <= top

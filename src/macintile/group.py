@@ -133,14 +133,20 @@ class Group:
             return
         rect = self.screen.rect
         placed = set()
-        for win, r in self.layout.arrange(rect):
-            placed.add(win)
-            if win is self.fullscreen:
-                continue
-            if r is None:
-                self.wm.hide_window(win, self.screen)
-            else:
-                self.wm.place_window(win, r)
+        # a second pass when a window turned out to have a minimum size,
+        # so the layout can share the space around it
+        for _ in range(2):
+            again = False
+            for win, r in self.layout.arrange(rect):
+                placed.add(win)
+                if win is self.fullscreen:
+                    continue
+                if r is None:
+                    self.wm.hide_window(win, self.screen)
+                elif self.wm.place_window(win, r):
+                    again = True
+            if not again:
+                break
         for win in self.windows:
             if win not in placed and win is not self.fullscreen and win.hidden:
                 self.wm.restore_window(win, self.screen)

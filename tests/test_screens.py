@@ -61,6 +61,7 @@ class WM(WindowManager):
         self.placed[win] = rect
         cast(Any, win.ax)._frame = rect
         win.hidden = False
+        return False
 
     def update_status(self):
         pass

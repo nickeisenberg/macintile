@@ -8,12 +8,13 @@ to ``current_window`` afterwards.
 
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
-from collections.abc import Hashable
+from collections.abc import Hashable, Sequence
 from typing import TYPE_CHECKING, Any, TypeVar
 
 from macintile import color
-from macintile.geometry import Rect
+from macintile.geometry import Margin, Rect
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -22,6 +23,65 @@ Win = Hashable
 # (window, rect) to show the window there, or (window, None) to hide it.
 Placement = tuple[Win, Rect | None]
 _L = TypeVar("_L", bound="Layout")
+
+
+def min_size(win: Win) -> tuple[float, float]:
+    """The smallest (width, height) ``win`` takes, as learned from the
+    app (a window may refuse to get smaller: Chrome stops at 500x375);
+    (0, 0) when unknown."""
+    return getattr(win, "min_size", (0.0, 0.0))
+
+
+def margin_sum(margin: Margin) -> tuple[float, float]:
+    """A margin's total (horizontal, vertical) size."""
+    if isinstance(margin, (int, float)):
+        return 2 * margin, 2 * margin
+    top, right, bottom, left = margin
+    return left + right, top + bottom
+
+
+def split(
+    start: float,
+    total: float,
+    weights: Sequence[float],
+    mins: Sequence[float],
+) -> list[tuple[int, int]]:
+    """Split ``total`` points from ``start`` into (offset, length) spans,
+    in proportion to ``weights`` but none under its ``mins``: a span that
+    would be too small gets its minimum, and the others share the rest.
+    When the minimums do not fit, every span gets its minimum and they
+    overlap evenly, so all stay within ``total``."""
+    n = len(weights)
+    over = sum(mins) - total
+    if over > 0:
+        step = over / (n - 1) if n > 1 else 0
+        out = []
+        edge = start
+        for m in mins:
+            a = math.floor(edge + 0.5)
+            out.append((a, min(math.floor(m + 0.5), int(total))))
+            edge += m - step
+        return out
+    fixed: set[int] = set()
+    while True:
+        free = [i for i in range(n) if i not in fixed]
+        rest = total - sum(mins[i] for i in fixed)
+        wsum = sum(weights[i] for i in free) or 1
+        lengths = [
+            float(mins[i]) if i in fixed else weights[i] * rest / wsum
+            for i in range(n)
+        ]
+        short = {i for i in free if lengths[i] < mins[i]}
+        if not short:
+            break
+        fixed |= short
+    out = []
+    edge = start
+    for length in lengths:
+        a = math.floor(edge + 0.5)
+        edge += length
+        out.append((a, math.floor(edge + 0.5) - a))
+    return out
 
 
 class Layout(ABC):
