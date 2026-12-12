@@ -4,29 +4,27 @@ A minimal tiling window manager heavily inspired by `qtile` for macOS,
 configured in Python. If you know qtile, the config will look familiar: `Key`,
 `Group`, `Match`, etc.
 
-- **Columns layout**, after qtile's: focus, shuffle and grow with the
-  keyboard, split or stack a column, normalize. Plus MonadTall and
-  Floating.
-- **Groups**, without Spaces. Switching group parks the other group's
-  windows off-screen and brings this one's back. Groups pin to a monitor
-  with `screen_affinity`: 1-6 on the main one, 7-0 on the second, like a
-  dual-monitor qtile setup.
-- **Global hotkeys** that the focused app never sees.
-- **A screen indicator** in the menu bar per monitor instead of a bar: `1 (2) 3 4 5 6  columns`.
-- **New windows tile by themselves**; dialogs and fixed-size windows
-  float, and so do any your `float_rules` name.
-- **Nothing is lost on quit**: ctrl-c, `alt+shift+q` or Quit in the menu
-  put every hidden window back on screen.
-- **Nothing to install but pyobjc**: no SIP changes, no Homebrew; one
-  Accessibility permission.
+- **Layouts**: Columns, MonadTall and Floating, after qtile's.
+- **Automatic tiling**: new windows tile by themselves; dialogs,
+  fixed-size windows and any your `float_rules` name float.
+- **Groups** instead of Spaces, each pinned to a monitor if you like
+  (1-6 on the main one, 7-0 on the second).
+- **A screen indicator** in each monitor's menu bar, instead of a bar:
+  `1 (2) 3 4 5 6  columns`.
+- **Global hotkeys**, configured in Python, that the focused app never
+  sees.
+- **Safe to quit**: every hidden window comes back on screen.
+- **Light to install**: `pip install macintile`, which brings only
+  pyobjc, and one Accessibility permission; no SIP changes, no Homebrew.
 
-Contents: [Install](#install) · [Permission](#permission) ·
-[Running](#running) · [macOS settings](#macos-settings) ·
-[Default keys](#default-keys) ·
-[Configuration](#configuration) · [The screen indicator](#the-screen-indicator) ·
+Contents: [Getting started](#getting-started) ·
+[Configuration](#configuration) ·
+[The screen indicator](#the-screen-indicator) ·
 [Limitations](#limitations) · [Development](#development)
 
-## Install
+## Getting started
+
+### Install
 
 ```bash
 pip install macintile                     # from PyPI
@@ -36,24 +34,39 @@ pip install -e ".[dev]"                   # from a clone, to work on it
 Python 3.10 or newer. Dependencies: `pyobjc-framework-Cocoa`, `-Quartz`
 and `-ApplicationServices`.
 
-## Permission
+### Running
+
+There are two ways to run macintile:
+
+- **In a terminal**, with `macintile run`: it runs while that terminal
+  is open and stops with it. Good for trying it out, or for watching its
+  log while you change your config.
+- **As a login service**, with `macintile service enable`: macOS starts
+  it in the background every time you log in, and again if it crashes.
+  No terminal needs to stay open. This is the way to use it every day.
+
+Both need the Accessibility permission (below), and both read the same
+config and write the same log.
+
+#### Permission
 
 macintile moves other apps' windows and listens to the keyboard through
 the Accessibility API, so the app that starts it needs the
 Accessibility permission: System Settings → Privacy & Security →
-Accessibility.
+Accessibility. Which app that is depends on how you run it:
 
-- Started from a terminal, that app is the **terminal** (Alacritty,
-  Ghostty, iTerm, ...). Under tmux it is still the terminal that runs
-  tmux; after granting, quit the terminal and `tmux kill-server`, as old
-  sessions keep the old permission.
-- A terminal opened through an AppleScript wrapper app shows up in the
-  list as **applet**: that is the wrapper, and the one to turn on.
-- `macintile check` tells you whether the permission is granted.
+- **In a terminal**: the **terminal** app (Alacritty, Ghostty, iTerm,
+  ...). Under tmux it is still the terminal that runs tmux; after
+  granting, quit the terminal and `tmux kill-server`, as old sessions
+  keep the old permission. A terminal opened through an AppleScript
+  wrapper app shows up in the list as **applet**: that is the wrapper,
+  and the one to turn on.
+- **As a login service**: **Macintile**. macOS asks the first time the
+  service starts.
 
-## Running
+`macintile check` tells you whether the permission is granted.
 
-### In a terminal
+#### In a terminal
 
 ```bash
 macintile run              # run in this terminal; ctrl-c quits
@@ -62,35 +75,23 @@ macintile check            # permission, config, log file, login service
 macintile --version
 ```
 
-`run` quits on ctrl-c, `alt+shift+q` or Quit in the menu bar, and puts
-every hidden window back on screen. The first time it runs without a
-config file, it writes [the default one](src/macintile/default_config.py)
-to `~/.config/macintile/config.py` (or under `$XDG_CONFIG_HOME`) for you
-to edit; delete it to get the
-default back. `--config PATH` (before the command: `macintile --config
-PATH run`) uses another file, which must exist.
+It quits on ctrl-c, `alt+shift+q` or Quit in the menu bar, and puts
+every hidden window back on screen.
 
-`run` logs to the terminal and to `~/.local/state/macintile/macintile.log`
-(under `$XDG_STATE_HOME`), rotated at 1 MB with 3 old files kept;
-`--log-file PATH` puts it elsewhere.
-
-Tab completion: add `eval "$(register-python-argcomplete macintile)"` to
-`~/.zshrc` (or `~/.bashrc`).
-
-### At login
+#### As a login service
 
 ```bash
-macintile service enable    # start at login, and now
+macintile service enable    # start now, and at every login
+macintile service status    # is it enabled? running?
 macintile service restart   # restart it, e.g. after an update
-macintile service status    # enabled? running?
-macintile service disable   # stop it, and no longer start at login
+macintile service disable   # stop it, and no longer start it at login
 ```
 
-`service enable` builds `~/Applications/Macintile.app` and adds a
-LaunchAgent, `~/Library/LaunchAgents/local.macintile.plist`, that starts
-it at login, and again after a crash (not after you quit it). Grant
-Accessibility to **Macintile** once, when macOS asks; it starts within 10
-seconds.
+`service enable` builds a small app, `~/Applications/Macintile.app`, and
+a LaunchAgent, `~/Library/LaunchAgents/local.macintile.plist`, that tells
+macOS to start it at login, and again after a crash (not after you quit
+it). Grant Accessibility to **Macintile** when macOS asks; it starts
+within 10 seconds.
 
 - The app is a small compiled launcher (needs `swiftc`, from the Xcode
   Command Line Tools) that runs `python -m macintile run` from the Python
@@ -102,12 +103,25 @@ seconds.
   rebuilt when its launcher changes, and then asks for the permission
   again.
 - Only one macintile runs at a time. If you `macintile run` in a terminal
-  while the login one runs, the new one says so and exits.
+  while the service runs, the new one says so and exits.
 - To update: `pip install -U macintile && macintile service restart`.
-- After a crash, launchd starts macintile again, and windows the crashed
+- After a crash, macOS starts macintile again, and windows the crashed
   one had hidden come back on screen.
 
-## macOS settings
+#### Config and log files
+
+The first time macintile runs without a config file, it writes
+[the default one](src/macintile/default_config.py) to
+`~/.config/macintile/config.py` (or under `$XDG_CONFIG_HOME`) for you to
+edit; delete it to get the default back. `--config PATH` (before the
+command: `macintile --config PATH run`) uses another file, which must
+exist.
+
+It logs to `~/.local/state/macintile/macintile.log` (under
+`$XDG_STATE_HOME`), rotated at 1 MB with 3 old files kept, and, run in a
+terminal, to the terminal too; `--log-file PATH` puts it elsewhere.
+
+### macOS settings
 
 Two settings help:
 
@@ -117,7 +131,34 @@ Two settings help:
   log out) with two monitors: hidden windows are parked at a screen's
   corner, which is more reliable when displays share one Space.
 
-## Default keys
+## Configuration
+
+`~/.config/macintile/config.py` (or `$XDG_CONFIG_HOME/macintile/`) is
+plain Python. It is read at start, and `mod+ctrl+r`
+(`lazy.reload_config()`, or Reload in the menu bar) applies all of it
+again, as in qtile: keys, float rules, groups and layouts. Windows stay
+in the group of the same name; windows of a group you removed join the
+group shown on their screen. A config with an error is logged and the
+old one kept. A config can import its own helper modules from the same
+folder.
+
+Start from [the default config](src/macintile/default_config.py), which
+macintile writes for you on first run: it sets up the
+[default keys](#default-keys), groups 1-6 on the main display and 7-0 on
+the second, the Columns, MonadTall and Floating layouts, a few float
+rules, and the screen indicator with its options written out.
+
+What a config sets:
+
+| Name | Default | |
+| --- | --- | --- |
+| `keys` | none | a list of `Key` |
+| `groups` | `"1"` … `"9"` | a list of `Group` |
+| `layouts` | `[Columns()]` | each group gets its own copy of every layout |
+| `float_rules` | none | a list of `Match`; matching windows start floating |
+| `screen_indicator` | `ScreenIndicator()` | how the [screen indicator](#the-screen-indicator) looks; `None`: none |
+
+### Default keys
 
 `mod` is alt (`mod1`), as in qtile.
 
@@ -142,61 +183,6 @@ Two settings help:
 `ctrl+h/j/k/l` are taken from every app while macintile runs (ctrl-l no
 longer clears a terminal, for one); bind something else if that bothers
 you.
-
-## Configuration
-
-`~/.config/macintile/config.py` (or `$XDG_CONFIG_HOME/macintile/`) is
-plain Python. It is read at start, and `mod+ctrl+r`
-(`lazy.reload_config()`, or Reload in the menu bar) applies all of it
-again, as in qtile: keys, float rules, groups and layouts. Windows stay
-in the group of the same name; windows of a group you removed join the
-group shown on their screen. A config with an error is logged and the
-old one kept. A config can import its own helper modules from the same
-folder.
-
-Start from [the default config](src/macintile/default_config.py), which
-macintile writes for you on first run: it sets up the
-[default keys](#default-keys), groups 1-6 on the main display and 7-0 on
-the second, the Columns, MonadTall and Floating layouts, and a few float
-rules.
-
-```python
-import re
-
-from macintile.config import Group, Key, Match
-from macintile.layout import Columns, Floating
-from macintile.lazy import lazy
-
-mod = "mod1"  # alt
-
-keys = [
-    Key(["control"], "h", lazy.layout.left()),
-    Key([mod, "control"], "h", lazy.layout.shuffle_left()),
-    Key([mod], "Return", lazy.spawn("open -na Alacritty")),
-    Key([mod], "q", lazy.window.kill()),
-]
-
-groups = [Group(str(i), screen_affinity=0) for i in range(1, 7)] + [
-    Group("7", screen_affinity=1),
-    Group("0", label="10", screen_affinity=1),
-]
-for g in groups:
-    keys.append(Key([mod], g.name, lazy.group[g.name].toscreen()))
-
-layouts = [Columns(margin=3), Floating()]
-
-float_rules = [Match(app="System Settings"), Match(title=re.compile("^Pref"))]
-```
-
-What a config sets:
-
-| Name | Default | |
-| --- | --- | --- |
-| `keys` | none | a list of `Key` |
-| `groups` | `"1"` … `"9"` | a list of `Group` |
-| `layouts` | `[Columns()]` | each group gets its own copy of every layout |
-| `float_rules` | none | a list of `Match`; matching windows start floating |
-| `screen_indicator` | `ScreenIndicator()` | how the [screen indicator](#the-screen-indicator) looks; `None`: none |
 
 ### Keys
 
@@ -246,6 +232,17 @@ when it loads.
 **`Columns`**: the screen is split into columns, each showing its
 windows split vertically, or stacked (one at a time).
 
+```
+split (default)                 right column stacked (alt+s)
+┌─────────────┬─────────────┐   ┌─────────────┬─────────────┐
+│             │      B      │   │             │             │
+│             ├─────────────┤   │             │             │
+│      A      │      C      │   │      A      │      B      │
+│             ├─────────────┤   │             │ (C, D under)│
+│             │      D      │   │             │             │
+└─────────────┴─────────────┘   └─────────────┴─────────────┘
+```
+
 | Option | Default | |
 | --- | --- | --- |
 | `margin` | `0` | gap around each window: a number or `[top, right, bottom, left]` |
@@ -276,6 +273,17 @@ accepted, so a qtile config loads, but not drawn.
 **`MonadTall`**: one main window on one side, the rest stacked in a
 column on the other, like qtile's (and xmonad's Tall).
 
+```
+┌──────────────────┬──────────┐
+│                  │    B     │
+│                  ├──────────┤
+│       main       │    C     │
+│                  ├──────────┤
+│                  │    D     │
+└──────────────────┴──────────┘
+   ratio (0.6 here)
+```
+
 | Option | Default | |
 | --- | --- | --- |
 | `margin` | `0` | gap around each window |
@@ -295,7 +303,20 @@ Commands: qtile's `left`, `right`, `up`, `down`, `next`, `previous`,
 `normalize`, `reset`; and Columns' `shuffle_left` / `_right` and
 `grow_left` / `_right` / `_up` / `_down`, so the same keys work in both.
 
-**`Floating`**: windows stay where they are. It takes the same border
+**`Floating`**: windows stay where they are.
+
+```
+┌─────────────────────────────┐
+│  ┌────────┐                 │
+│  │   A  ┌─┴─────────┐       │
+│  └──────┤     B     │       │
+│         └───────────┘  ┌──┐ │
+│                        │C │ │
+│                        └──┘ │
+└─────────────────────────────┘
+```
+
+It takes the same border
 options (defaults `1`, `"#0000ff"`, `None`), and they also give the border
 of floating windows in any group that has a `Floating` layout, like
 qtile's floating layout.
