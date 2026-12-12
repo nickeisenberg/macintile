@@ -1,10 +1,13 @@
 macintile master branch:
     * features
+      - each display's menu bar shows only its own screen: all of its
+        groups, the shown one in ( ), then that group's layout, e.g.
+        `1 (2) 3 4 5 6  columns`; groups holding windows are black, empty
+        ones white
     * bugfixes
-      - the menu bar names each screen's layout in that screen's part;
-        before, it named only the focused screen's, and since macOS shows
-        the indicator on every display, changing the layout on one screen
-        looked like it changed the other screen's too
+      - changing the layout on one screen no longer looks like it changed
+        the other's too: the indicator named only the focused screen's
+        layout, and macOS shows the same indicator on every display
 
 macintile 0.2.0, released 2026-12-11:
     * features

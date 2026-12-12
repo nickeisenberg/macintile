@@ -11,7 +11,7 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
   with `screen_affinity`: 1-6 on the main one, 7-0 on the second, like a
   dual-monitor qtile setup.
 - **Global hotkeys** that the focused app never sees.
-- **A menu bar indicator** instead of a bar: `1 [2] 3 columns  │  (7) 8 floating`.
+- **A menu bar indicator** per monitor instead of a bar: `1 (2) 3 4 5 6  columns`.
 - **New windows tile by themselves**; dialogs and fixed-size windows
   float, and so do any your `float_rules` name.
 - **Nothing is lost on quit**: ctrl-c, `alt+shift+q` or Quit in the menu
@@ -254,13 +254,21 @@ Every given field must match.
 ## The menu bar
 
 ```
-1 [2] 3 columns  │  (7) 8 floating
+1 (2) 3 4 5 6  columns          (on the main display)
+(7) 8 9 10  floating            (on the second one)
 ```
 
-One part per screen, main screen first: the group it shows, in `[ ]` on
-the focused screen and `( )` on the other, then the hidden groups that
-hold windows, and the layout of the group it shows. Its menu has Retile,
-Reload config and Quit.
+Each display's menu bar shows its own screen: every group that belongs
+there, the one it shows in `( )`, then that group's layout. Groups that
+hold windows are black, empty ones white. Its menu has Retile, Reload
+config and Quit.
+
+macOS draws a menu bar item the same on every display, so the item itself
+only holds the menu and keeps room free; a small click-through window over
+that room on each display draws that display's text. With one display, or
+"Displays have separate Spaces" off (one menu bar for all), the item shows
+every screen's part itself, joined by `│`. A menu bar that auto-hides
+shows no indicator.
 
 ## How it works
 

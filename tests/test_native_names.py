@@ -141,9 +141,12 @@ def test_stub_name_exists(module: str, name: str, method: str | None) -> None:
     assert _exists(module, name), f"typings: {module}.{name} does not exist"
     if method is not None:
         cls = getattr(importlib.import_module(module), name)
-        assert hasattr(cls, method), (
-            f"typings: {module}.{name}.{method} does not exist"
+        # a class cluster (NSAttributedString, ...) resolves some methods
+        # only on its instances
+        found = hasattr(cls, method) or (
+            hasattr(cls, "alloc") and hasattr(cls.alloc(), method)
         )
+        assert found, f"typings: {module}.{name}.{method} does not exist"
 
 
 def test_stubs_cover_native() -> None:
