@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.3.0, released 2026-12-12:
     * features
       - each display's menu bar shows only its own screen: all of its
         groups, the shown one in ( ), then that group's layout, e.g.
