@@ -25,7 +25,7 @@ from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
 from macintile.native.statusbar import StatusBar
 from macintile.rules import Kind, classify
 from macintile.screen import Screen, affine_screen, assign_groups
-from macintile.status import format_status
+from macintile.status import format_status, screen_status
 from macintile.window import Window
 
 log = logging.getLogger(__name__)
@@ -742,7 +742,9 @@ class WindowManager:
 
     def update_status(self) -> None:
         if self._status is not None and self.screens:
-            text = format_status(
-                self.screens, self.groups, self._current_screen
-            )
-            self._status.set_text(text)
+            combined = format_status(self.screens, self.groups)
+            per_screen = [
+                (s.frame, screen_status(s, self.screens, self.groups))
+                for s in self.screens
+            ]
+            self._status.set_text(combined, per_screen)
