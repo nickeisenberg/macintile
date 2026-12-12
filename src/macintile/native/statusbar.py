@@ -90,6 +90,11 @@ class _MenuTarget(NSObject):
     def itemMoved_(self, note: Any) -> None:
         self._run("place")
         # other displays' menu bars may move the item after this one does
+        self.place_later()
+
+    @objc.python_method
+    def place_later(self) -> None:
+        """Place the labels again once the menu bars have settled."""
         NSObject.cancelPreviousPerformRequestsWithTarget_selector_object_(
             self, "placeAgain:", None
         )
@@ -102,15 +107,20 @@ class _MenuTarget(NSObject):
 
 
 def _attributed(segments: Sequence[Segment]) -> Any:
-    """The segments as menu bar text: groups holding windows black, the
-    rest white."""
+    """The segments as menu bar text: groups holding windows black, empty
+    ones white, the rest (layout, separators) in the label colour."""
     font = NSFont.menuBarFontOfSize_(0)
     dark, light = NSColor.blackColor(), NSColor.whiteColor()
+    plain = NSColor.labelColor()
     out = NSMutableAttributedString.alloc().init()
     for seg in segments:
+        if seg.occupied is None:
+            color = plain
+        else:
+            color = dark if seg.occupied else light
         attrs = {
             NSFontAttributeName: font,
-            NSForegroundColorAttributeName: dark if seg.occupied else light,
+            NSForegroundColorAttributeName: color,
         }
         part = NSMutableAttributedString.alloc().initWithString_attributes_(
             seg.text, attrs
@@ -255,6 +265,7 @@ class StatusBar:
             self.item.setLength_(NSVariableStatusItemLength)
             self._set_title(list(combined))
             return
+        was_shared = self._shared is not None
         self._set_title(None)
         while len(self._labels) < len(per_screen):
             self._labels.append(_Label())
@@ -264,9 +275,16 @@ class StatusBar:
             label.set_text(text)
             for label, (_, text) in zip(self._labels, per_screen, strict=False)
         ]
-        self._frames = [frame for frame, _ in per_screen]
+        frames = [frame for frame, _ in per_screen]
+        moved = frames != self._frames or was_shared
+        self._frames = frames
         self.item.setLength_(max(widths) + 2 * PAD)
         self._place()
+        if moved:
+            # displays came or went (or the item only now gave up its
+            # title): their menu bars lay the item out again a moment
+            # later, without the item's own window necessarily moving
+            self._target.place_later()
 
     def _set_title(self, title: list[Segment] | None) -> None:
         """Show ``title`` in the item itself, or nothing (None)."""
