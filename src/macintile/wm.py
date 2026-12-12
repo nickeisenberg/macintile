@@ -615,9 +615,26 @@ class WindowManager:
     # geometry primitives (used by Group)
     # ======================================================================
 
-    def place_window(self, win: Window, rect: Rect) -> None:
+    def place_window(self, win: Window, rect: Rect) -> bool:
+        """Put ``win`` at ``rect``. True if it came out larger than asked
+        (the app has a minimum size): ``win.min_size`` has grown, and a
+        layout should be arranged again."""
         win.ax.set_frame(rect)
         win.hidden = False
+        got = win.ax.frame()
+        if got is None:
+            return False
+        r = rect.rounded()
+        mw, mh = win.min_size
+        if got.w > r.w + 1 and got.w > mw:
+            mw = got.w
+        if got.h > r.h + 1 and got.h > mh:
+            mh = got.h
+        if (mw, mh) == win.min_size:
+            return False
+        log.debug("%r: minimum size %gx%g", win, mw, mh)
+        win.min_size = (mw, mh)
+        return True
 
     def hide_window(
         self, win: Window, screen: Screen, force: bool = False

@@ -21,7 +21,14 @@ from __future__ import annotations
 from typing import Literal
 
 from macintile.geometry import Margin, Rect
-from macintile.layout.base import Layout, Placement, Win
+from macintile.layout.base import (
+    Layout,
+    Placement,
+    Win,
+    margin_sum,
+    min_size,
+    split,
+)
 
 LEFT = 0
 RIGHT = 1
@@ -156,7 +163,14 @@ class MonadTall(Layout):
             return []
         if len(self.clients) == 1:
             return [(self.clients[0], rect.shrink(self.single_margin))]
+        mw, mh = margin_sum(self.margin)
+        secondary = self.clients[1:]
+        main_min = min_size(self.clients[0])[0] + mw
+        stack_min = max(min_size(c)[0] for c in secondary) + mw
         main_w = int(rect.w * self.ratio)
+        # each side at least its windows' minimum width, if both fit
+        main_w = max(main_w, int(main_min))
+        main_w = min(main_w, max(int(rect.w - stack_min), int(main_min)))
         stack_w = rect.w - main_w
         if self.align == LEFT:
             main_x, stack_x = rect.x, rect.x + main_w
@@ -168,16 +182,14 @@ class MonadTall(Layout):
                 Rect(main_x, rect.y, main_w, rect.h).shrink(self.margin),
             )
         ]
-        secondary = self.clients[1:]
-        total = sum(self.sizes[c] for c in secondary)
-        y = rect.y
-        for i, c in enumerate(secondary):
-            if i == len(secondary) - 1:  # the last takes what rounding left
-                h = rect.y + rect.h - y
-            else:
-                h = int(0.5 + self.sizes[c] * rect.h / total)
+        ys = split(
+            rect.y,
+            rect.h,
+            [self.sizes[c] for c in secondary],
+            [min_size(c)[1] + mh for c in secondary],
+        )
+        for c, (y, h) in zip(secondary, ys, strict=True):
             out.append((c, Rect(stack_x, y, stack_w, h).shrink(self.margin)))
-            y += h
         return out
 
     # -- resizing helpers ---------------------------------------------------

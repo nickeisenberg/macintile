@@ -1,3 +1,4 @@
+import itertools
 from typing import Any, cast
 
 import pytest
@@ -104,3 +105,64 @@ def test_unknown_options_fail_but_qtiles_are_accepted():
         Columns(**cast(Any, {"marign": 3}))
     with pytest.raises(TypeError):
         Floating(**cast(Any, {"margin": 3}))  # only Columns has a margin
+
+
+def shown(layout) -> dict[Any, Rect]:
+    return {w: r for w, r in layout.arrange(SCREEN) if r is not None}
+
+
+class Sized:
+    """A window with a minimum size, like Chrome's 500x375."""
+
+    def __init__(self, name, min_size=(0.0, 0.0)):
+        self.name = name
+        self.min_size = min_size
+
+    def __repr__(self):
+        return self.name
+
+
+def test_split_honours_minimums():
+    from macintile.layout.base import split
+
+    assert split(0, 900, [1, 1, 1], [0, 0, 0]) == [
+        (0, 300),
+        (300, 300),
+        (600, 300),
+    ]
+    assert split(0, 900, [1, 1, 1], [375, 0, 0]) == [
+        (0, 375),
+        (375, 263),
+        (638, 262),
+    ]
+    # the minimums do not fit: each gets its own, overlapping evenly
+    assert split(0, 1050, [1, 1, 1], [375] * 3) == [
+        (0, 375),
+        (338, 375),
+        (675, 375),
+    ]
+
+
+def test_stacked_windows_with_a_minimum_height_do_not_overlap():
+    lay = Columns(num_columns=1, margin=4)
+    chrome = [Sized(f"c{i}", (500, 375)) for i in range(2)]
+    other = Sized("t")
+    for w in [*chrome, other]:
+        lay.add_client(w)
+    r = shown(lay)
+    for w in chrome:
+        assert r[w].h >= 375
+    ordered = sorted(r.values(), key=lambda q: q.y)
+    for a, b in itertools.pairwise(ordered):
+        assert a.bottom <= b.y
+    assert ordered[-1].bottom <= SCREEN.bottom
+
+
+def test_column_minimum_width():
+    lay = Columns(num_columns=3)
+    a, b, c = Sized("a", (500, 0)), Sized("b"), Sized("c")
+    for w in (a, b, c):
+        lay.add_client(w)
+    r = shown(lay)
+    assert r[a].w >= 500
+    assert sum(q.w for q in r.values()) == SCREEN.w
