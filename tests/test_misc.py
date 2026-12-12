@@ -2,7 +2,7 @@ from typing import Any, cast
 
 import pytest
 
-from macintile import keys
+from macintile import confreader, keys
 from macintile.config import Group as GroupSpec
 from macintile.config import Key, Match
 from macintile.confreader import ConfigError, build_keymap
@@ -140,3 +140,27 @@ def test_group_floating_and_focus():
     assert b in wm.group.layout
     wm.group.remove(a)
     assert a.group is None and a not in wm.group.layout
+
+
+def test_screen_indicator_in_config(tmp_path):
+    from macintile.config import ScreenIndicator
+
+    path = tmp_path / "config.py"
+    path.write_text("")
+    assert isinstance(confreader.load(path).screen_indicator, ScreenIndicator)
+    path.write_text("screen_indicator = None\n")
+    assert confreader.load(path).screen_indicator is None
+    path.write_text(
+        "from macintile.config import ScreenIndicator\n"
+        "screen_indicator = ScreenIndicator(current='[{}]')\n"
+    )
+    ind = confreader.load(path).screen_indicator
+    assert ind is not None and ind.current == "[{}]"
+    for bad in (
+        "screen_indicator = 'columns'\n",
+        "from macintile.config import ScreenIndicator\n"
+        "screen_indicator = ScreenIndicator(active='nope')\n",
+    ):
+        path.write_text(bad)
+        with pytest.raises(confreader.ConfigError):
+            confreader.load(path)

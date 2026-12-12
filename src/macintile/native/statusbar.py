@@ -1,6 +1,5 @@
 """Menu bar indicator showing the groups and layout, e.g.
-``1 (2) 3 4 5 6  columns``: groups holding windows in black, empty ones in
-white (see ``macintile.status``).
+``1 (2) 3 4 5 6  columns`` (the text and colours: ``macintile.status``).
 
 macOS draws a status item in every display's menu bar, with the same text
 on each. To show each display only its own screen's text, the item's title
@@ -107,15 +106,15 @@ class _MenuTarget(NSObject):
 
 
 def _attributed(segments: Sequence[Segment]) -> Any:
-    """The segments as menu bar text: groups holding windows black, the
-    rest white."""
+    """The segments as menu bar text, each in its own colour."""
     font = NSFont.menuBarFontOfSize_(0)
-    dark, light = NSColor.blackColor(), NSColor.whiteColor()
     out = NSMutableAttributedString.alloc().init()
     for seg in segments:
         attrs = {
             NSFontAttributeName: font,
-            NSForegroundColorAttributeName: dark if seg.occupied else light,
+            NSForegroundColorAttributeName: (
+                NSColor.colorWithSRGBRed_green_blue_alpha_(*seg.color)
+            ),
         }
         part = NSMutableAttributedString.alloc().initWithString_attributes_(
             seg.text, attrs
@@ -337,16 +336,28 @@ class StatusBar:
             else:
                 label.show(x, top - bar, width, bar)
 
+    def remove(self) -> None:
+        """Take the item and its labels out of the menu bar for good."""
+        self._stop_watching()
+        for label in self._labels:
+            label.hide()
+        self._labels = []
+        NSStatusBar.systemStatusBar().removeStatusItem_(self.item)
+
+    def _stop_watching(self) -> None:
+        if self._watched is not None:
+            NSNotificationCenter.defaultCenter().removeObserver_name_object_(
+                self._target, None, self._watched
+            )
+            self._watched = None
+
     def _watch(self, window: Any) -> None:
         """Re-place the labels whenever the status item moves (other items
         come and go, or its length changes)."""
         if window is self._watched:
             return
+        self._stop_watching()
         center = NSNotificationCenter.defaultCenter()
-        if self._watched is not None:
-            center.removeObserver_name_object_(
-                self._target, None, self._watched
-            )
         for name in (
             NSWindowDidMoveNotification,
             NSWindowDidResizeNotification,

@@ -12,7 +12,7 @@ from types import ModuleType
 
 from macintile import default_config, paths
 from macintile import keys as keymod
-from macintile.config import Group, Key, Match
+from macintile.config import Group, Key, Match, ScreenIndicator
 from macintile.errors import MacintileError
 from macintile.layout import Columns, Layout
 
@@ -35,6 +35,7 @@ class Config:
     groups: list[Group]
     layouts: list[Layout]
     float_rules: list[Match]
+    screen_indicator: ScreenIndicator | None
 
 
 def _load_module(path: Path | None) -> ModuleType:
@@ -86,6 +87,9 @@ def load(path: str | Path | None = None) -> Config:
         ),
         layouts=list(getattr(module, "layouts", None) or [Columns()]),
         float_rules=list(getattr(module, "float_rules", [])),
+        screen_indicator=getattr(
+            module, "screen_indicator", ScreenIndicator()
+        ),
     )
     validate(cfg)
     return cfg
@@ -99,6 +103,9 @@ def validate(cfg: Config) -> None:
     for layout in cfg.layouts:
         if not isinstance(layout, Layout):
             problems.append(f"not a layout: {layout!r}")
+    ind = cfg.screen_indicator
+    if ind is not None and not isinstance(ind, ScreenIndicator):
+        problems.append(f"screen_indicator: not a ScreenIndicator: {ind!r}")
     try:
         build_keymap(cfg.keys)
     except ConfigError as e:

@@ -1,13 +1,17 @@
 """Tests for the pure core pulled out of the window manager."""
 
+import pytest
+
 from macintile.config import Group as GroupSpec
-from macintile.config import Match
+from macintile.config import Match, ScreenIndicator
 from macintile.geometry import Rect
 from macintile.group import Group
 from macintile.layout import Columns
 from macintile.rules import classify
 from macintile.screen import Screen, affine_screen, assign_groups
 from macintile.status import format_status, screen_status, text_of
+
+BLACK = (0.0, 0.0, 0.0, 1.0)
 
 
 class AXStub:
@@ -78,10 +82,10 @@ def test_format_status():
     groups[1].windows.append(Win())  # hidden group "2" with a window
     left = screen_status(screens[0], screens, groups)
     assert text_of(left) == "(1) 2  columns"
-    assert [seg.text for seg in left if seg.occupied] == ["2"]
+    assert [seg.text for seg in left if seg.color == BLACK] == ["2"]
     right = screen_status(screens[1], screens, groups)
     assert text_of(right) == "(7)  columns"
-    assert not any(seg.occupied for seg in right)
+    assert not any(seg.color == BLACK for seg in right)
     assert (
         text_of(format_status(screens, groups))
         == "(1) 2  columns  │  (7)  columns"
@@ -94,7 +98,54 @@ def test_format_status():
     other = shown.layout.name
     right = screen_status(screens[1], screens, groups)
     assert text_of(right) == f"(7)  {other}"
-    assert [seg.text for seg in right if seg.occupied] == ["(7)"]
+    assert [seg.text for seg in right if seg.color == BLACK] == ["(7)"]
     assert text_of(screen_status(screens[0], screens, groups)) == (
         "(1) 2  columns"
     )
+
+
+def test_screen_indicator_options():
+    screens, groups = make(2, PINNED)
+    assign_groups(screens, groups, [])
+    groups[1].windows.append(Win())  # hidden group "2" with a window
+
+    def text(**options):
+        ind = ScreenIndicator(**options)
+        return text_of(screen_status(screens[0], screens, groups, ind))
+
+    assert text() == "(1) 2  columns"
+    assert text(current="[{}]", separator=" | ") == "[1] | 2  columns"
+    assert text(other="<{}>") == "(1) <2>  columns"
+    assert text(layout_format=" - {}") == "(1) 2 - columns"
+    assert text(show_layout=False) == "(1) 2"
+    groups[1].windows.clear()  # "2" is empty now; "1" is shown, so stays
+    assert text(hide_empty=True) == "(1)  columns"
+
+
+def test_screen_indicator_colours():
+    screens, groups = make(1, PINNED)
+    assign_groups(screens, groups, [])
+    groups[1].windows.append(Win())
+    ind = ScreenIndicator(
+        active="#f00", inactive="#00ff0080", layout_color="#00f"
+    )
+    segs = screen_status(screens[0], screens, groups, ind)
+    by_text = {seg.text.strip(): seg.color for seg in segs if seg.text.strip()}
+    assert by_text["2"] == (1.0, 0.0, 0.0, 1.0)
+    assert by_text["(1)"] == (0.0, 1.0, 0.0, 128 / 255)
+    assert by_text["columns"] == (0.0, 0.0, 1.0, 1.0)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"active": "red"},
+        {"inactive": "#12"},
+        {"active": None},
+        {"layout_color": None},
+        {"current": "{0} {1}"},
+    ],
+)
+def test_screen_indicator_rejects_bad_options(options):
+    with pytest.raises(ValueError):
+        ScreenIndicator(**options)

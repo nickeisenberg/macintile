@@ -12,7 +12,7 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
   with `screen_affinity`: 1-6 on the main one, 7-0 on the second, like a
   dual-monitor qtile setup.
 - **Global hotkeys** that the focused app never sees.
-- **A menu bar indicator** per monitor instead of a bar: `1 (2) 3 4 5 6  columns`.
+- **A screen indicator** in the menu bar per monitor instead of a bar: `1 (2) 3 4 5 6  columns`.
 - **New windows tile by themselves**; dialogs and fixed-size windows
   float, and so do any your `float_rules` name.
 - **Nothing is lost on quit**: ctrl-c, `alt+shift+q` or Quit in the menu
@@ -23,7 +23,7 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
 Contents: [Install](#install) · [Permission](#permission) ·
 [Running](#running) · [macOS settings](#macos-settings) ·
 [Default keys](#default-keys) ·
-[Configuration](#configuration) · [The menu bar](#the-menu-bar) ·
+[Configuration](#configuration) · [The screen indicator](#the-screen-indicator) ·
 [Limitations](#limitations) · [Development](#development)
 
 ## Install
@@ -196,6 +196,7 @@ What a config sets:
 | `groups` | `"1"` … `"9"` | a list of `Group` |
 | `layouts` | `[Columns()]` | each group gets its own copy of every layout |
 | `float_rules` | none | a list of `Match`; matching windows start floating |
+| `screen_indicator` | `ScreenIndicator()` | how the [screen indicator](#the-screen-indicator) looks; `None`: none |
 
 ### Keys
 
@@ -305,7 +306,7 @@ qtile's floating layout.
 exactly, compiled regexes with `search`, `func(window)` returns a bool.
 Every given field must match.
 
-## The menu bar
+## The screen indicator
 
 ```
 1 (2) 3 4 5 6  columns          (on the main display)
@@ -316,6 +317,30 @@ Each display's menu bar shows its own screen: every group that belongs
 there, the one it shows in `( )`, then that group's layout. Groups that
 hold windows are black, empty ones white. Its menu has Retile, Reload
 config and Quit.
+
+`screen_indicator` in the config changes how it looks:
+
+```python
+from macintile.config import ScreenIndicator
+
+screen_indicator = ScreenIndicator(current="[{}]", hide_empty=True)
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `current` | `"({})"` | the group on the screen; `{}` is its label |
+| `other` | `"{}"` | the other groups |
+| `separator` | `" "` | between groups |
+| `hide_empty` | `False` | leave out groups with no windows (never the one on the screen) |
+| `show_layout` | `True` | show the screen's layout |
+| `layout_format` | `"  {}"` | the layout name |
+| `active` | `"#000000"` | colour of groups with windows: `"#rrggbb"`, `"#rgb"` or `"#rrggbbaa"` |
+| `inactive` | `"#ffffff"` | colour of empty groups |
+| `layout_color` | `"#ffffff"` | colour of the layout name |
+
+`screen_indicator = None` leaves it out of the menu bar (the keys still
+work; Retile, Reload and Quit are then only on keys). Like a layout's, a
+misspelled option or a bad colour fails the config when it loads.
 
 macOS draws a menu bar item the same on every display, so the item itself
 only holds the menu and keeps room free; a small click-through window over
@@ -370,9 +395,9 @@ shows no indicator.
 | `config`, `lazy`, `keys`, `confreader`, `default_config` | the config API (`Key`, `Group`, `Match`, `lazy`), key parsing, loading the config file, the default config |
 | `layout/` | `Layout` base (`base.py`), `Columns`, `MonadTall`, `Floating`: pure, no OS |
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
-| `rules`, `status`, `geometry` | which windows tile or float, the menu bar text, rectangles and parking spots |
+| `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
 | `wm` | `WindowManager`: joins the native layer to the core, runs commands |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item, the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |

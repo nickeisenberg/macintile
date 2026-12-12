@@ -68,6 +68,7 @@ class WindowManager:
         self._user_moved = False  # a window was dragged (mouse held)
         self._desktop_click: tuple[float, int] | None = None  # (when, screen)
         self._move_check_scheduled = False
+        self._started = False  # start() ran: the menu bar item may exist
         self._stopped = False
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
@@ -179,6 +180,8 @@ class WindowManager:
         self.keymap = confreader.build_keymap(new.keys)
         if self._hotkeys is not None:
             self._hotkeys.keymap = self.keymap
+        if self._started:
+            self._sync_status_bar()
         self.replace_groups(groups)
         try:
             self.sync_focus(follow=False)
@@ -251,9 +254,8 @@ class WindowManager:
 
     def start(self) -> None:
         self._setup_screens()
-        self._status = StatusBar(
-            retile=self.retile, reload=self.reload_config, quit=self.shutdown
-        )
+        self._started = True
+        self._sync_status_bar()
         self._border = Border()
         self._screen_observer = observe_screens(self._on_screens_changed)
         self.apps.start()
@@ -775,12 +777,26 @@ class WindowManager:
     # menu bar
     # ======================================================================
 
+    def _sync_status_bar(self) -> None:
+        """Add or remove the menu bar indicator, as the config says."""
+        wanted = self.config.screen_indicator is not None
+        if wanted and self._status is None:
+            self._status = StatusBar(
+                retile=self.retile,
+                reload=self.reload_config,
+                quit=self.shutdown,
+            )
+        elif not wanted and self._status is not None:
+            self._status.remove()
+            self._status = None
+
     def update_status(self) -> None:
         self._schedule_border()  # its group, layout or screen may have changed
-        if self._status is not None and self.screens:
-            combined = format_status(self.screens, self.groups)
+        ind = self.config.screen_indicator
+        if self._status is not None and ind is not None and self.screens:
+            combined = format_status(self.screens, self.groups, ind)
             per_screen = [
-                (s.frame, screen_status(s, self.screens, self.groups))
+                (s.frame, screen_status(s, self.screens, self.groups, ind))
                 for s in self.screens
             ]
             self._status.set_text(combined, per_screen)
