@@ -1,6 +1,10 @@
 macintile master branch:
     * features
     * bugfixes
+      - the menu bar names each screen's layout in that screen's part;
+        before, it named only the focused screen's, and since macOS shows
+        the indicator on every display, changing the layout on one screen
+        looked like it changed the other screen's too
 
 macintile 0.2.0, released 2026-12-11:
     * features
