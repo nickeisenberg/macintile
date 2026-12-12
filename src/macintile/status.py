@@ -1,8 +1,11 @@
-"""The text of the menu bar indicator: ``1 [2] 3  │  (7) 8   columns``.
+"""The text of the menu bar indicator:
+``1 [2] 3 columns  │  (7) 8 floating``.
 
 Per screen: the group it shows (``[2]`` on the focused screen, ``(7)`` on
-the others) and the hidden groups that hold windows, under the screen they
-belong on; then the focused screen's layout."""
+the others), the hidden groups that hold windows, under the screen they
+belong on, and the layout of the group it shows. macOS draws the same
+status item in every display's menu bar, so each screen's layout is named
+in its own part rather than only the focused one's."""
 
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ def format_status(
                 )
             elif g.screen is None and g.windows and home is s:
                 items.append(g.label)
+        if s.group is not None:
+            items.append(s.group.layout.name)
         parts.append(" ".join(items))
-    group = screens[current].group if 0 <= current < len(screens) else None
-    layout = group.layout.name if group is not None else ""
-    return "  │  ".join(parts) + f"   {layout}"
+    return "  │  ".join(parts)

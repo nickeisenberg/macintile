@@ -76,5 +76,9 @@ def test_format_status():
     screens, groups = make(2, PINNED)
     assign_groups(screens, groups, [])
     groups[1].windows.append(Win())  # hidden group "2" with a window
-    assert format_status(screens, groups, 0) == "[1] 2  │  (7)   columns"
-    assert format_status(screens, groups, 1) == "(1) 2  │  [7]   columns"
+    assert format_status(screens, groups, 0) == "[1] 2 columns  │  (7) columns"
+    assert format_status(screens, groups, 1) == "(1) 2 columns  │  [7] columns"
+    # each screen names its own group's layout, not the focused one's
+    screens[1].group.next_layout()
+    other = screens[1].group.layout.name
+    assert format_status(screens, groups, 0) == f"[1] 2 columns  │  (7) {other}"
