@@ -8,7 +8,7 @@ default back on the next run.
 import os
 
 from macintile.config import Group, Key, Match
-from macintile.layout import Columns, Floating
+from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
 
 mod = "mod1"  # alt / option
@@ -117,6 +117,7 @@ for g in groups:
 
 layouts = [
     Columns(margin=3),
+    MonadTall(margin=3),
     Floating(),
 ]
 
