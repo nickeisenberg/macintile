@@ -234,16 +234,25 @@ windows split vertically, or stacked (one at a time).
 | `align` | `Columns._right` | side new columns open on |
 | `initial_ratio` | `1` | first column : second column |
 | `wrap_focus_columns`, `_rows`, `_stacks` | `True` | focus wraps around |
+| `border_width` | `2` | the focused window's border; `0` for none |
+| `border_focus` | `"#881111"` | its colour: `"#rrggbb"`, `"#rgb"` or `"#rrggbbaa"` |
+| `border_radius` | `10` | its corner radius, to match the windows' corners |
 
 Commands: `left`, `right`, `up`, `down`, `next`, `previous`,
 `shuffle_left` / `_right` / `_up` / `_down`, `grow_left` / `_right` /
 `_up` / `_down`, `normalize`, `reset`, `toggle_split`,
 `swap_column_left` / `_right`.
 
-qtile's border options (`border_width`, `border_focus`, ...) are accepted
-so a qtile layout config loads, but there are no borders yet.
+The border is drawn over the focused window's edge, not around it, so it
+never covers a neighbour or the gap between windows. Windows in front of
+the focused one cover it, as they would the window. Only the focused
+window has one: qtile's `border_normal` and the other border options are
+accepted, so a qtile config loads, but not drawn.
 
-**`Floating`**: windows stay where they are.
+**`Floating`**: windows stay where they are. It takes the same border
+options (defaults `1`, `"#0000ff"`, `10`), and they also give the border
+of floating windows in any group that has a `Floating` layout, like
+qtile's floating layout.
 
 ### Float rules
 
@@ -295,7 +304,9 @@ shows no indicator.
 - Windows on other Spaces, and in native macOS fullscreen, are left
   alone.
 - Hidden windows leave a 1px sliver in a corner of the screen.
-- No window borders.
+- The border can trail a window being dragged by a frame, and its
+  corners match only windows rounded by `border_radius` (apps round
+  their windows differently).
 - Key codes assume a US keyboard layout.
 - The private SkyLight calls could change in a future macOS; focusing
   then falls back to the public API, which works less well across

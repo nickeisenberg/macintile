@@ -128,6 +128,7 @@ class Columns(Layout):
         "wrap_focus_stacks": True,
         "align": RIGHT,
         "initial_ratio": 1,
+        "border_width": 2,
     }
 
     _left = LEFT

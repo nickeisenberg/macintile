@@ -46,7 +46,8 @@ class WM(WindowManager):
         for screen, group in zip(self.screens, self.groups, strict=True):
             screen.group, group.screen = group, screen
         self.windows = {}
-        self.focused = None
+        self._focused = None
+        self._border = None  # no OS: nothing to draw
         self._current_screen = 0
         self._sticky_screen = None
         self._desktop_click = None
