@@ -216,11 +216,32 @@ manager.
 
 ### Groups
 
-`Group(name, label=None, screen_affinity=None, layout=None)`.
-`screen_affinity` pins the group to a display: 0 is the main one (with
-the menu bar), then the others left to right. A pinned group always
-shows on its display; with that display unplugged it uses the current
-one. `layout` names the layout it starts with (`"columns"`).
+`Group(name, label=None, screen_affinity=None, layout=None,
+matches=[])`. `screen_affinity` pins the group to a display: 0 is the
+main one (with the menu bar), then the others left to right. A pinned
+group always shows on its display; with that display unplugged it uses
+the current one. `layout` names the layout it starts with (`"columns"`).
+
+`matches` sends an app's windows to the group, like qtile's: a new
+window matching any of its `Match`es (see [float rules](#float-rules))
+opens there, whichever group you are on; with several groups matching,
+the first one wins. If the group isn't shown, the window is hidden with
+it, and shows when you go there (an app that takes focus as it opens
+takes you there). macintile starting puts matched windows back in their
+group, too.
+
+```python
+groups = [
+    Group("1", screen_affinity=0),
+    Group("9", screen_affinity=1, matches=[Match(app="Slack")]),
+    Group(
+        "0",
+        label="10",
+        screen_affinity=1,
+        matches=[Match(app="Spotify"), Match(app="Mail")],
+    ),
+]
+```
 
 ### Layouts
 
