@@ -7,7 +7,7 @@ from macintile.group import Group
 from macintile.layout import Columns
 from macintile.rules import classify
 from macintile.screen import Screen, affine_screen, assign_groups
-from macintile.status import format_status
+from macintile.status import format_status, screen_status, text_of
 
 
 class AXStub:
@@ -76,9 +76,25 @@ def test_format_status():
     screens, groups = make(2, PINNED)
     assign_groups(screens, groups, [])
     groups[1].windows.append(Win())  # hidden group "2" with a window
-    assert format_status(screens, groups, 0) == "[1] 2 columns  │  (7) columns"
-    assert format_status(screens, groups, 1) == "(1) 2 columns  │  [7] columns"
-    # each screen names its own group's layout, not the focused one's
-    screens[1].group.next_layout()
-    other = screens[1].group.layout.name
-    assert format_status(screens, groups, 0) == f"[1] 2 columns  │  (7) {other}"
+    left = screen_status(screens[0], screens, groups)
+    assert text_of(left) == "(1) 2  columns"
+    assert [seg.text for seg in left if seg.occupied] == ["2"]
+    right = screen_status(screens[1], screens, groups)
+    assert text_of(right) == "(7)  columns"
+    assert not any(seg.occupied for seg in right)
+    assert (
+        text_of(format_status(screens, groups))
+        == "(1) 2  columns  │  (7)  columns"
+    )
+    # each screen names its own group's layout
+    shown = screens[1].group
+    assert shown is not None
+    shown.windows.append(Win())
+    shown.next_layout()
+    other = shown.layout.name
+    right = screen_status(screens[1], screens, groups)
+    assert text_of(right) == f"(7)  {other}"
+    assert [seg.text for seg in right if seg.occupied] == ["(7)"]
+    assert text_of(screen_status(screens[0], screens, groups)) == (
+        "(1) 2  columns"
+    )
