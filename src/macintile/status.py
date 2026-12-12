@@ -1,9 +1,10 @@
 """What the menu bar indicator shows.
 
 Per screen: every group that belongs there (shown on it, or hidden and
-pinned to it), the one it shows in parentheses, then that group's layout:
-``1 (2) 3 4 5 6  columns``. A group that holds windows is drawn dark, an
-empty one light (see ``Segment``).
+pinned to it), the one it shows marked, then that group's layout:
+``1 (2) 3 4 5 6  columns`` by default. A group that holds windows is
+drawn in one colour, an empty one in another. The format and colours come
+from the config's ``ScreenIndicator``.
 
 When every display has its own menu bar, each one shows only its own
 screen's part. Otherwise the one menu bar shows them all, joined:
@@ -14,13 +15,17 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
+from macintile.color import RGBA
+from macintile.config import ScreenIndicator
 from macintile.group import Group
 from macintile.screen import Screen, affine_screen
+
+DEFAULT = ScreenIndicator()
 
 
 class Segment(NamedTuple):
     text: str
-    occupied: bool = False  # a group holding windows: drawn dark
+    color: RGBA
 
 
 def text_of(segments: Sequence[Segment]) -> str:
@@ -28,31 +33,43 @@ def text_of(segments: Sequence[Segment]) -> str:
 
 
 def screen_status(
-    screen: Screen, screens: Sequence[Screen], groups: Sequence[Group]
+    screen: Screen,
+    screens: Sequence[Screen],
+    groups: Sequence[Group],
+    ind: ScreenIndicator = DEFAULT,
 ) -> list[Segment]:
     out: list[Segment] = []
     for g in groups:
         home = affine_screen(g, screens) or screens[0]
         if g.screen is screen:
-            label = f"({g.label})"
+            label = ind.current.format(g.label)
         elif g.screen is None and home is screen:
-            label = g.label
+            if ind.hide_empty and not g.windows:
+                continue
+            label = ind.other.format(g.label)
         else:
             continue
         if out:
-            out.append(Segment(" "))
-        out.append(Segment(label, bool(g.windows)))
-    if screen.group is not None:
-        out.append(Segment(f"  {screen.group.layout.name}"))
+            out.append(Segment(ind.separator, ind.inactive))
+        out.append(Segment(label, ind.active if g.windows else ind.inactive))
+    if ind.show_layout and screen.group is not None:
+        out.append(
+            Segment(
+                ind.layout_format.format(screen.group.layout.name),
+                ind.layout_color,
+            )
+        )
     return out
 
 
 def format_status(
-    screens: Sequence[Screen], groups: Sequence[Group]
+    screens: Sequence[Screen],
+    groups: Sequence[Group],
+    ind: ScreenIndicator = DEFAULT,
 ) -> list[Segment]:
     out: list[Segment] = []
     for s in screens:
         if out:
-            out.append(Segment("  │  "))
-        out += screen_status(s, screens, groups)
+            out.append(Segment("  │  ", ind.inactive))
+        out += screen_status(s, screens, groups, ind)
     return out

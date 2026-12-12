@@ -7,7 +7,7 @@ default back on the next run.
 
 import os
 
-from macintile.config import Group, Key, Match
+from macintile.config import Group, Key, Match, ScreenIndicator
 from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
 
@@ -127,3 +127,15 @@ float_rules = [
     Match(app="Calculator"),
     Match(app="Archive Utility"),
 ]
+
+# The groups and layout in the menu bar: `1 (2) 3 4 5 6  columns`.
+# None leaves it out of the menu bar.
+screen_indicator = ScreenIndicator(
+    current="({})",  # the group on the screen
+    other="{}",  # the other groups
+    hide_empty=False,  # leave out groups with no windows
+    show_layout=True,
+    active="#000000",  # groups with windows
+    inactive="#ffffff",  # empty groups
+    layout_color="#ffffff",  # the layout name
+)

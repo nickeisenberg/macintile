@@ -7,6 +7,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from macintile import color
+
 
 class Key:
     """A hotkey: ``Key(["mod1", "control"], "h", lazy.layout.left())``.
@@ -75,3 +77,63 @@ class Match:
             and self._cmp(self.title, win.title)
             and (self.func is None or bool(self.func(win)))
         )
+
+
+class ScreenIndicator:
+    """How the menu bar indicator shows each screen's groups and layout:
+    ``1 (2) 3 4 5 6  columns`` by default. Set ``screen_indicator = None``
+    in the config for no indicator.
+
+    ``current``: the group on the screen, ``{}`` is its label;
+    ``other``: the other groups; ``separator``: between groups;
+    ``hide_empty``: leave out groups with no windows (never the one on the
+    screen); ``show_layout``, ``layout_format``: the screen's layout name;
+    ``active`` / ``inactive``: the colour of groups with / without windows
+    and ``layout_color``: the layout name's (``"#rrggbb"``, ``"#rgb"`` or
+    ``"#rrggbbaa"``)."""
+
+    def __init__(
+        self,
+        *,
+        current: str = "({})",
+        other: str = "{}",
+        separator: str = " ",
+        hide_empty: bool = False,
+        show_layout: bool = True,
+        layout_format: str = "  {}",
+        active: str = "#000000",
+        inactive: str = "#ffffff",
+        layout_color: str = "#ffffff",
+    ) -> None:
+        for name, fmt in (
+            ("current", current),
+            ("other", other),
+            ("layout_format", layout_format),
+        ):
+            try:
+                fmt.format("x")
+            except (IndexError, KeyError, ValueError, AttributeError) as e:
+                raise ValueError(
+                    f"ScreenIndicator: bad {name} {fmt!r}: {e}"
+                ) from None
+        self.current = current
+        self.other = other
+        self.separator = separator
+        self.hide_empty = hide_empty
+        self.show_layout = show_layout
+        self.layout_format = layout_format
+        self.active = _colour("active", active)
+        self.inactive = _colour("inactive", inactive)
+        self.layout_color = _colour("layout_color", layout_color)
+
+    def __repr__(self) -> str:
+        return f"<ScreenIndicator current={self.current!r}>"
+
+
+def _colour(name: str, value: object) -> color.RGBA:
+    if not isinstance(value, str):
+        raise ValueError(
+            f'ScreenIndicator: {name} must be a colour like "#ff8800", '
+            f"not {value!r}"
+        )
+    return color.parse(value)
