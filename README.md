@@ -76,7 +76,9 @@ macintile --version
 ```
 
 It quits on ctrl-c, `alt+shift+q` or Quit in the menu bar, and puts
-every hidden window back on screen.
+every hidden window back on screen. It also writes down which group each
+window was in (`~/.local/state/macintile/groups.json`), so when it starts
+again, windows whose apps kept running go back to their groups.
 
 #### As a login service
 
@@ -105,8 +107,10 @@ within 10 seconds.
 - Only one macintile runs at a time. If you `macintile run` in a terminal
   while the service runs, the new one says so and exits.
 - To update: `pip install -U macintile && macintile service restart`.
-- After a crash, macOS starts macintile again, and windows the crashed
-  one had hidden come back on screen.
+- `service restart` keeps your windows in their groups, as any quit
+  does. After a crash, macOS starts macintile again, and windows the
+  crashed one had hidden come back on screen, but in the groups shown on
+  their displays: a crash leaves no time to write the groups down.
 
 #### Config and log files
 

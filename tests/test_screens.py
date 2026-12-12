@@ -52,6 +52,7 @@ class WM(WindowManager):
         self._sticky_screen = None
         self._desktop_click = None
         self._user_moved = False
+        self._saved = {}
 
     def hide_window(self, win, screen, force=False):
         self.hidden_on[win] = screen
@@ -262,3 +263,64 @@ def test_matches_win_over_the_screen_at_startup():
     group = wm._manage(cast(Any, AppAX("Mail", on_laptop)), "tile", True)
 
     assert group is big
+
+
+def test_restart_puts_windows_back_in_their_groups(tmp_path, monkeypatch):
+    from macintile import paths, saved_groups
+    from macintile.config import Match
+
+    monkeypatch.setattr(
+        paths, "saved_groups_file", lambda: tmp_path / "groups.json"
+    )
+
+    def ax(pid, wid, app="App"):
+        a = AppAX(app)
+        a.key = (pid, wid)
+        return cast(Any, a)
+
+    # the macintile quitting
+    old = WM()
+    hidden = Group(old, GroupSpec("9"), [Columns()])
+    old.groups.append(hidden)
+    old.groups_map = {g.name: g for g in old.groups}
+    old._manage(ax(10, 1), "tile", False)  # current group: "1"
+    old._current_screen = 1
+    old._manage(ax(10, 2), "float", False)  # "2", floating
+    hidden.matches = [Match(app="Mail")]
+    old._manage(ax(11, 3, "Mail"), "tile", False)  # "9", hidden
+    old._manage(cast(Any, AppAX("NoId")), "tile", False)  # no window id
+    old.save_groups()
+
+    # the next one: windows come back in a different order and on other
+    # screens; each goes back to its group, floating as it was
+    new = WM()
+    new.groups.append(Group(new, GroupSpec("9"), [Columns()]))
+    new.groups_map = {g.name: g for g in new.groups}
+    new._saved = saved_groups.load(paths.saved_groups_file())
+    assert not paths.saved_groups_file().exists()  # used once
+    new._current_screen = 1
+    g3 = new._manage(ax(11, 3, "Mail"), "tile", True)
+    g2 = new._manage(ax(10, 2), "tile", True)
+    g1 = new._manage(ax(10, 1), "tile", True)
+    unknown = new._manage(ax(10, 99), "tile", False)
+    assert [g.name for g in (g1, g2, g3)] == ["1", "2", "9"]
+    assert new.windows[(10, 2)] in g2.floating
+    assert new.windows[(11, 3)].hidden  # group 9 isn't shown
+    assert unknown.name == "2"  # not saved: the current group
+    assert new._saved == {}
+
+
+def test_saved_groups_file_missing_or_broken(tmp_path):
+    from macintile import saved_groups
+
+    path = tmp_path / "groups.json"
+    assert saved_groups.load(path) == {}
+    path.write_text("{not json")
+    assert saved_groups.load(path) == {}
+    assert not path.exists()
+    path.write_text('{"1:2": {"group": "3"}}')  # no "floating"
+    assert saved_groups.load(path) == {}
+    saved_groups.save(path, {"1:2": saved_groups.Saved("3", True)})
+    assert saved_groups.load(path) == {"1:2": saved_groups.Saved("3", True)}
+    assert saved_groups.key_of((1, 2)) == "1:2"
+    assert saved_groups.key_of(("el", object())) is None

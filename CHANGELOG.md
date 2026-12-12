@@ -9,6 +9,11 @@ macintile master branch:
       - the screen indicator shows which display has focus: its group in
         `[ ]` (`ScreenIndicator(focused=..., focused_color=...)`), the
         other displays' in `( )`
+      - windows keep their groups across a restart of macintile
+        (`macintile service restart`, or quitting and starting it again):
+        macintile quitting writes them to
+        `~/.local/state/macintile/groups.json`, and the next one puts each
+        window back, as long as its app kept running
     * bugfixes
 
 macintile 0.3.0, released 2026-12-12:

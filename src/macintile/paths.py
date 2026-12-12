@@ -34,6 +34,12 @@ def permission_asked_file() -> Path:
     return state_dir() / "permission-asked"
 
 
+def saved_groups_file() -> Path:
+    """Each window's group, written when macintile quits and read (then
+    deleted) when it starts again."""
+    return state_dir() / "groups.json"
+
+
 def launch_command_file() -> Path:
     """The command Macintile.app's launcher runs, one argument per line."""
     return state_dir() / "command"

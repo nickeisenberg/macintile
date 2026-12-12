@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from macintile import confreader, geometry
+from macintile import confreader, geometry, paths, saved_groups
 from macintile.confreader import Config, ConfigError
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
@@ -69,6 +69,8 @@ class WindowManager:
         self._desktop_click: tuple[float, int] | None = None  # (when, screen)
         self._move_check_scheduled = False
         self._started = False  # start() ran: the menu bar item may exist
+        # groups from the macintile before this one, by window
+        self._saved: dict[str, saved_groups.Saved] = {}
         self._stopped = False
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
@@ -255,6 +257,7 @@ class WindowManager:
     def start(self) -> None:
         self._setup_screens()
         self._started = True
+        self._saved = saved_groups.load(paths.saved_groups_file())
         self._sync_status_bar()
         self._border = Border()
         self._screen_observer = observe_screens(self._on_screens_changed)
@@ -281,6 +284,10 @@ class WindowManager:
             self._hotkeys.stop()
         if self._border is not None:
             self._border.hide()
+        try:
+            self.save_groups()
+        except Exception:
+            log.exception("could not save the groups")
         for win in list(self.windows.values()):
             if win.hidden and win.group is not None:
                 try:
@@ -352,10 +359,28 @@ class WindowManager:
         else:
             self._schedule_focus_sync()
 
+    def save_groups(self) -> None:
+        """Write down each window's group, for the next macintile."""
+        windows = {}
+        for key, win in self.windows.items():
+            k = saved_groups.key_of(key)
+            if k is not None and win.group is not None:
+                windows[k] = saved_groups.Saved(win.group.name, win.floating)
+        saved_groups.save(paths.saved_groups_file(), windows)
+        log.info("saved the groups of %d window(s)", len(windows))
+
     def _manage(self, axw: ax.AXWindow, kind: Kind, initial: bool) -> Group:
         win = Window(axw, self)
         self.windows[axw.key] = win
-        group = self._group_for_new_window(win, initial)
+        k = saved_groups.key_of(axw.key)
+        saved = self._saved.pop(k, None) if k is not None else None
+        if saved is not None and saved.group in self.groups_map:
+            # the group the macintile before this one had it in
+            group = self.groups_map[saved.group]
+            kind = "float" if saved.floating else "tile"
+            log.debug("%r: back in group %s", win, group.name)
+        else:
+            group = self._group_for_new_window(win, initial)
         group.add(win, floating=kind == "float")
         log.debug("managing %r in group %s (%s)", win, group.name, kind)
         if group.screen is None:  # matched to a group not shown
