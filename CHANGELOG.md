@@ -14,10 +14,21 @@ macintile master branch:
         wrong types; `margin` is now an option of Columns only
       - a MonadTall layout, after qtile's: a main window beside a stack of
         the others; Columns' key commands work in it too
+      - `screen_indicator = ScreenIndicator(...)` in the config sets how
+        the menu bar indicator looks: the formats of the shown and other
+        groups, the separator, whether empty groups and the layout show,
+        and the colours; `screen_indicator = None` leaves it out of the
+        menu bar
+      - the default config has the MonadTall layout, and writes out the
+        `ScreenIndicator` options
     * bugfixes
       - changing the layout on one screen no longer looks like it changed
         the other's too: the indicator named only the focused screen's
         layout, and macOS shows the same indicator on every display
+      - windows with a minimum size (Chrome stops at 500x375) no longer
+        overlap their neighbours when there is room: macintile learns the
+        size and lays the others out around it; when there is not, they
+        overlap evenly and stay on the display instead of hanging off it
 
 macintile 0.2.0, released 2026-12-11:
     * features
