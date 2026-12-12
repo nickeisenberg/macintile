@@ -58,11 +58,14 @@ class Group:
             return last
         return self.layout.current_window or last
 
-    def border_of(self, win: Any) -> tuple[float, color.RGBA, float] | None:
+    def border_of(
+        self, win: Any
+    ) -> tuple[float, color.RGBA, float | None] | None:
         """(width, colour, corner radius) of ``win``'s border when it has
-        focus, or None for none. A floating window takes the group's
-        Floating layout's border, if it has one, like qtile's floating
-        layout; a full-screen window has none."""
+        focus, or None for none; a radius of None: the window's own. A
+        floating window takes the group's Floating layout's border, if it
+        has one, like qtile's floating layout; a full-screen window has
+        none."""
         if win not in self.windows or win is self.fullscreen:
             return None
         layout = self.layout
