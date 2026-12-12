@@ -2,7 +2,7 @@
 
 A minimal tiling window manager heavily inspired by `qtile` for macOS,
 configured in Python. If you know qtile, the config will look familiar: `Key`,
-`Group`, `Match` and `lazy.layout.left()`.
+`Group`, `Match`, etc.
 
 - **Columns layout**, after qtile's: focus, shuffle and grow with the
   keyboard, split or stack a column, normalize. Plus MonadTall and
@@ -19,6 +19,12 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
   put every hidden window back on screen.
 - **Nothing to install but pyobjc**: no SIP changes, no Homebrew; one
   Accessibility permission.
+
+Contents: [Install](#install) · [Permission](#permission) ·
+[Running](#running) · [macOS settings](#macos-settings) ·
+[Default keys](#default-keys) ·
+[Configuration](#configuration) · [The menu bar](#the-menu-bar) ·
+[Limitations](#limitations) · [Development](#development)
 
 ## Install
 
@@ -47,6 +53,8 @@ Accessibility.
 
 ## Running
 
+### In a terminal
+
 ```bash
 macintile run              # run in this terminal; ctrl-c quits
 macintile run --verbose    # with debug messages
@@ -56,8 +64,9 @@ macintile --version
 
 `run` quits on ctrl-c, `alt+shift+q` or Quit in the menu bar, and puts
 every hidden window back on screen. The first time it runs without a
-config file, it writes the default one to `~/.config/macintile/config.py`
-(or under `$XDG_CONFIG_HOME`) for you to edit; delete it to get the
+config file, it writes [the default one](src/macintile/default_config.py)
+to `~/.config/macintile/config.py` (or under `$XDG_CONFIG_HOME`) for you
+to edit; delete it to get the
 default back. `--config PATH` (before the command: `macintile --config
 PATH run`) uses another file, which must exist.
 
@@ -68,15 +77,7 @@ PATH run`) uses another file, which must exist.
 Tab completion: add `eval "$(register-python-argcomplete macintile)"` to
 `~/.zshrc` (or `~/.bashrc`).
 
-Two macOS settings help:
-
-- **Use one Space per display.** macintile only sees windows on the
-  current Space.
-- **Turn off "Displays have separate Spaces"** (Desktop & Dock, needs a
-  log out) with two monitors: hidden windows are parked at a screen's
-  corner, which is more reliable when displays share one Space.
-
-## Starting at login
+### At login
 
 ```bash
 macintile service enable    # start at login, and now
@@ -106,6 +107,16 @@ seconds.
 - After a crash, launchd starts macintile again, and windows the crashed
   one had hidden come back on screen.
 
+## macOS settings
+
+Two settings help:
+
+- **Use one Space per display.** macintile only sees windows on the
+  current Space.
+- **Turn off "Displays have separate Spaces"** (Desktop & Dock, needs a
+  log out) with two monitors: hidden windows are parked at a screen's
+  corner, which is more reliable when displays share one Space.
+
 ## Default keys
 
 `mod` is alt (`mod1`), as in qtile.
@@ -122,7 +133,7 @@ seconds.
 | `mod+q` | close the window |
 | `mod+1`…`mod+0` | show group 1…10 |
 | `mod+ctrl+1`…`0` | move the window to that group, and go there |
-| `mod+Tab` | next layout |
+| `mod+Tab` | next layout (Columns → MonadTall → Floating) |
 | `mod+Return` | terminal (Alacritty, else Ghostty, else Terminal) |
 | `mod+b` | new browser window (Chrome, else Firefox, else Safari) |
 | `mod+ctrl+r` | reload the config |
@@ -142,6 +153,12 @@ in the group of the same name; windows of a group you removed join the
 group shown on their screen. A config with an error is logged and the
 old one kept. A config can import its own helper modules from the same
 folder.
+
+Start from [the default config](src/macintile/default_config.py), which
+macintile writes for you on first run: it sets up the
+[default keys](#default-keys), groups 1-6 on the main display and 7-0 on
+the second, the Columns, MonadTall and Floating layouts, and a few float
+rules.
 
 ```python
 import re
@@ -307,7 +324,26 @@ that room on each display draws that display's text. With one display, or
 every screen's part itself, joined by `│`. A menu bar that auto-hides
 shows no indicator.
 
-## How it works
+## Limitations
+
+- Windows on other Spaces, and in native macOS fullscreen, are left
+  alone.
+- Hidden windows leave a 1px sliver in a corner of the screen.
+- The border can trail a window being dragged by a frame.
+- A window's own corner radius comes from a private SkyLight call; if a
+  future macOS drops it, borders fall back to a radius of 10.
+- Key codes assume a US keyboard layout.
+- The private SkyLight calls could change in a future macOS; focusing
+  then falls back to the public API, which works less well across
+  monitors.
+- Apps can refuse to get smaller than a minimum size (Chrome stops at
+  500x375). macintile learns it and gives such windows the room they need,
+  but when the windows in a column can't all fit at their minimum (three
+  Chrome windows on a 1080px display), they overlap evenly.
+
+## Development
+
+### How it works
 
 - **Windows** are moved and sized through the Accessibility API, the
   same way Rectangle and Amethyst do it.
@@ -327,30 +363,16 @@ shows no indicator.
   non-bundled `alacritty`) is picked up when it comes to the front, or
   by a rescan every 2 seconds.
 
-## Limitations
-
-- Windows on other Spaces, and in native macOS fullscreen, are left
-  alone.
-- Hidden windows leave a 1px sliver in a corner of the screen.
-- The border can trail a window being dragged by a frame.
-- A window's own corner radius comes from a private SkyLight call; if a
-  future macOS drops it, borders fall back to a radius of 10.
-- Key codes assume a US keyboard layout.
-- The private SkyLight calls could change in a future macOS; focusing
-  then falls back to the public API, which works less well across
-  monitors.
-
-## Layout
+### Code structure
 
 | Module | Role |
 | --- | --- |
 | `config`, `lazy`, `keys`, `confreader`, `default_config` | the config API (`Key`, `Group`, `Match`, `lazy`), key parsing, loading the config file, the default config |
-| `layout/` | `Layout` base (`base.py`), `Columns`, `Floating`: pure, no OS |
+| `layout/` | `Layout` base (`base.py`), `Columns`, `MonadTall`, `Floating`: pure, no OS |
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
 | `rules`, `status`, `geometry` | which windows tile or float, the menu bar text, rectangles and parking spots |
 | `wm` | `WindowManager`: joins the native layer to the core, runs commands |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item, start at login (`autostart.py`, `launcher.swift`) |
-| `paths` | where the config, log and state files live (XDG) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the menu bar item, the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
@@ -358,7 +380,7 @@ shows no indicator.
 Only `wm` joins the two: the core never imports `native/`, so it can be
 tested without a window server.
 
-## Tests and type checking
+### Tests and type checking
 
 ```bash
 pip install -e ".[dev]"
@@ -376,7 +398,7 @@ every Apple name `native/` uses must exist in pyobjc and be declared in
 26, so an API missing on one of them fails there, not on your Mac.
 Using a new Apple name in `native/` means adding it to `typings/`.
 
-## Versions and releases
+### Versions and releases
 
 The version is written in one place, `pyproject.toml`. Between releases
 it is the next one with `.dev0` (`0.1.0.dev0`). Run from a git checkout,
