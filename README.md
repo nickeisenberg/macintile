@@ -247,6 +247,13 @@ groups = [
 ]
 ```
 
+To find an app's name: it is the name in the Applications folder without
+`.app` ("Microsoft Outlook"), not always the one in the menu bar
+("Outlook"). `macintile run --verbose` logs every window it picks up, as
+`managing <Window Microsoft Outlook: 'Inbox'> in group 1`. A bundle ID
+never changes with the app's name or your language: `osascript -e 'id of
+app "Microsoft Outlook"'` prints it, for `Match(bundle_id=...)`.
+
 ### Layouts
 
 A layout's options are typed keyword arguments, so an editor or type
