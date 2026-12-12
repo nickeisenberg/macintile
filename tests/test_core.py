@@ -143,9 +143,43 @@ def test_screen_indicator_colours():
         {"inactive": "#12"},
         {"active": None},
         {"layout_color": None},
+        {"focused": "{1}"},
+        {"focused_color": "orange"},
         {"current": "{0} {1}"},
     ],
 )
 def test_screen_indicator_rejects_bad_options(options):
     with pytest.raises(ValueError):
         ScreenIndicator(**options)
+
+
+def test_focused_screen_stands_out():
+    screens, groups = make(2, PINNED)
+    assign_groups(screens, groups, [])
+    left, right = screens
+
+    def texts(on, **options):
+        ind = ScreenIndicator(**options)
+        return [
+            text_of(screen_status(s, screens, groups, ind, on))
+            for s in screens
+        ]
+
+    assert texts(left) == ["[1] 2  columns", "(7)  columns"]
+    assert texts(right) == ["(1) 2  columns", "[7]  columns"]
+    assert texts(right, focused="<{}>")[1] == "<7>  columns"
+    assert text_of(format_status(screens, groups, focused=left)) == (
+        "[1] 2  columns  │  (7)  columns"
+    )
+    # focused_color: the focused group only
+    ind = ScreenIndicator(focused_color="#f00")
+    segs = screen_status(left, screens, groups, ind, left)
+    assert segs[0] == ("[1]", (1.0, 0.0, 0.0, 1.0))
+    assert segs[2].color == ind.inactive
+
+
+def test_one_screen_needs_no_focus_mark():
+    screens, groups = make(1, PINNED)
+    assign_groups(screens, groups, [])
+    status = screen_status(screens[0], screens, groups, focused=screens[0])
+    assert text_of(status).startswith("(1)")

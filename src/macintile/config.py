@@ -87,6 +87,8 @@ class ScreenIndicator:
     in the config for no indicator.
 
     ``current``: the group on the screen, ``{}`` is its label;
+    ``focused``: the group on the focused screen (with more than one
+    display), ``focused_color`` its colour (None: as the other groups);
     ``other``: the other groups; ``separator``: between groups;
     ``hide_empty``: leave out groups with no windows (never the one on the
     screen); ``show_layout``, ``layout_format``: the screen's layout name;
@@ -98,6 +100,7 @@ class ScreenIndicator:
         self,
         *,
         current: str = "({})",
+        focused: str = "[{}]",
         other: str = "{}",
         separator: str = " ",
         hide_empty: bool = False,
@@ -106,9 +109,11 @@ class ScreenIndicator:
         active: str = "#000000",
         inactive: str = "#ffffff",
         layout_color: str = "#ffffff",
+        focused_color: str | None = None,
     ) -> None:
         for name, fmt in (
             ("current", current),
+            ("focused", focused),
             ("other", other),
             ("layout_format", layout_format),
         ):
@@ -119,6 +124,7 @@ class ScreenIndicator:
                     f"ScreenIndicator: bad {name} {fmt!r}: {e}"
                 ) from None
         self.current = current
+        self.focused = focused
         self.other = other
         self.separator = separator
         self.hide_empty = hide_empty
@@ -127,6 +133,11 @@ class ScreenIndicator:
         self.active = _colour("active", active)
         self.inactive = _colour("inactive", inactive)
         self.layout_color = _colour("layout_color", layout_color)
+        self.focused_color = (
+            None
+            if focused_color is None
+            else _colour("focused_color", focused_color)
+        )
 
     def __repr__(self) -> str:
         return f"<ScreenIndicator current={self.current!r}>"

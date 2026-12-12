@@ -6,6 +6,9 @@ macintile master branch:
       - `macintile service status` shows the running copy's version and
         start time, and says when the code on disk is newer (an upgrade,
         or an edit in a checkout) and a restart is needed
+      - the screen indicator shows which display has focus: its group in
+        `[ ]` (`ScreenIndicator(focused=..., focused_color=...)`), the
+        other displays' in `( )`
     * bugfixes
 
 macintile 0.3.0, released 2026-12-12:
