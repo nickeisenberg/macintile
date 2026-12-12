@@ -9,7 +9,6 @@ Widths and heights are relative weights where 100 is "normal size".
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import Any, ClassVar
 
 from macintile.geometry import Margin, Rect
 from macintile.layout.base import Layout, Placement, Win
@@ -115,47 +114,61 @@ class _Column:
 
 
 class Columns(Layout):
-    defaults: ClassVar[dict[str, Any]] = {
-        "margin": 0,
-        "margin_on_single": None,
-        "split": True,
-        "num_columns": 2,
-        "grow_amount": 10,
-        "fair": False,
-        "insert_position": 0,
-        "wrap_focus_columns": True,
-        "wrap_focus_rows": True,
-        "wrap_focus_stacks": True,
-        "align": RIGHT,
-        "initial_ratio": 1,
-        "border_width": 2,
-    }
-
     _left = LEFT
     _right = RIGHT
 
-    # options (set from ``defaults`` / config by Layout.__init__)
-    margin: Margin
-    margin_on_single: Margin  # None in config means "same as margin"
-    split: bool
-    num_columns: int
-    grow_amount: int
-    fair: bool
-    insert_position: int
-    wrap_focus_columns: bool
-    wrap_focus_rows: bool
-    wrap_focus_stacks: bool
-    align: int
-    initial_ratio: float
-
-    def __init__(self, **config: Any) -> None:
-        super().__init__(**config)
-        if self.margin_on_single is None:
-            self.margin_on_single = self.margin
-        if self.align not in (LEFT, RIGHT):
+    def __init__(
+        self,
+        *,
+        margin: Margin = 0,
+        margin_on_single: Margin | None = None,
+        split: bool = True,
+        num_columns: int = 2,
+        grow_amount: int = 10,
+        fair: bool = False,
+        insert_position: int = 0,
+        wrap_focus_columns: bool = True,
+        wrap_focus_rows: bool = True,
+        wrap_focus_stacks: bool = True,
+        align: int = RIGHT,
+        initial_ratio: float = 1,
+        border_width: float = 2,
+        border_focus: str | list[str] = "#881111",
+        border_radius: float | None = None,
+        # qtile's, accepted so a qtile config loads, but not drawn
+        border_normal: str | list[str] | None = None,
+        border_focus_stack: str | list[str] | None = None,
+        border_normal_stack: str | list[str] | None = None,
+        single_border_width: float | None = None,
+        border_on_single: bool | None = None,
+    ) -> None:
+        """``margin``: the gap around each window, a number or
+        ``[top, right, bottom, left]``; ``margin_on_single``: the gap when
+        there is one window (default: ``margin``). Borders: see
+        ``Layout``. The rest as in qtile."""
+        super().__init__(
+            border_width=border_width,
+            border_focus=border_focus,
+            border_radius=border_radius,
+        )
+        if align not in (LEFT, RIGHT):
             raise ValueError(
                 "Columns: align must be Columns._left or Columns._right"
             )
+        self.margin = margin
+        self.margin_on_single: Margin = (
+            margin if margin_on_single is None else margin_on_single
+        )
+        self.split = split
+        self.num_columns = num_columns
+        self.grow_amount = grow_amount
+        self.fair = fair
+        self.insert_position = insert_position
+        self.wrap_focus_columns = wrap_focus_columns
+        self.wrap_focus_rows = wrap_focus_rows
+        self.wrap_focus_stacks = wrap_focus_stacks
+        self.align = align
+        self.initial_ratio = initial_ratio
         self.columns: list[_Column] = [
             _Column(self.split, self.insert_position)
         ]

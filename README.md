@@ -219,6 +219,11 @@ one. `layout` names the layout it starts with (`"columns"`).
 
 ### Layouts
 
+A layout's options are typed keyword arguments, so an editor or type
+checker (pyright, mypy) reading the config completes them and flags a
+misspelled option or a wrong type. A misspelled one also fails the config
+when it loads.
+
 **`Columns`**: the screen is split into columns, each showing its
 windows split vertically, or stacked (one at a time).
 
@@ -236,7 +241,7 @@ windows split vertically, or stacked (one at a time).
 | `wrap_focus_columns`, `_rows`, `_stacks` | `True` | focus wraps around |
 | `border_width` | `2` | the focused window's border; `0` for none |
 | `border_focus` | `"#881111"` | its colour: `"#rrggbb"`, `"#rgb"` or `"#rrggbbaa"` |
-| `border_radius` | `10` | its corner radius, to match the windows' corners |
+| `border_radius` | `None` | its corner radius; `None`: each window's own (macOS rounds each app's windows differently) |
 
 Commands: `left`, `right`, `up`, `down`, `next`, `previous`,
 `shuffle_left` / `_right` / `_up` / `_down`, `grow_left` / `_right` /
@@ -250,7 +255,7 @@ window has one: qtile's `border_normal` and the other border options are
 accepted, so a qtile config loads, but not drawn.
 
 **`Floating`**: windows stay where they are. It takes the same border
-options (defaults `1`, `"#0000ff"`, `10`), and they also give the border
+options (defaults `1`, `"#0000ff"`, `None`), and they also give the border
 of floating windows in any group that has a `Floating` layout, like
 qtile's floating layout.
 
@@ -304,9 +309,9 @@ shows no indicator.
 - Windows on other Spaces, and in native macOS fullscreen, are left
   alone.
 - Hidden windows leave a 1px sliver in a corner of the screen.
-- The border can trail a window being dragged by a frame, and its
-  corners match only windows rounded by `border_radius` (apps round
-  their windows differently).
+- The border can trail a window being dragged by a frame.
+- A window's own corner radius comes from a private SkyLight call; if a
+  future macOS drops it, borders fall back to a radius of 10.
 - Key codes assume a US keyboard layout.
 - The private SkyLight calls could change in a future macOS; focusing
   then falls back to the public API, which works less well across

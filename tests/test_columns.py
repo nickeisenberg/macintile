@@ -1,5 +1,9 @@
+from typing import Any, cast
+
+import pytest
+
 from macintile.geometry import Rect
-from macintile.layout import Columns
+from macintile.layout import Columns, Floating
 
 SCREEN = Rect(0, 0, 1000, 800)
 
@@ -92,3 +96,11 @@ def test_clone_is_empty_with_same_options():
     lay.add_client("a")
     c = lay.clone()  # a Columns: clone keeps the type
     assert c.get_windows() == [] and c.margin == 5 and c.num_columns == 3
+
+
+def test_unknown_options_fail_but_qtiles_are_accepted():
+    Columns(border_normal="#000000", border_on_single=True)  # qtile's
+    with pytest.raises(TypeError):
+        Columns(**cast(Any, {"marign": 3}))
+    with pytest.raises(TypeError):
+        Floating(**cast(Any, {"margin": 3}))  # only Columns has a margin

@@ -2,20 +2,31 @@
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
-
 from macintile.geometry import Rect
 from macintile.layout.base import Layout, Placement, Win
 
 
 class Floating(Layout):
-    defaults: ClassVar[dict[str, Any]] = {
-        "border_width": 1,
-        "border_focus": "#0000ff",
-    }
-
-    def __init__(self, **config) -> None:
-        super().__init__(**config)
+    def __init__(
+        self,
+        *,
+        border_width: float = 1,
+        border_focus: str | list[str] = "#0000ff",
+        border_radius: float | None = None,
+        # qtile's, accepted so a qtile config loads, but not drawn
+        border_normal: str | list[str] | None = None,
+        border_focus_stack: str | list[str] | None = None,
+        border_normal_stack: str | list[str] | None = None,
+        single_border_width: float | None = None,
+        border_on_single: bool | None = None,
+    ) -> None:
+        """The border options also give floating windows' border in any
+        group with a Floating layout (see ``Layout``)."""
+        super().__init__(
+            border_width=border_width,
+            border_focus=border_focus,
+            border_radius=border_radius,
+        )
         self.clients: list[Win] = []
         self._current: Win | None = None
 
