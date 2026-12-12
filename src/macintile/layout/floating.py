@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+from typing import Any, ClassVar
+
 from macintile.geometry import Rect
 from macintile.layout.base import Layout, Placement, Win
 
 
 class Floating(Layout):
+    defaults: ClassVar[dict[str, Any]] = {
+        "border_width": 1,
+        "border_focus": "#0000ff",
+    }
+
     def __init__(self, **config) -> None:
         super().__init__(**config)
         self.clients: list[Win] = []
