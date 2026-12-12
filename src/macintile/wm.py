@@ -20,6 +20,7 @@ from macintile.group import Group
 from macintile.layout import Layout
 from macintile.native import ax, desktop, displays, runloop
 from macintile.native.apps import AppTracker
+from macintile.native.border import Border
 from macintile.native.events import observe_screens
 from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
 from macintile.native.statusbar import StatusBar
@@ -47,7 +48,9 @@ class WindowManager:
         self.groups_map = {g.name: g for g in self.groups}
         self.screens: list[Screen] = []
         self.windows: dict[Any, Window] = {}
-        self.focused: Window | None = None
+        self._focused: Window | None = None
+        self._border: Border | None = None
+        self._border_scheduled = False
         self.apps = AppTracker(
             classify=lambda w: classify(w, self.config.float_rules),
             on_windows=self._on_windows,
@@ -86,6 +89,16 @@ class WindowManager:
     @property
     def current_layout(self) -> Layout:
         return self.current_group.layout
+
+    @property
+    def focused(self) -> Window | None:
+        return self._focused
+
+    @focused.setter
+    def focused(self, win: Window | None) -> None:
+        if win is not self._focused:
+            self._focused = win
+            self._schedule_border()
 
     @property
     def current_window(self) -> Window | None:
@@ -240,6 +253,7 @@ class WindowManager:
         self._status = StatusBar(
             retile=self.retile, reload=self.reload_config, quit=self.shutdown
         )
+        self._border = Border()
         self._screen_observer = observe_screens(self._on_screens_changed)
         self.apps.start()
         self.relayout()
@@ -262,6 +276,8 @@ class WindowManager:
         self.apps.stop()
         if self._hotkeys is not None:
             self._hotkeys.stop()
+        if self._border is not None:
+            self._border.hide()
         for win in list(self.windows.values()):
             if win.hidden and win.group is not None:
                 try:
@@ -383,6 +399,7 @@ class WindowManager:
     # ======================================================================
 
     def _on_moved(self) -> None:
+        self._schedule_border()  # the focused window may be the one moving
         self._last_move = time.monotonic()
         if mouse_down():  # the user drags; our own moves come mouse up
             self._user_moved = True
@@ -741,6 +758,7 @@ class WindowManager:
     # ======================================================================
 
     def update_status(self) -> None:
+        self._schedule_border()  # its group, layout or screen may have changed
         if self._status is not None and self.screens:
             combined = format_status(self.screens, self.groups)
             per_screen = [
@@ -748,3 +766,43 @@ class WindowManager:
                 for s in self.screens
             ]
             self._status.set_text(combined, per_screen)
+
+    # ======================================================================
+    # the focused window's border
+    # ======================================================================
+
+    def _schedule_border(self) -> None:
+        """Update the border once the current event is handled (so a burst
+        of moves, or of focus changes, redraws it once)."""
+        if self._border is None or self._border_scheduled:
+            return
+        self._border_scheduled = True
+        runloop.call_soon(self._run_border)
+
+    def _run_border(self) -> None:
+        self._border_scheduled = False
+        try:
+            self.update_border()
+        except Exception:
+            log.exception("updating the border failed")
+
+    def update_border(self) -> None:
+        """Outline the focused window, as its layout's border options say;
+        hide the outline when no shown window has focus."""
+        if self._border is None:
+            return
+        win = self.current_window
+        look = None
+        if win is not None and win.group is not None and not win.hidden:
+            look = win.group.border_of(win)
+        frame = win.ax.frame() if win is not None and look else None
+        if (
+            self._stopped
+            or win is None
+            or look is None
+            or frame is None
+            or win.ax.wid is None
+        ):
+            self._border.hide()
+            return
+        self._border.show(frame, win.ax.wid, *look)

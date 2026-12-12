@@ -12,6 +12,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Hashable
 from typing import Any, ClassVar, TypeVar
 
+from macintile import color
 from macintile.geometry import Rect
 
 Win = Hashable
@@ -21,8 +22,6 @@ _L = TypeVar("_L", bound="Layout")
 
 # qtile options we accept so qtile-style configs load, but cannot render yet.
 _UNRENDERED = {
-    "border_width",
-    "border_focus",
     "border_normal",
     "border_focus_stack",
     "border_normal_stack",
@@ -32,7 +31,19 @@ _UNRENDERED = {
 
 
 class Layout(ABC):
-    defaults: ClassVar[dict[str, Any]] = {"margin": 0}
+    defaults: ClassVar[dict[str, Any]] = {
+        "margin": 0,
+        # the focused window's border, drawn over its edge (0: none)
+        "border_width": 0,
+        "border_focus": "#881111",
+        # its corners; macOS windows are rounded, by an amount each app
+        # chooses
+        "border_radius": 10,
+    }
+
+    border_width: float
+    border_focus: str | list[str]
+    border_radius: float
 
     def __init__(self, **config: Any) -> None:
         self._config = dict(config)
@@ -47,6 +58,7 @@ class Layout(ABC):
         opts.update({k: v for k, v in config.items() if k in opts})
         for k, v in opts.items():
             setattr(self, k, v)
+        color.parse(self.border_focus)  # a bad colour fails the config
 
     @property
     def name(self) -> str:

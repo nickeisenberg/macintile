@@ -4,6 +4,10 @@ macintile master branch:
         groups, the shown one in ( ), then that group's layout, e.g.
         `1 (2) 3 4 5 6  columns`; groups holding windows are black, empty
         ones white
+      - the focused window has a border, from the layout's
+        `border_width`, `border_focus` and (new) `border_radius`; qtile's
+        defaults: 2px `#881111` for Columns, 1px `#0000ff` for floating
+        windows
     * bugfixes
       - changing the layout on one screen no longer looks like it changed
         the other's too: the indicator named only the focused screen's

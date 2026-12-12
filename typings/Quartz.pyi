@@ -19,6 +19,15 @@ class CGSize:
 
 class CGEventRef: ...
 class CGEventSourceRef: ...
+class CGColorRef: ...
+
+class CALayer:
+    def setBorderWidth_(self, width: float) -> None: ...
+    def setBorderColor_(self, color: CGColorRef) -> None: ...
+    def setCornerRadius_(self, radius: float) -> None: ...
+    def setCornerCurve_(self, curve: str) -> None: ...
+
+kCACornerCurveContinuous: str
 
 # Event types
 kCGEventKeyDown: int
@@ -44,6 +53,7 @@ kCGEventSourceStatePrivate: int
 kCGNullWindowID: int
 kCGWindowListOptionOnScreenOnly: int
 kCGWindowListExcludeDesktopElements: int
+kCGWindowListOptionIncludingWindow: int
 
 # tap callback(proxy, type, event, refcon) -> the event, or None to drop it
 CGEventTapCallBack = Callable[[Any, int, CGEventRef, Any], CGEventRef | None]

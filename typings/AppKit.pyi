@@ -1,5 +1,6 @@
 from typing import Any
 
+from Quartz import CALayer, CGColorRef
 from typing_extensions import Self
 
 # Geometry (AppKit coordinates: origin bottom-left, y up)
@@ -90,6 +91,11 @@ class NSColor(NSObject):
     def blackColor(cls) -> NSColor: ...
     @classmethod
     def whiteColor(cls) -> NSColor: ...
+    @classmethod
+    def colorWithSRGBRed_green_blue_alpha_(
+        cls, red: float, green: float, blue: float, alpha: float
+    ) -> NSColor: ...
+    def CGColor(self) -> CGColorRef: ...
 
 class NSFont(NSObject):
     @classmethod
@@ -107,6 +113,8 @@ class NSView(NSObject):
     def frame(self) -> NSRect: ...
     def addSubview_(self, view: NSView) -> None: ...
     def setFrameOrigin_(self, origin: tuple[float, float]) -> None: ...
+    def setWantsLayer_(self, wants: bool) -> None: ...
+    def layer(self) -> CALayer: ...
 
 class NSTextField(NSView):
     @classmethod
@@ -129,6 +137,7 @@ class NSWindow(NSObject):
     def setCollectionBehavior_(self, behavior: int) -> None: ...
     def orderFrontRegardless(self) -> None: ...
     def orderOut_(self, sender: Any) -> None: ...
+    def orderWindow_relativeTo_(self, place: int, other: int) -> None: ...
 
 class NSPanel(NSWindow):
     def initWithContentRect_styleMask_backing_defer_(
@@ -156,6 +165,9 @@ NSWindowStyleMaskNonactivatingPanel: int
 NSWindowCollectionBehaviorCanJoinAllSpaces: int
 NSWindowCollectionBehaviorStationary: int
 NSWindowCollectionBehaviorIgnoresCycle: int
+NSWindowCollectionBehaviorMoveToActiveSpace: int
+NSWindowCollectionBehaviorTransient: int
+NSWindowAbove: int
 NSWindowDidMoveNotification: str
 NSWindowDidResizeNotification: str
 
