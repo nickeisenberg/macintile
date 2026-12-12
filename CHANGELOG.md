@@ -7,7 +7,11 @@ macintile master branch:
       - the focused window has a border, from the layout's
         `border_width`, `border_focus` and (new) `border_radius`; qtile's
         defaults: 2px `#881111` for Columns, 1px `#0000ff` for floating
-        windows
+        windows; its corners follow each window's own rounding unless
+        `border_radius` sets one
+      - layout options are typed keyword arguments, so an editor or type
+        checker reading the config completes them and catches typos and
+        wrong types; `margin` is now an option of Columns only
     * bugfixes
       - changing the layout on one screen no longer looks like it changed
         the other's too: the indicator named only the focused screen's

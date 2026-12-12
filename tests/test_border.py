@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from macintile import color
@@ -46,7 +48,8 @@ def test_border_of_follows_the_window_and_its_layout():
     g.add(floating, floating=True)
     assert g.border_of(tiled) == (2, RED, 12)
     # a floating window takes the Floating layout's border
-    assert g.border_of(floating) == (1, (0.0, 0.0, 1.0, 1.0), 10)
+    # with no radius given: the window's own (None)
+    assert g.border_of(floating) == (1, (0.0, 0.0, 1.0, 1.0), None)
     assert g.border_of(stranger) is None
     g.fullscreen = tiled
     assert g.border_of(tiled) is None
@@ -57,3 +60,10 @@ def test_border_of_without_a_floating_layout_or_width():
     win = Win()
     g.add(win, floating=True)
     assert g.border_of(win) is None  # Columns' width, which is 0
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS only")
+def test_corner_radius_of_no_window_is_none():
+    from macintile.native import skylight
+
+    assert skylight.corner_radius(0xFFFFFFF0) is None  # no such window

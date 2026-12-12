@@ -10,55 +10,45 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Hashable
-from typing import Any, ClassVar, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from macintile import color
 from macintile.geometry import Rect
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 Win = Hashable
 # (window, rect) to show the window there, or (window, None) to hide it.
 Placement = tuple[Win, Rect | None]
 _L = TypeVar("_L", bound="Layout")
 
-# qtile options we accept so qtile-style configs load, but cannot render yet.
-_UNRENDERED = {
-    "border_normal",
-    "border_focus_stack",
-    "border_normal_stack",
-    "single_border_width",
-    "border_on_single",
-}
-
 
 class Layout(ABC):
-    defaults: ClassVar[dict[str, Any]] = {
-        "margin": 0,
-        # the focused window's border, drawn over its edge (0: none)
-        "border_width": 0,
-        "border_focus": "#881111",
-        # its corners; macOS windows are rounded, by an amount each app
-        # chooses
-        "border_radius": 10,
-    }
+    """Every layout takes the focused window's border options:
+    ``border_width`` (0: none), ``border_focus`` (``"#rrggbb"``; a list
+    gives its first colour) and ``border_radius`` (None: each window's
+    own, as macOS rounds it; a number: that). It also takes qtile's other
+    border options, so a qtile config loads, but does not draw them."""
 
-    border_width: float
-    border_focus: str | list[str]
-    border_radius: float
+    _options: dict[str, Any]  # as given, for clone()
 
-    def __init__(self, **config: Any) -> None:
-        self._config = dict(config)
-        opts: dict[str, Any] = {}
-        for cls in reversed(type(self).__mro__):
-            opts.update(cls.__dict__.get("defaults", {}))
-        unknown = set(config) - set(opts) - _UNRENDERED
-        if unknown:
-            raise TypeError(
-                f"{type(self).__name__}: unknown option(s) {sorted(unknown)}"
-            )
-        opts.update({k: v for k, v in config.items() if k in opts})
-        for k, v in opts.items():
-            setattr(self, k, v)
-        color.parse(self.border_focus)  # a bad colour fails the config
+    def __new__(cls, *args: Any, **options: Any) -> Self:
+        self = super().__new__(cls)
+        self._options = options
+        return self
+
+    def __init__(
+        self,
+        *,
+        border_width: float,
+        border_focus: str | list[str],
+        border_radius: float | None,
+    ) -> None:
+        color.parse(border_focus)  # a bad colour fails the config
+        self.border_width = border_width
+        self.border_focus = border_focus
+        self.border_radius = border_radius
 
     @property
     def name(self) -> str:
@@ -66,7 +56,7 @@ class Layout(ABC):
 
     def clone(self: _L) -> _L:
         """A fresh, empty layout with the same options (one per group)."""
-        return type(self)(**self._config)
+        return type(self)(**self._options)
 
     @abstractmethod
     def add_client(self, client: Win) -> None: ...

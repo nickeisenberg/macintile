@@ -28,6 +28,14 @@ class NSObject:
         self, selector: str, arg: Any, delay: float
     ) -> None: ...
 
+class NSNumber(NSObject):
+    @classmethod
+    def numberWithUnsignedInt_(cls, value: int) -> NSNumber: ...
+
+class NSArray(NSObject):
+    @classmethod
+    def arrayWithObject_(cls, obj: Any) -> NSArray: ...
+
 class NSNotification(NSObject):
     def userInfo(self) -> dict[str, Any]: ...
 

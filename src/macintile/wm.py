@@ -18,7 +18,7 @@ from macintile.confreader import Config, ConfigError
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
 from macintile.layout import Layout
-from macintile.native import ax, desktop, displays, runloop
+from macintile.native import ax, desktop, displays, runloop, skylight
 from macintile.native.apps import AppTracker
 from macintile.native.border import Border
 from macintile.native.events import observe_screens
@@ -36,6 +36,7 @@ REFOCUS_AFTER_CLOSE = 1.0  # seconds; see _follow_into_hidden_group
 DESKTOP_CLICK_HOLDS = 1.0  # seconds; see _on_click
 FLOAT_SIZE = (0.6, 0.7)  # of the screen, for windows made floating
 MOVE_SETTLE = 0.3  # s without moves (and mouse up) before a drag counts
+BORDER_RADIUS = 10  # a border's corners when macOS won't say the window's
 
 
 class WindowManager:
@@ -796,13 +797,13 @@ class WindowManager:
         if win is not None and win.group is not None and not win.hidden:
             look = win.group.border_of(win)
         frame = win.ax.frame() if win is not None and look else None
-        if (
-            self._stopped
-            or win is None
-            or look is None
-            or frame is None
-            or win.ax.wid is None
-        ):
+        wid = win.ax.wid if win is not None else None
+        if self._stopped or look is None or frame is None or wid is None:
             self._border.hide()
             return
-        self._border.show(frame, win.ax.wid, *look)
+        width, rgba, radius = look
+        if radius is None:  # the window's own
+            radius = skylight.corner_radius(wid)
+        if radius is None:
+            radius = BORDER_RADIUS
+        self._border.show(frame, wid, width, rgba, radius)

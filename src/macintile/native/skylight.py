@@ -6,6 +6,8 @@ way by yabai and AeroSpace.
   (frontmost + main + raise) is often ignored when it comes from a
   background process, e.g. to focus a window on the other monitor.
 * ``focus_self``: make this windowless process the front app.
+* ``corner_radius``: how rounded a window's corners are (macOS 26 rounds
+  each app's windows by its own amount).
 
 Each returns a "did it work" value so callers can fall back to public API.
 """
@@ -17,6 +19,7 @@ import os
 from typing import Any
 
 import objc
+from AppKit import NSArray, NSNumber
 
 _OK = 0
 _CPS_USER_GENERATED = 0x200
@@ -46,10 +49,14 @@ def _bind(
     return fn
 
 
+_vp = ctypes.c_void_p
 _as = _load(
     "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices"
 )
 _sl = _load("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight")
+_cf = _load(
+    "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+)
 _PSN_P = ctypes.POINTER(_PSN)
 
 _get_window = _bind(
@@ -66,6 +73,17 @@ _set_front = _bind(
 _post_event = _bind(
     _sl, "SLPSPostEventRecordTo", [_PSN_P, ctypes.POINTER(ctypes.c_uint8)]
 )
+_connection = _bind(_sl, "SLSMainConnectionID", [])
+# (connection, CFArray of window ids, options) -> a query to release
+_query = _bind(
+    _sl, "SLSWindowQueryWindows", [ctypes.c_int, _vp, ctypes.c_int], _vp
+)
+# query -> an iterator over its windows, to release
+_query_windows = _bind(_sl, "SLSWindowQueryResultCopyWindows", [_vp], _vp)
+_advance = _bind(_sl, "SLSWindowIteratorAdvance", [_vp], ctypes.c_bool)
+# iterator -> CFArray of the window's four corner radii (not ours to release)
+_corner_radii = _bind(_sl, "SLSWindowIteratorGetCornerRadii", [_vp], _vp)
+_release = _bind(_cf, "CFRelease", [_vp], None)
 
 
 def window_id(element: Any) -> int | None:
@@ -121,3 +139,28 @@ def focus_self() -> bool:
         psn is not None
         and _set_front(ctypes.byref(psn), 0, _CPS_NO_WINDOWS) == _OK
     )
+
+
+def corner_radius(wid: int) -> float | None:
+    """The corner radius of window ``wid`` (its largest, if they differ),
+    or None if macOS won't say."""
+    fns = (_connection, _query, _query_windows, _advance, _corner_radii)
+    if any(fn is None for fn in fns) or _release is None:
+        return None
+    ids = NSArray.arrayWithObject_(NSNumber.numberWithUnsignedInt_(wid))
+    query = _query(_connection(), objc.pyobjc_id(ids), 0)
+    if not query:
+        return None
+    it = _query_windows(query)
+    try:
+        if not it or not _advance(it):
+            return None
+        radii = _corner_radii(it)
+        if not radii:
+            return None
+        values = [float(r) for r in objc.objc_object(c_void_p=radii)]
+        return max(values) if values else None
+    finally:
+        if it:
+            _release(it)
+        _release(query)
