@@ -8,6 +8,13 @@ stays empty: it only holds the menu and reserves room in the menu bar. Over
 that room, on each display, sits a small window of our own (click-through,
 so clicks still open the menu) with that display's text.
 
+Each display's menu bar lays its items out on its own (the notch, and items
+that show on only some displays, shift them), so the item's spot is looked
+up on every display: since macOS 26 each display has its own window for it
+(owned by Control Center), found in the window list by its width. Where none
+is found, the spot on the item's own display, measured from the right edge,
+is used.
+
 When the displays share one menu bar ("Displays have separate Spaces" off),
 or there is only one display, the item shows the text itself.
 """
@@ -19,6 +26,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import objc
+import Quartz
 from AppKit import (
     NSBackingStoreBuffered,
     NSColor,
@@ -52,6 +60,7 @@ from macintile.status import Segment
 log = logging.getLogger(__name__)
 
 PAD = 8  # room left and right of the text, in points
+SETTLE = 0.3  # seconds to wait for the menu bars to lay out again
 
 
 class _MenuTarget(NSObject):
@@ -79,6 +88,16 @@ class _MenuTarget(NSObject):
         self._run("quit")
 
     def itemMoved_(self, note: Any) -> None:
+        self._run("place")
+        # other displays' menu bars may move the item after this one does
+        NSObject.cancelPreviousPerformRequestsWithTarget_selector_object_(
+            self, "placeAgain:", None
+        )
+        self.performSelector_withObject_afterDelay_(
+            "placeAgain:", None, SETTLE
+        )
+
+    def placeAgain_(self, arg: Any) -> None:
         self._run("place")
 
 
@@ -146,6 +165,25 @@ class _Label:
 
     def hide(self) -> None:
         self.panel.orderOut_(None)
+
+
+def _status_windows(width: float) -> list[Rect]:
+    """On-screen status item windows ``width`` wide, in Accessibility
+    coordinates."""
+    infos = Quartz.CGWindowListCopyWindowInfo(
+        Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID
+    )
+    out: list[Rect] = []
+    for info in infos or ():
+        if info.get("kCGWindowLayer") != NSStatusWindowLevel:
+            continue
+        b = info.get("kCGWindowBounds") or {}
+        r = Rect(
+            b.get("X", 0), b.get("Y", 0), b.get("Width", 0), b.get("Height", 0)
+        )
+        if abs(r.w - width) <= 1:
+            out.append(r)
+    return out
 
 
 def _appkit_screen(frame: Rect) -> Any:
@@ -254,9 +292,11 @@ class StatusBar:
         self._watch(window)
         item = window.frame()
         hf = home.frame()
-        # where the item sits, measured from its display's right edge
+        # where the item sits on its own display, from the right edge
         right = hf.origin.x + hf.size.width - (item.origin.x + item.size.width)
         width = item.size.width
+        found = _status_windows(width)
+        primary_h = NSScreen.screens()[0].frame().size.height
         for label, frame in zip(self._labels, self._frames, strict=False):
             screen = _appkit_screen(frame)
             if screen is None:
@@ -270,7 +310,19 @@ class StatusBar:
                 label.hide()
                 continue
             x = f.origin.x + f.size.width - right - width
-            label.show(x, top - bar, width, bar)
+            # this display's own window for the item, the nearest if several
+            here = [
+                r
+                for r in found
+                if abs(r.y - frame.y) <= 1
+                and frame.x <= r.x
+                and r.x + r.w <= frame.x + frame.w + 1
+            ]
+            if here:
+                r = min(here, key=lambda r: abs(r.x - x))
+                label.show(r.x, primary_h - (r.y + r.h), r.w, r.h)
+            else:
+                label.show(x, top - bar, width, bar)
 
     def _watch(self, window: Any) -> None:
         """Re-place the labels whenever the status item moves (other items
