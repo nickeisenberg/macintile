@@ -37,11 +37,19 @@ def screen_status(
     screens: Sequence[Screen],
     groups: Sequence[Group],
     ind: ScreenIndicator = DEFAULT,
+    focused: Screen | None = None,
 ) -> list[Segment]:
+    """``focused``: the screen with focus; with more than one screen, its
+    group is drawn as ``ind.focused``."""
+    is_focused = len(screens) > 1 and screen is focused
     out: list[Segment] = []
     for g in groups:
         home = affine_screen(g, screens) or screens[0]
-        if g.screen is screen:
+        color = ind.active if g.windows else ind.inactive
+        if g.screen is screen and is_focused:
+            label = ind.focused.format(g.label)
+            color = ind.focused_color or color
+        elif g.screen is screen:
             label = ind.current.format(g.label)
         elif g.screen is None and home is screen:
             if ind.hide_empty and not g.windows:
@@ -51,7 +59,7 @@ def screen_status(
             continue
         if out:
             out.append(Segment(ind.separator, ind.inactive))
-        out.append(Segment(label, ind.active if g.windows else ind.inactive))
+        out.append(Segment(label, color))
     if ind.show_layout and screen.group is not None:
         out.append(
             Segment(
@@ -66,10 +74,11 @@ def format_status(
     screens: Sequence[Screen],
     groups: Sequence[Group],
     ind: ScreenIndicator = DEFAULT,
+    focused: Screen | None = None,
 ) -> list[Segment]:
     out: list[Segment] = []
     for s in screens:
         if out:
             out.append(Segment("  │  ", ind.inactive))
-        out += screen_status(s, screens, groups, ind)
+        out += screen_status(s, screens, groups, ind, focused)
     return out

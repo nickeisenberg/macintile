@@ -351,12 +351,13 @@ Every given field must match.
 ## The screen indicator
 
 ```
-1 (2) 3 4 5 6  columns          (on the main display)
+1 [2] 3 4 5 6  columns          (on the main display, which has focus)
 (7) 8 9 10  floating            (on the second one)
 ```
 
 Each display's menu bar shows its own screen: every group that belongs
-there, the one it shows in `( )`, then that group's layout. Groups that
+there, the one it shows in `( )` (in `[ ]` on the screen that has
+focus), then that group's layout. Groups that
 hold windows are black, empty ones white. Its menu has Retile, Reload
 config and Quit.
 
@@ -371,6 +372,7 @@ screen_indicator = ScreenIndicator(current="[{}]", hide_empty=True)
 | Option | Default | |
 | --- | --- | --- |
 | `current` | `"({})"` | the group on the screen; `{}` is its label |
+| `focused` | `"[{}]"` | the group on the focused screen, so you can tell which one has focus (with more than one display) |
 | `other` | `"{}"` | the other groups |
 | `separator` | `" "` | between groups |
 | `hide_empty` | `False` | leave out groups with no windows (never the one on the screen) |
@@ -379,6 +381,7 @@ screen_indicator = ScreenIndicator(current="[{}]", hide_empty=True)
 | `active` | `"#000000"` | colour of groups with windows: `"#rrggbb"`, `"#rgb"` or `"#rrggbbaa"` |
 | `inactive` | `"#ffffff"` | colour of empty groups |
 | `layout_color` | `"#ffffff"` | colour of the layout name |
+| `focused_color` | `None` | colour of the focused screen's group; `None`: as the other groups |
 
 `screen_indicator = None` leaves it out of the menu bar (the keys still
 work; Retile, Reload and Quit are then only on keys). Like a layout's, a

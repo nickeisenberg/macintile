@@ -474,7 +474,7 @@ class WindowManager:
             if moved.group.screen is not None:
                 self._current_screen = moved.group.screen.index
             moved.group.focus(moved)
-        if touched:
+        if touched or moved is not None:
             self.update_status()
 
     def _screen_at(self, x: float, y: float) -> Screen | None:
@@ -692,6 +692,7 @@ class WindowManager:
         win.group.focus(win)
         if win.group.screen is not None:
             self._current_screen = win.group.screen.index
+        self.update_status()  # the focused screen may have changed
 
     def focus_group(self, group: Group) -> None:
         """Focus the group's window; for an empty group, take keyboard focus
@@ -706,6 +707,7 @@ class WindowManager:
         self._current_screen = screen.index
         self._sticky_screen = screen.index
         desktop.focus(screen.frame)
+        self.update_status()
 
     def show_group(
         self, group: Group, screen: Screen | None = None, focus: bool = True
@@ -800,9 +802,13 @@ class WindowManager:
         self._schedule_border()  # its group, layout or screen may have changed
         ind = self.config.screen_indicator
         if self._status is not None and ind is not None and self.screens:
-            combined = format_status(self.screens, self.groups, ind)
+            focused = self.current_screen
+            combined = format_status(self.screens, self.groups, ind, focused)
             per_screen = [
-                (s.frame, screen_status(s, self.screens, self.groups, ind))
+                (
+                    s.frame,
+                    screen_status(s, self.screens, self.groups, ind, focused),
+                )
                 for s in self.screens
             ]
             self._status.set_text(combined, per_screen)

@@ -132,10 +132,12 @@ float_rules = [
 # None leaves it out of the menu bar.
 screen_indicator = ScreenIndicator(
     current="({})",  # the group on the screen
+    focused="[{}]",  # the group on the screen that has focus
     other="{}",  # the other groups
     hide_empty=False,  # leave out groups with no windows
     show_layout=True,
     active="#000000",  # groups with windows
     inactive="#ffffff",  # empty groups
     layout_color="#ffffff",  # the layout name
+    focused_color=None,  # the focused screen's group; None: as the others
 )
