@@ -11,7 +11,7 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
   with `screen_affinity`: 1-6 on the main one, 7-0 on the second, like a
   dual-monitor qtile setup.
 - **Global hotkeys** that the focused app never sees.
-- **A menu bar indicator** instead of a bar: `1 [2] 3  │  (7) 8   columns`.
+- **A menu bar indicator** instead of a bar: `1 [2] 3 columns  │  (7) 8 floating`.
 - **New windows tile by themselves**; dialogs and fixed-size windows
   float, and so do any your `float_rules` name.
 - **Nothing is lost on quit**: ctrl-c, `alt+shift+q` or Quit in the menu
@@ -254,12 +254,12 @@ Every given field must match.
 ## The menu bar
 
 ```
-1 [2] 3  │  (7) 8   columns
+1 [2] 3 columns  │  (7) 8 floating
 ```
 
 One part per screen, main screen first: the group it shows, in `[ ]` on
 the focused screen and `( )` on the other, then the hidden groups that
-hold windows. Last, the focused screen's layout. Its menu has Retile,
+hold windows, and the layout of the group it shows. Its menu has Retile,
 Reload config and Quit.
 
 ## How it works
