@@ -88,7 +88,8 @@ class ScreenIndicator:
 
     ``current``: the group on the screen, ``{}`` is its label;
     ``focused``: the group on the focused screen (with more than one
-    display), ``focused_color`` its colour (None: as the other groups);
+    display), ``focused_color`` its colour, with one display too (None: as
+    the other groups);
     ``other``: the other groups; ``separator``: between groups;
     ``hide_empty``: leave out groups with no windows (never the one on the
     screen); ``show_layout``, ``layout_format``: the screen's layout name;

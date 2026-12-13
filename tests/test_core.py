@@ -183,3 +183,7 @@ def test_one_screen_needs_no_focus_mark():
     assign_groups(screens, groups, [])
     status = screen_status(screens[0], screens, groups, focused=screens[0])
     assert text_of(status).startswith("(1)")
+    # but focused_color still colours the group on it
+    ind = ScreenIndicator(focused_color="#f00")
+    segs = screen_status(screens[0], screens, groups, ind, screens[0])
+    assert segs[0] == ("(1)", (1.0, 0.0, 0.0, 1.0))
