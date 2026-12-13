@@ -8,7 +8,8 @@ macintile master branch:
         or an edit in a checkout) and a restart is needed
       - the screen indicator shows which display has focus: its group in
         `[ ]` (`ScreenIndicator(focused=..., focused_color=...)`), the
-        other displays' in `( )`
+        other displays' in `( )`; `focused_color` colours the shown group
+        with a single display too
       - windows keep their groups across a restart of macintile
         (`macintile service restart`, or quitting and starting it again):
         macintile quitting writes them to
