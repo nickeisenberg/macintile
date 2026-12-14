@@ -1,3 +1,7 @@
+macintile master branch:
+    * features
+    * bugfixes
+
 macintile 0.5.0, released 2026-12-14:
     * features
       - Volume, Battery, Wlan and ControlCenter open macintile's own menu
