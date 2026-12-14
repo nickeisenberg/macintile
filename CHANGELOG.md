@@ -1,6 +1,27 @@
-macintile master branch:
+macintile 0.5.0, released 2026-12-14:
     * features
+      - Volume, Battery, Wlan and ControlCenter open macintile's own menu
+        under the widget, in place of Control Center's panels, which
+        macOS shows only from the active, visible menu bar (they
+        flickered or took several clicks with the menu bar hidden and on
+        a second display): Volume a volume slider, mute, the outputs to
+        play through and Sound Settings; Battery the charge, the power
+        source and the time left; Wlan Wi-Fi on/off, the network, its
+        signal, IP address and router, and Wi-Fi Settings (to join
+        another network); ControlCenter a menu of System Settings pages
+      - `lazy.open_settings(page)` opens System Settings at a page:
+        "wifi", "bluetooth", "sound", "displays", "focus", "battery",
+        "control_center"
     * bugfixes
+      - a window opened on one display and tiled on another fills its
+        tile: the app could size it for the display it opened on,
+        leaving a strip of the tile empty until a reload
+      - a click on the focused window after a click on another screen's
+        desktop makes its screen current again
+      - a new window opens on an empty screen whose desktop was just
+        clicked, not on the other screen
+      - opening another app's menu bar panel from the bar no longer
+        moves the pointer to the top edge
 
 macintile 0.4.0, released 2026-12-13:
     * features
