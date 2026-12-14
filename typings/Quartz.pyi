@@ -33,12 +33,14 @@ kCACornerCurveContinuous: str
 kCGEventKeyDown: int
 kCGEventLeftMouseDown: int
 kCGEventLeftMouseUp: int
+kCGEventMouseMoved: int
 kCGEventRightMouseDown: int
 kCGEventTapDisabledByTimeout: int
 kCGEventTapDisabledByUserInput: int
 
 # Event taps and posting
 kCGSessionEventTap: int
+kCGHIDEventTap: int
 kCGHeadInsertEventTap: int
 kCGEventTapOptionDefault: int
 

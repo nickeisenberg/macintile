@@ -9,8 +9,9 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
   fixed-size windows and any your `float_rules` name float.
 - **Groups** instead of Spaces, each pinned to a monitor if you like
   (1-6 on the main one, 7-0 on the second).
-- **A screen indicator** in each monitor's menu bar, instead of a bar:
-  `1 (2) 3 4 5 6  columns`.
+- **A screen indicator** in each monitor's menu bar:
+  `1 (2) 3 4 5 6  columns`; or **a bar** like qtile's, with widgets,
+  that can take the place of a hidden menu bar.
 - **Global hotkeys**, configured in Python, that the focused app never
   sees.
 - **Safe to quit**: every hidden window comes back on screen.
@@ -19,7 +20,7 @@ configured in Python. If you know qtile, the config will look familiar: `Key`,
 
 Contents: [Getting started](#getting-started) ·
 [Configuration](#configuration) ·
-[The screen indicator](#the-screen-indicator) ·
+[The screen indicator](#the-screen-indicator) · [The bar](#the-bar) ·
 [Limitations](#limitations) · [Development](#development)
 
 ## Getting started
@@ -161,6 +162,8 @@ What a config sets:
 | `layouts` | `[Columns()]` | each group gets its own copy of every layout |
 | `float_rules` | none | a list of `Match`; matching windows start floating |
 | `screen_indicator` | `ScreenIndicator()` | how the [screen indicator](#the-screen-indicator) looks; `None`: none |
+| `screens` | none | a list of `Screen(top=bar.Bar(...))`, one per display: [the bar](#the-bar) |
+| `widget_defaults` | none | options every widget takes unless it sets its own: `font`, `fontsize`, `foreground`, `background`, `padding` |
 
 ### Default keys
 
@@ -213,6 +216,9 @@ manager.
 | `lazy.group.next_layout()`, `.prev_layout()` | the same as `lazy.next_layout()` |
 | `lazy.screen.next_group()`, `.prev_group()` | cycle the groups that belong on this screen |
 | `lazy.spawn("cmd")` | run a shell command (`open -a App` for apps) |
+| `lazy.open_menu_bar_item("App", item=None)` | open an app's menu bar menu; `item`: which of its icons, by identifier (see [the bar](#the-bar)) |
+| `lazy.open_apple_menu()` | open the Apple menu (from a click in the bar, under the clicked widget) |
+| `lazy.toggle_menu_bar()` | hide the bars, to reach the system menu bar there; again to show them |
 | `lazy.next_layout()`, `lazy.prev_layout()` | |
 | `lazy.focus_screen(1)`, `lazy.next_screen()`, `lazy.prev_screen()` | |
 | `lazy.reload_config()`, `lazy.retile()`, `lazy.shutdown()` | |
@@ -403,7 +409,127 @@ only holds the menu and keeps room free; a small click-through window over
 that room on each display draws that display's text. With one display, or
 "Displays have separate Spaces" off (one menu bar for all), the item shows
 every screen's part itself, joined by `│`. A menu bar that auto-hides
-shows no indicator.
+shows no indicator: use [the bar](#the-bar) instead.
+
+## The bar
+
+```
+1 [2] 3 4 5  columns  Terminal: ~/src      ▐notch▌      Sun 13 Dec 20:23
+```
+
+A bar along the top of a display, drawn by macintile, with widgets, as
+in qtile. It is off unless the config sets `screens`:
+
+```python
+from macintile import bar, widget
+from macintile.config import Screen
+
+widget_defaults = dict(font="Menlo", fontsize=13, foreground="#c8c8d0")
+
+
+def make_bar():
+    return bar.Bar(
+        [
+            widget.GroupBox(),
+            widget.CurrentLayout(),
+            widget.WindowName(),
+            widget.Spacer(),
+            widget.Wlan(),
+            widget.Clock(format="%a %d %b %H:%M"),
+        ],
+        24,
+        background="#1f1f28",
+    )
+
+
+screens = [Screen(top=make_bar()), Screen(top=make_bar())]
+```
+
+`screens[0]` is the main display, the others follow left to right; a
+display without an entry (or with `Screen()`) has no bar. Each bar shows
+its own display's groups, layout and window.
+
+**Where it goes.** macOS has no way to replace its menu bar, but it can
+hide it: System Settings → Control Center → "Automatically hide and show
+the menu bar": **Always**. The bar then takes the menu bar's place at the
+top of each display, over the menu bar, which stays out of sight there
+(the bar is at least the menu bar's height, so none of it shows below).
+To reach the menu bar, bind `lazy.toggle_menu_bar()`: it hides the bars
+until pressed again, and the pointer at the top brings the menu bar
+down. With the menu bar showing, the bar sits just below it. Either way
+windows tile below the bar. macintile notices the setting change within
+a second.
+
+**The camera notch.** On a MacBook display with a notch, and the menu bar
+hidden, the bar fills the strip beside the notch, at its height (not the
+bar's `size`; or the menu bar's, if taller), and its widgets split around it: those before the first
+`Spacer()` go left of the notch, the rest to the right end. The strip is
+room windows never get anyway, so the bar costs that display nothing.
+
+**Clicks.** The bar takes clicks without taking focus. Clicking a group
+shows it; clicking the layout name switches layout (right click: back).
+Any widget's `mouse_callbacks={"Button1": lazy.spawn("...")}` (Button1
+left, Button2 middle, Button3 right) runs a command instead.
+
+**Apps that live in the menu bar.** With the menu bar hidden, an app
+that has only a menu bar icon is still in reach:
+`lazy.open_menu_bar_item("SomeApp")` (its name, executable name or
+bundle id) opens that icon's menu, and from a click in the bar it opens
+under the clicked widget: macintile reads a standard menu through
+Accessibility and shows it there, pressing the item you pick in the
+app's own menu; an app that opens a panel instead has its panel moved
+there, and a second click closes it. Control Center's panels (Wi-Fi,
+sound, battery) show only while the menu bar is down, so macintile
+brings it down first, behind the bar: the pointer jumps to the top edge
+for an instant. An app with several icons takes `item`, the icon's identifier:
+the system's own are Control Center's (`"com.apple.controlcenter"`),
+e.g. `item="com.apple.menuextra.sound"`. Give it to any widget:
+
+```python
+widget.TextBox(
+    "SomeApp",
+    mouse_callbacks={"Button1": lazy.open_menu_bar_item("SomeApp")},
+)
+```
+
+**Your own status.** `GenPollText` shows what a function of yours
+returns, in colour with `Text`:
+
+```python
+from macintile.widget import Text
+
+
+def tunnel():
+    up = my_check()  # anything: a command's output, a file, ...
+    return Text("tunnel", color="#7ec27e" if up else "#c25670")
+
+
+widget.GenPollText(tunnel, update_interval=5)
+```
+
+| Widget | |
+| --- | --- |
+| `GroupBox` | the groups; groups with windows in `active`, empty ones in `inactive`; the shown one highlighted in `this_current_screen_border` (its screen has focus) or `this_screen_border`, one shown on another screen in `other_screen_border`; `highlight_method="block"` (fill) or `"text"`; `block_highlight_text_color`; `visible_groups` (names; default: the groups that belong on this display); `hide_unused`; `spacing` |
+| `CurrentLayout` | the layout's name; `fmt="{}"` |
+| `WindowName` | the focused window's title, cut short to fit the free room; `fmt` with `{name}` and `{app}`; `empty_text`; `for_current_screen` |
+| `Clock` | `format` for `strftime`, default `"%H:%M"` |
+| `Spacer` | free room (`length=None`), or `length` points |
+| `Sep` | a vertical line: `linewidth` (1), `size_percent` of the bar's height (80), `padding` either side (2), in `foreground` |
+| `TextBox` | fixed text |
+| `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
+| `AppleLogo` | the Apple logo; a click opens the Apple menu under it |
+| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm) and `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty); `disconnected_message`, `off_message`; `interface`; a click opens the system's Wi-Fi menu |
+| `Volume` | the output volume: `format` with `{percent}` (0..1), `mute_message` while muted; a click opens the system's sound menu (with the sound icon on in Control Center's settings) |
+| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{hour}` and `{min}` (to empty, or to full while charging); below `low_percentage` on battery, in `low_foreground`; a click opens the system's battery menu (with the battery icon on in Control Center's settings) |
+| `ControlCenter` | `text` (default `☰`); a click opens Control Center under it |
+
+Every widget also takes `font`, `fontsize`, `foreground`, `background`
+and `padding`, falling back to `widget_defaults`. A misspelled option or
+a bad colour fails the config when it loads.
+
+On a display with a bar, the screen indicator shows nothing (the bar
+shows its groups); its menu (Retile / Reload / Quit) stays. Set
+`screen_indicator = None` to drop it altogether.
 
 ## Limitations
 
@@ -452,14 +578,15 @@ shows no indicator.
 | `layout/` | `Layout` base (`base.py`), `Columns`, `MonadTall`, `Floating`: pure, no OS |
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
-| `wm` | `WindowManager`: joins the native layer to the core, runs commands |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `bar`, `barlayout`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets: pure, no OS |
+| `wm`, `bars` | `WindowManager`: joins the native layer to the core, runs commands; `Bars`: the bars at run time (windows, timers, clicks) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery and Volume read (`wifi.py`, `battery.py`, `volume.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
 
-Only `wm` joins the two: the core never imports `native/`, so it can be
-tested without a window server.
+Only `wm` and `bars` join the two: the core never imports `native/`, so
+it can be tested without a window server.
 
 ### Tests and type checking
 

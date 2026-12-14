@@ -1,0 +1,276 @@
+"""The bars at runtime: one window per display that has a bar in the
+config's ``screens``, redrawn when macintile's state changes and on the
+widgets' timers, and the clicks on them.
+
+Where each bar goes is worked out with the screens (``wm``), since a bar
+takes room the screen's windows then leave free (``Screen.bar``)."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Sequence
+from typing import Any
+
+from macintile.bar import Bar
+from macintile.barlayout import Block, Layout, hit, layout
+from macintile.geometry import Rect
+from macintile.native import battery, displays, runloop, volume, wifi
+from macintile.native.bar import BarWindow, Fill, Text, measure
+from macintile.widget import battery as battery_widget
+from macintile.widget import volume as volume_widget
+from macintile.widget import wlan
+from macintile.widget.base import Context, Widget
+from macintile.widget.text import Sep
+
+log = logging.getLogger(__name__)
+
+wlan.use_backend(wifi)
+battery_widget.use_backend(battery)
+volume_widget.use_backend(volume)
+
+TICK = 0.5  # seconds: how often the widgets' timers are checked
+MIN_INTERVAL = 0.5  # the shortest update_interval honoured
+
+
+def _measure(text: str, w: Widget) -> float:
+    return measure(text, w.font, w.fontsize)
+
+
+class _Drawn:
+    """One display's bar: its window and what it shows."""
+
+    def __init__(self, bar: Bar, window: BarWindow) -> None:
+        self.bar = bar
+        self.window = window
+        self.layout = Layout([], [])
+
+
+class Bars:
+    def __init__(self, wm: Any) -> None:
+        self.wm = wm
+        self.hidden = False  # toggle(): off screen, the menu bar let through
+        self._drawn: dict[int, _Drawn] = {}  # by screen index
+        self._scheduled = False
+        self._generation = 0  # a new config stops the old timers
+        self._last_poll: dict[int, float] = {}  # by id(widget)
+
+    # -- set up -------------------------------------------------------------
+
+    def bar_for(self, index: int) -> Bar | None:
+        """The configured bar of the display at ``index``."""
+        screens = self.wm.config.screens
+        return screens[index].top if index < len(screens) else None
+
+    def sync(self) -> None:
+        """Match the windows to the screens and the config: one per
+        screen with a bar. Call after the screens or the config change."""
+        screens = self.wm.screens
+        for index in list(self._drawn):
+            bar = self.bar_for(index)
+            screen = screens[index] if index < len(screens) else None
+            drawn = self._drawn[index]
+            if bar is None or screen is None or drawn.bar is not bar:
+                drawn.window.close()
+                del self._drawn[index]
+        for screen in screens:
+            bar = self.bar_for(screen.index)
+            if bar is None or screen.bar is None:
+                continue
+            if screen.index not in self._drawn:
+                window = BarWindow(self._click_handler(screen.index))
+                self._drawn[screen.index] = _Drawn(bar, window)
+            window = self._drawn[screen.index].window
+            window.set_hidden(self.hidden)
+            window.show(screen.bar.rect)
+        self._generation += 1
+        self._last_poll.clear()
+        self._poll_all(force=True)
+        self.redraw()
+        self._start_ticking()
+
+    def toggle(self) -> None:
+        """Hide the bars, letting the system menu bar be reached where
+        they were (windows stay where they are), or show them again."""
+        self.hidden = not self.hidden
+        for drawn in self._drawn.values():
+            drawn.window.set_hidden(self.hidden)
+
+    def stop(self) -> None:
+        self._generation += 1
+        for drawn in self._drawn.values():
+            drawn.window.close()
+        self._drawn.clear()
+
+    def contains(self, x: float, y: float) -> bool:
+        """Whether a bar is at the point (Accessibility coordinates)."""
+        return not self.hidden and any(
+            s.bar is not None
+            and s.index in self._drawn
+            and s.bar.rect.contains_point(x, y)
+            for s in self.wm.screens
+        )
+
+    # -- drawing ------------------------------------------------------------
+
+    def schedule_redraw(self) -> None:
+        """Redraw once the current event is handled."""
+        if self._drawn and not self._scheduled:
+            self._scheduled = True
+            runloop.call_soon(self._run_redraw)
+
+    def _run_redraw(self) -> None:
+        self._scheduled = False
+        try:
+            self.redraw()
+        except Exception:
+            log.exception("drawing the bar failed")
+
+    def _context(self, screen: Any) -> Context:
+        wm = self.wm
+        return Context(
+            wm=wm,
+            screen=screen,
+            screens=wm.screens,
+            groups=wm.groups,
+            focused_screen=wm.current_screen,
+        )
+
+    def redraw(self) -> None:
+        for screen in self.wm.screens:
+            drawn = self._drawn.get(screen.index)
+            if drawn is None or screen.bar is None:
+                continue
+            ctx = self._context(screen)
+            blocks = [
+                Block(i, w, w.safe_pieces(ctx))
+                for i, w in enumerate(drawn.bar.widgets)
+            ]
+            drawn.layout = layout(blocks, screen.bar.spans, _measure)
+            fills, texts = _drawing(drawn.bar.widgets, drawn.layout)
+            drawn.window.draw(drawn.bar.background, fills, texts)
+
+    # -- timers -------------------------------------------------------------
+
+    def _widgets(self) -> list[Widget]:
+        seen: dict[int, Widget] = {}
+        for drawn in self._drawn.values():
+            for w in drawn.bar.widgets:
+                seen[id(w)] = w
+        return list(seen.values())
+
+    def _poll_all(self, force: bool = False) -> bool:
+        """Poll the widgets whose time has come. True if any was."""
+        now = time.monotonic()
+        polled = False
+        for w in self._widgets():
+            interval = w.update_interval
+            if interval is None:
+                continue
+            last = self._last_poll.get(id(w))
+            # half a tick early, so a 1s clock ticks every second
+            wait = max(MIN_INTERVAL, interval) - TICK / 2
+            due = last is None or now - last >= wait
+            if force or due:
+                self._last_poll[id(w)] = now
+                polled = True
+                try:
+                    w.poll()
+                except Exception:
+                    log.exception("%r: poll failed", w)
+        return polled
+
+    def _start_ticking(self) -> None:
+        """Start the timer, for this config and these screens: ``sync``
+        and ``stop`` move on ``_generation``, which ends the old one."""
+        if self._drawn:
+            runloop.call_later(TICK, self._tick, self._generation)
+
+    def _tick(self, generation: int) -> None:
+        if generation != self._generation:
+            return
+        try:
+            self._check_menu_bar()
+            polled = self._poll_all()
+            finished = [w for w in self._widgets() if w.changed]
+            for w in finished:
+                w.changed = False
+            if polled or finished:
+                self.redraw()
+        except Exception:
+            log.exception("bar timer failed")
+        runloop.call_later(TICK, self._tick, generation)
+
+    def _check_menu_bar(self) -> None:
+        """The menu bar hiding or showing moves the bars (and the room
+        the windows get): macOS sends no event for it."""
+        hidden = displays.menu_bar_hidden()
+        if hidden != self.wm.menu_bar_hidden:
+            log.info("the menu bar now %s", "hides" if hidden else "shows")
+            self.wm.screens_changed()
+
+    # -- clicks -------------------------------------------------------------
+
+    def _click_handler(self, index: int) -> Any:
+        def on_click(x: float, button: int) -> None:
+            self._click(index, x, button)
+
+        return on_click
+
+    def _click(self, index: int, x: float, button: int) -> None:
+        drawn = self._drawn.get(index)
+        if drawn is None or index >= len(self.wm.screens):
+            return
+        found = hit(drawn.layout, x)
+        if found is None:
+            return
+        slot, key = found
+        widget = drawn.bar.widgets[slot]
+        log.debug("bar click: %r key=%r button %d", widget, key, button)
+        screen = self.wm.screens[index]
+        ctx = self._context(screen)
+        box = next(b for b in drawn.layout.boxes if b.slot == slot)
+        if screen.bar is not None:
+            r = screen.bar.rect
+            ctx.anchor = Rect(r.x + box.x, r.y, box.w, r.h)
+        # a command the click runs (lazy.open_menu_bar_item) opens there
+        self.wm.click_anchor = ctx.anchor
+        try:
+            widget.click(ctx, key, button)
+        finally:
+            self.wm.click_anchor = None
+        self.wm.after_command()
+
+
+def _drawing(
+    widgets: Sequence[Widget], lay: Layout
+) -> tuple[list[Fill], list[Text]]:
+    """What to draw for a laid out bar: widget and piece backgrounds, then
+    the text."""
+    fills: list[Fill] = []
+    texts: list[Text] = []
+    for box in lay.boxes:
+        bg = widgets[box.slot].background
+        if bg is not None:
+            fills.append(Fill(box.x, box.w, bg))
+    for p in lay.placed:
+        w = widgets[p.slot]
+        if isinstance(w, Sep):
+            if w.linewidth > 0:
+                x = p.x + p.w / 2 - w.linewidth / 2
+                fills.append(
+                    Fill(x, w.linewidth, w.foreground, w.size_percent / 100)
+                )
+            continue
+        if p.piece.background is not None:
+            fills.append(Fill(p.x, p.w, p.piece.background))
+        texts.append(
+            Text(
+                p.x + p.piece.pad,
+                p.text,
+                p.piece.color or w.foreground,
+                w.font,
+                w.fontsize,
+            )
+        )
+    return fills, texts

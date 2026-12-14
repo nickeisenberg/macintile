@@ -14,11 +14,20 @@ from collections.abc import Callable
 from typing import Any
 
 from macintile import confreader, geometry, paths, saved_groups
+from macintile.barlayout import bar_geometry, reserve
+from macintile.bars import Bars
 from macintile.confreader import Config, ConfigError
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
 from macintile.layout import Layout
-from macintile.native import ax, desktop, displays, runloop, skylight
+from macintile.native import (
+    ax,
+    desktop,
+    displays,
+    menubaritem,
+    runloop,
+    skylight,
+)
 from macintile.native.apps import AppTracker
 from macintile.native.border import Border
 from macintile.native.events import observe_screens
@@ -75,6 +84,11 @@ class WindowManager:
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
         self._screen_observer: Any = None
+        self._bars = Bars(self)
+        # while a click in a bar runs: where the clicked widget is
+        self.click_anchor: Rect | None = None
+        # the menu bar was set to hide when the bars were placed
+        self.menu_bar_hidden = False
 
     # ======================================================================
     # qtile-like API
@@ -149,6 +163,46 @@ class WindowManager:
     ) -> Any:
         return fn(self, *args, **kwargs)
 
+    def open_menu_bar_item(self, app: str, item: str | None = None) -> None:
+        """Open the menu of ``app``'s item in the macOS menu bar (``app``:
+        its name, executable name or bundle id; ``item``: which of its
+        items, by identifier, e.g. ``"com.apple.menuextra.wifi"`` of
+        ``"com.apple.controlcenter"``; None: its first). From a click in
+        the bar, under the clicked widget; else where the app puts it."""
+        found = menubaritem.find(app, item)
+        if found is None:
+            log.info(
+                "open_menu_bar_item: no menu bar item %r of %r", item, app
+            )
+            return
+        self._open_menu_at_click(found)
+
+    def toggle_menu_bar(self) -> None:
+        """Hide the bars to reach the system menu bar where they were
+        (with it set to hide, the pointer at the top brings it down), or
+        show them again. Windows stay where they are."""
+        self._bars.toggle()
+
+    def open_apple_menu(self) -> None:
+        """Open the Apple menu (About This Mac, System Settings, Sleep,
+        ...). From a click in the bar, under the clicked widget; else at
+        the top left of the display whose menu bar is active."""
+        item = menubaritem.apple_menu()
+        if item is None:
+            log.info("open_apple_menu: no app in front to open it from")
+            return
+        self._open_menu_at_click(item)
+
+    def _open_menu_at_click(self, item: Any) -> None:
+        """Open a menu bar item's menu: under the clicked widget while a
+        click in the bar runs, else where macOS puts it."""
+        anchor = self.click_anchor
+        screen = (
+            self._screen_at(*anchor.center) if anchor is not None else None
+        )
+        frame = screen.frame if screen is not None else None
+        menubaritem.open_menu(item, anchor, frame)
+
     def next_layout(self) -> None:
         self.current_group.next_layout()
 
@@ -184,6 +238,8 @@ class WindowManager:
             self._hotkeys.keymap = self.keymap
         if self._started:
             self._sync_status_bar()
+            self._update_screen_geometry()  # the bars may have changed
+            self._bars.sync()
         self.replace_groups(groups)
         try:
             self.sync_focus(follow=False)
@@ -256,6 +312,7 @@ class WindowManager:
 
     def start(self) -> None:
         self._setup_screens()
+        self._bars.sync()
         self._started = True
         self._saved = saved_groups.load(paths.saved_groups_file())
         self._sync_status_bar()
@@ -284,6 +341,7 @@ class WindowManager:
             self._hotkeys.stop()
         if self._border is not None:
             self._border.hide()
+        self._bars.stop()
         try:
             self.save_groups()
         except Exception:
@@ -303,11 +361,48 @@ class WindowManager:
     def _setup_screens(self) -> None:
         previous = [s.group for s in self.screens]
         self.screens = [
-            Screen(self, i, rect, frame)
-            for i, (rect, frame) in enumerate(displays.screen_rects())
+            Screen(self, i, rect, frame, bar)
+            for i, (rect, frame, bar) in enumerate(self._screen_geometry())
         ]
         assign_groups(self.screens, self.groups, previous)
         self._current_screen = min(self._current_screen, len(self.screens) - 1)
+
+    def _screen_geometry(self) -> list[tuple[Rect, Rect, Any]]:
+        """(usable rect, frame, bar geometry or None) per display: a
+        display's bar takes its room from the rect its windows get."""
+        bars = [s.top for s in self.config.screens]
+        self.menu_bar_hidden = any(bars) and displays.menu_bar_hidden()
+        menu_bar = displays.menu_bar_height() if self.menu_bar_hidden else 0
+        out: list[tuple[Rect, Rect, Any]] = []
+        for i, d in enumerate(displays.screen_rects()):
+            bar = bars[i] if i < len(bars) else None
+            if bar is None:
+                out.append((d.rect, d.frame, None))
+                continue
+            geo = bar_geometry(
+                d.frame,
+                d.rect,
+                bar.size,
+                self.menu_bar_hidden,
+                d.notch,
+                menu_bar,
+            )
+            out.append((reserve(d.rect, geo.rect), d.frame, geo))
+        return out
+
+    def _update_screen_geometry(self) -> None:
+        """Re-measure the screens in place (a reloaded config's bars); if
+        the displays themselves changed, set them up afresh."""
+        dims = self._screen_geometry()
+        if len(dims) != len(self.screens):
+            self._setup_screens()
+            return
+        for screen, (rect, frame, bar) in zip(self.screens, dims, strict=True):
+            screen.rect, screen.frame, screen.bar = rect, frame, bar
+
+    def screens_changed(self) -> None:
+        """The displays, or the room on them, changed."""
+        self._on_screens_changed()
 
     def home_screen(self, group: Group) -> Screen:
         """Where a group belongs: its affine screen, else the primary one."""
@@ -320,6 +415,7 @@ class WindowManager:
     def _on_screens_changed(self) -> None:
         log.info("display configuration changed")
         self._setup_screens()
+        self._bars.sync()
         for g in self.groups:
             if (
                 g.screen is None
@@ -562,6 +658,8 @@ class WindowManager:
         """A click on a screen's desktop (no window under it) makes that
         screen current, as qtile's click-to-focus does, so the next window
         opens there. No window gets focus, so this is the only sign of it."""
+        if self._bars.contains(x, y):
+            return  # the bar's own click handles it
         self._desktop_click = None  # a click on a window: focus follows it
         screen = self._screen_at(x, y)
         if screen is None or desktop.window_at(x, y):
@@ -650,10 +748,15 @@ class WindowManager:
                 and after is not before
             ):
                 self.focus_window(after)
-            self.relayout()
-            self.update_status()
+            self.after_command()
         except Exception:
             log.exception("error running %r", key)
+
+    def after_command(self) -> None:
+        """After a command ran (a key, a click in the bar): lay out and
+        show the new state."""
+        self.relayout()
+        self.update_status()
 
     # ======================================================================
     # geometry primitives (used by Group)
@@ -836,14 +939,21 @@ class WindowManager:
 
     def update_status(self) -> None:
         self._schedule_border()  # its group, layout or screen may have changed
+        self._bars.schedule_redraw()
         ind = self.config.screen_indicator
         if self._status is not None and ind is not None and self.screens:
             focused = self.current_screen
             combined = format_status(self.screens, self.groups, ind, focused)
+            # a display with a bar shows its groups there, not here (its
+            # label would sit over the bar beside a camera notch)
             per_screen = [
                 (
                     s.frame,
-                    screen_status(s, self.screens, self.groups, ind, focused),
+                    []
+                    if s.bar is not None
+                    else screen_status(
+                        s, self.screens, self.groups, ind, focused
+                    ),
                 )
                 for s in self.screens
             ]

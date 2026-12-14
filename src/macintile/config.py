@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from macintile import color
+from macintile.bar import Bar
 
 
 class Key:
@@ -83,6 +84,20 @@ class Match:
             and self._cmp(self.title, win.title)
             and (self.func is None or bool(self.func(win)))
         )
+
+
+class Screen:
+    """A display's bar, like qtile's ``Screen``: ``screens[0]`` is the
+    main display, the others follow left to right. ``top``: its bar, or
+    None for none. Displays without an entry in ``screens`` get no bar."""
+
+    def __init__(self, top: Bar | None = None) -> None:
+        if top is not None and not isinstance(top, Bar):
+            raise ValueError(f"Screen: top is not a Bar: {top!r}")
+        self.top = top
+
+    def __repr__(self) -> str:
+        return f"<Screen top={self.top!r}>"
 
 
 class ScreenIndicator:

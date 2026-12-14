@@ -141,3 +141,24 @@ screen_indicator = ScreenIndicator(
     layout_color="#ffffff",  # the layout name
     focused_color=None,  # the focused screen's group; None: as the others
 )
+
+# A bar like qtile's, instead of (or as well as) the menu bar indicator:
+# best with the menu bar set to hide (see "The bar" in the README).
+#
+# from macintile import bar, widget
+# from macintile.config import Screen
+#
+# screens = [
+#     Screen(
+#         top=bar.Bar(
+#             [
+#                 widget.GroupBox(),
+#                 widget.CurrentLayout(),
+#                 widget.WindowName(),
+#                 widget.Spacer(),
+#                 widget.Clock(format="%a %d %b %H:%M"),
+#             ],
+#             24,
+#         )
+#     ),
+# ]

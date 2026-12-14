@@ -30,6 +30,7 @@ PYOBJC_MODULES = {
     "AppKit",
     "ApplicationServices",
     "CoreFoundation",
+    "CoreWLAN",
     "Foundation",
     "Quartz",
     "objc",

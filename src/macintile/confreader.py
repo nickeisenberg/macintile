@@ -6,13 +6,14 @@ import importlib
 import importlib.util
 import shutil
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 from macintile import default_config, paths
 from macintile import keys as keymod
-from macintile.config import Group, Key, Match, ScreenIndicator
+from macintile.config import Group, Key, Match, Screen, ScreenIndicator
 from macintile.errors import MacintileError
 from macintile.layout import Columns, Layout
 
@@ -36,6 +37,8 @@ class Config:
     layouts: list[Layout]
     float_rules: list[Match]
     screen_indicator: ScreenIndicator | None
+    screens: list[Screen] = field(default_factory=list)
+    widget_defaults: dict[str, Any] = field(default_factory=dict)
 
 
 def _load_module(path: Path | None) -> ModuleType:
@@ -90,6 +93,8 @@ def load(path: str | Path | None = None) -> Config:
         screen_indicator=getattr(
             module, "screen_indicator", ScreenIndicator()
         ),
+        screens=list(getattr(module, "screens", None) or []),
+        widget_defaults=dict(getattr(module, "widget_defaults", None) or {}),
     )
     validate(cfg)
     return cfg
@@ -110,6 +115,14 @@ def validate(cfg: Config) -> None:
     ind = cfg.screen_indicator
     if ind is not None and not isinstance(ind, ScreenIndicator):
         problems.append(f"screen_indicator: not a ScreenIndicator: {ind!r}")
+    for i, screen in enumerate(cfg.screens):
+        if not isinstance(screen, Screen):
+            problems.append(f"screens[{i}]: not a Screen: {screen!r}")
+        elif screen.top is not None:
+            try:
+                screen.top.configure(cfg.widget_defaults)
+            except ValueError as e:
+                problems.append(f"screens[{i}]: {e}")
     try:
         build_keymap(cfg.keys)
     except ConfigError as e:

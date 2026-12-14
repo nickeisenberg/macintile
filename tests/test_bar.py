@@ -1,0 +1,609 @@
+"""The bar's pure parts: where it goes, how its widgets are laid out, what
+each widget shows, and the config."""
+
+import threading
+import time
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+
+from macintile import confreader, widget
+from macintile.bar import Bar
+from macintile.barlayout import (
+    Block,
+    Notch,
+    bar_geometry,
+    hit,
+    layout,
+    reserve,
+    split_for_notch,
+    truncate,
+)
+from macintile.bars import _drawing
+from macintile.config import Group as GroupSpec
+from macintile.config import Screen as ScreenSpec
+from macintile.confreader import ConfigError
+from macintile.geometry import Rect
+from macintile.group import Group
+from macintile.layout import Columns, MonadTall
+from macintile.native.bar import Fill
+from macintile.native.wifi import WifiStatus
+from macintile.screen import Screen
+from macintile.widget.base import Context, Piece, Text
+
+WHITE = (1.0, 1.0, 1.0, 1.0)
+NO_CTX = cast(Context, None)  # widgets that ignore it
+
+# -- where the bar goes ------------------------------------------------------
+
+LAPTOP = Rect(0, 0, 1500, 1000)
+NOTCH = Notch(left=650, right=850, height=30)
+
+
+def test_hidden_menu_bar_beside_a_notch_fills_the_strip():
+    usable = Rect(0, 30, 1500, 970)  # macOS leaves the notch strip out
+    geo = bar_geometry(LAPTOP, usable, 24, True, NOTCH)
+    assert geo.rect == Rect(0, 0, 1500, 30)  # the notch's height, not 24
+    assert geo.spans == ((0, 650), (850, 1500))
+    assert reserve(usable, geo.rect) == usable  # no room lost
+
+
+def test_hidden_menu_bar_without_a_notch_takes_the_top():
+    frame = Rect(100, -1080, 1920, 1080)
+    geo = bar_geometry(frame, frame, 24, True, None)
+    assert geo.rect == Rect(100, -1080, 1920, 24)
+    assert geo.spans == ((0, 1920),)
+    assert reserve(frame, geo.rect) == Rect(100, -1056, 1920, 1056)
+
+
+def test_hidden_menu_bar_never_shows_below_the_bar():
+    frame = Rect(100, -1080, 1920, 1080)
+    assert bar_geometry(frame, frame, 24, True, None, 28).rect.h == 28
+    assert bar_geometry(frame, frame, 32, True, None, 28).rect.h == 32
+    usable = Rect(0, 30, 1500, 970)
+    geo = bar_geometry(LAPTOP, usable, 24, True, NOTCH, 31)
+    assert geo.rect == Rect(0, 0, 1500, 31)
+    assert reserve(usable, geo.rect) == Rect(0, 31, 1500, 969)
+
+
+def test_shown_menu_bar_puts_the_bar_below_it():
+    usable = Rect(0, 30, 1500, 970)
+    geo = bar_geometry(LAPTOP, usable, 24, False, NOTCH)
+    assert geo.rect == Rect(0, 30, 1500, 24)  # no split: under the notch
+    assert geo.spans == ((0, 1500),)
+    assert reserve(usable, geo.rect) == Rect(0, 54, 1500, 946)
+
+
+# -- laying out widgets ------------------------------------------------------
+
+
+def measure(text, w=None):
+    return 10.0 * len(text)  # every character 10pt wide
+
+
+def blocks(*widgets, pieces=None):
+    pieces = pieces or {}
+    return [
+        Block(i, w, pieces.get(i, [Piece(t)] if (t := _text(w)) else []))
+        for i, w in enumerate(widgets)
+    ]
+
+
+def _text(w):
+    return getattr(w, "text", "")
+
+
+def test_truncate():
+    assert truncate("hello", 50, measure) == "hello"
+    assert truncate("hello world", 60, measure) == "hello…"
+    assert truncate("hello", 10, measure) == "…"
+    assert truncate("hello", 5, measure) == ""
+
+
+def test_spacer_pushes_the_rest_right():
+    a = widget.TextBox("ab", padding=0)
+    b = widget.TextBox("cd", padding=0)
+    lay = layout(blocks(a, widget.Spacer(), b), [(0, 200)], measure)
+    xs = {p.text: p.x for p in lay.placed}
+    assert xs == {"ab": 0, "cd": 180}
+
+
+def test_stretching_window_name_is_cut_to_fit():
+    name = widget.WindowName(padding=0)
+    clock = widget.TextBox("12:00", padding=0)
+    bl = blocks(name, clock, pieces={0: [Piece("a very long title")]})
+    lay = layout(bl, [(0, 120)], measure)
+    texts = [p.text for p in lay.placed]
+    assert texts == ["a very…", "12:00"]
+    assert lay.placed[1].x == 70  # the clock keeps its room at the end
+
+
+def test_notch_splits_at_the_first_spacer():
+    left = widget.TextBox("L", padding=0)
+    right = widget.TextBox("R", padding=0)
+    bl = blocks(left, widget.Spacer(), right)
+    assert [len(g) for g in split_for_notch(bl, 2)] == [1, 1]
+    lay = layout(bl, [(0, 100), (150, 300)], measure)
+    xs = {p.text: p.x for p in lay.placed}
+    assert xs == {"L": 0, "R": 290}  # right of the notch, at its end
+
+
+def test_no_spacer_puts_everything_left_of_the_notch():
+    bl = blocks(widget.TextBox("A"), widget.TextBox("B"))
+    assert [len(g) for g in split_for_notch(bl, 2)] == [2, 0]
+
+
+def test_what_does_not_fit_is_left_out():
+    bl = blocks(widget.TextBox("abcd", padding=0), widget.TextBox("ef"))
+    lay = layout(bl, [(0, 30)], measure)
+    assert [p.text for p in lay.placed] == ["ab…"]
+    assert len(lay.boxes) == 1
+
+
+def test_hit_finds_the_piece_and_its_key():
+    gb = widget.GroupBox(padding=0, spacing=0)
+    bl = [Block(0, gb, [Piece("1", key="1"), Piece("2", key="2")])]
+    lay = layout(bl, [(0, 100)], measure)
+    assert hit(lay, 5) == (0, "1")
+    assert hit(lay, 15) == (0, "2")
+    assert hit(lay, 50) is None
+
+
+def test_drawing_fills_piece_backgrounds_under_the_text():
+    gb = widget.GroupBox(padding=0)
+    red = (1.0, 0.0, 0.0, 1.0)
+    bl = [Block(0, gb, [Piece("1", WHITE, red, "1", pad=4)])]
+    fills, texts = _drawing([gb], layout(bl, [(0, 100)], measure))
+    assert [(f.x, f.w, f.color) for f in fills] == [(0, 18, red)]
+    assert [(t.x, t.text) for t in texts] == [(4, "1")]
+
+
+def test_sep_is_a_centred_line():
+    sep = widget.Sep(
+        linewidth=2, size_percent=60, padding=5, foreground="#fff"
+    )
+    bl = [Block(0, sep, sep.pieces(NO_CTX))]
+    lay = layout(bl, [(0, 100)], measure)
+    assert [(b.x, b.w) for b in lay.boxes] == [(0, 12)]  # 5 + 2 + 5
+    fills, texts = _drawing([sep], lay)
+    assert fills == [Fill(5, 2, WHITE, 0.6)] and texts == []
+    with pytest.raises(ValueError):
+        widget.Sep(size_percent=150)
+
+
+# -- widgets -----------------------------------------------------------------
+
+
+class Win:
+    def __init__(self, name, app="App"):
+        self.name, self.app = name, app
+
+
+class FakeWM:
+    def __init__(self):
+        self.shown = []
+
+    def show_group(self, group, screen=None):
+        self.shown.append((group.name, screen.index if screen else None))
+
+
+def two_screens():
+    """Groups 1, 2 pinned to screen 0, 3 to screen 1, 4 to none."""
+    wm = FakeWM()
+    specs = [
+        GroupSpec("1", screen_affinity=0),
+        GroupSpec("2", screen_affinity=0),
+        GroupSpec("3", screen_affinity=1),
+        GroupSpec("4"),
+    ]
+    groups = [Group(None, s, [Columns(), MonadTall()]) for s in specs]
+    screens = [Screen(None, i, LAPTOP, LAPTOP) for i in range(2)]
+    screens[0].group, groups[0].screen = groups[0], screens[0]
+    screens[1].group, groups[2].screen = groups[2], screens[1]
+    return wm, screens, groups
+
+
+def ctx(wm, screens, groups, screen=0, focused=0):
+    return Context(wm, screens[screen], screens, groups, screens[focused])
+
+
+def test_groupbox_shows_the_screens_own_groups():
+    wm, screens, groups = two_screens()
+    groups[1].windows = [Win("x")]
+    gb = widget.GroupBox(
+        active="#ffffff",
+        inactive="#000000",
+        this_current_screen_border="#ff0000",
+        this_screen_border="#00ff00",
+        highlight_method="block",
+    )
+    pieces = gb.pieces(ctx(wm, screens, groups))
+    assert [p.text for p in pieces] == ["1", "2", "4"]
+    one, two, four = pieces
+    assert one.background == (1.0, 0.0, 0.0, 1.0)  # shown, focused screen
+    assert one.color == (0.0, 0.0, 0.0, 1.0)  # empty
+    assert two.background is None and two.color == WHITE  # has windows
+    assert four.background is None  # unpinned: on the main display's bar
+    other = gb.pieces(ctx(wm, screens, groups, screen=1))
+    assert [p.text for p in other] == ["3"]
+    assert other[0].background == (0.0, 1.0, 0.0, 1.0)  # not focused
+
+
+def test_groupbox_text_highlight_and_hide_unused():
+    wm, screens, groups = two_screens()
+    gb = widget.GroupBox(
+        highlight_method="text",
+        this_current_screen_border="#ff0000",
+        hide_unused=True,
+    )
+    pieces = gb.pieces(ctx(wm, screens, groups))
+    assert [p.text for p in pieces] == ["1"]
+    assert pieces[0].color == (1.0, 0.0, 0.0, 1.0)
+
+
+def test_groupbox_visible_groups():
+    wm, screens, groups = two_screens()
+    gb = widget.GroupBox(visible_groups=["3", "1"])
+    texts = [p.text for p in gb.pieces(ctx(wm, screens, groups))]
+    assert texts == ["3", "1"]
+
+
+def test_groupbox_click_shows_the_group_on_its_screen():
+    wm, screens, groups = two_screens()
+    gb = widget.GroupBox()
+    c = ctx(wm, screens, groups, screen=1)
+    gb.click(c, "2", 1)  # pinned to screen 0
+    gb.click(c, "4", 1)  # unpinned: this bar's screen
+    gb.click(c, "4", 3)  # right click: nothing
+    assert wm.shown == [("2", 0), ("4", 1)]
+
+
+def test_mouse_callbacks_run_instead():
+    wm, screens, groups = two_screens()
+    ran = []
+    gb = widget.GroupBox(mouse_callbacks={"Button1": ran.append})
+    gb.click(ctx(wm, screens, groups), "2", 1)
+    assert ran == [wm] and wm.shown == []
+    with pytest.raises(ValueError):
+        widget.TextBox("x", mouse_callbacks={"Left": print})
+
+
+def test_current_layout_and_its_click():
+    wm, screens, groups = two_screens()
+    cl = widget.CurrentLayout(fmt="[{}]")
+    c = ctx(wm, screens, groups)
+    assert cl.pieces(c) == [Piece("[columns]")]
+    cl.click(c, None, 1)
+    assert cl.pieces(c) == [Piece("[monadtall]")]
+
+
+def test_window_name():
+    wm, screens, groups = two_screens()
+    win = Win("README.md", app="Editor")
+    groups[0].windows = [win]
+    groups[0].focus_history = [win]
+    groups[0].floating = {win}
+    wn = widget.WindowName(fmt="{app}: {name}", empty_text="-")
+    assert wn.pieces(ctx(wm, screens, groups)) == [Piece("Editor: README.md")]
+    assert wn.pieces(ctx(wm, screens, groups, screen=1)) == [Piece("-")]
+    cur = widget.WindowName(for_current_screen=True)
+    assert cur.pieces(ctx(wm, screens, groups, screen=1)) == [
+        Piece("README.md")
+    ]
+
+
+def test_clock():
+    wm, screens, groups = two_screens()
+    c = ctx(wm, screens, groups)
+    assert widget.Clock(format="x%%").pieces(c) == [Piece("x%")]
+
+
+def wait_for(g):
+    """Poll a GenPollText and wait for its thread."""
+    g.poll()
+    for _ in range(200):
+        if g.changed:
+            g.changed = False
+            return
+        time.sleep(0.01)
+    raise AssertionError("the poll never finished")
+
+
+RED = (1.0, 0.0, 0.0, 1.0)
+
+
+def test_genpolltext_shows_strings_and_text():
+    results = iter(
+        [
+            "one",
+            Text("up", color="#f00"),
+            ["a", Text("b", background="#f00")],
+            None,
+        ]
+    )
+    g = widget.GenPollText(lambda: next(results))
+    assert g.pieces(NO_CTX) == []
+    wait_for(g)
+    assert g.pieces(NO_CTX) == [Piece("one")]
+    wait_for(g)
+    assert g.pieces(NO_CTX) == [Piece("up", RED)]
+    wait_for(g)
+    assert g.pieces(NO_CTX) == [Piece("a"), Piece("b", None, RED)]
+    wait_for(g)
+    assert g.pieces(NO_CTX) == []
+
+
+def test_genpolltext_errors_show_a_mark():
+    g = widget.GenPollText(lambda: 1 / 0)
+    wait_for(g)
+    assert g.pieces(NO_CTX) == [Piece("!")]
+    g = widget.GenPollText(lambda: 42)  # not a string or a Text
+    wait_for(g)
+    assert g.pieces(NO_CTX) == [Piece("!")]
+    with pytest.raises(ValueError, match="color"):
+        Text("x", color="red")
+
+
+def test_genpolltext_skips_a_poll_while_one_runs():
+    gate = threading.Event()
+    calls = []
+
+    def slow():
+        calls.append(1)
+        gate.wait(2)
+        return "done"
+
+    g = widget.GenPollText(slow)
+    g.poll()
+    g.poll()  # the first is still running: skipped
+    gate.set()
+    for _ in range(200):
+        if g.changed:
+            break
+        time.sleep(0.01)
+    assert calls == [1] and g.pieces(NO_CTX) == [Piece("done")]
+
+
+class FakeWifi:
+    def __init__(self, status):
+        self.value = status
+
+    def status(self, interface):
+        return self.value
+
+
+def test_wlan(monkeypatch):
+    from macintile.widget import wlan
+
+    w = widget.Wlan(format="{essid} {percent:2.0%} {rssi}")
+    backend = FakeWifi(WifiStatus(True, True, "home", -60))
+    monkeypatch.setattr(wlan, "_backend", backend)
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("home 80% -60")]
+    backend.value = WifiStatus(True, False, "", 0)
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("Disconnected")]
+    backend.value = WifiStatus(False, False, "", 0)
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("Wi-Fi off")]
+    assert wlan.quality(-30) == 1 and wlan.quality(-110) == 0
+    with pytest.raises(ValueError, match="format"):
+        widget.Wlan(format="{nope}")
+
+
+def test_broken_widget_shows_a_mark():
+    class Broken(widget.Widget):
+        def pieces(self, ctx):
+            raise RuntimeError("boom")
+
+    assert Broken().safe_pieces(NO_CTX) == [Piece("!")]
+
+
+# -- options and config ------------------------------------------------------
+
+
+def test_widget_defaults_fill_unset_options():
+    a = widget.TextBox("a", fontsize=20)
+    a.configure({"fontsize": 11, "foreground": "#000", "font": "Menlo"})
+    assert (a.fontsize, a.font) == (20, "Menlo")  # its own option wins
+    assert a.foreground == (0.0, 0.0, 0.0, 1.0)
+    with pytest.raises(ValueError, match="unknown option"):
+        a.configure({"colour": "#fff"})
+
+
+def test_bad_options_fail():
+    with pytest.raises(ValueError, match="foreground"):
+        widget.TextBox("a", foreground="red")
+    with pytest.raises(ValueError, match="highlight_method"):
+        widget.GroupBox(highlight_method="line")
+    with pytest.raises(ValueError, match="fmt"):
+        widget.CurrentLayout(fmt="{nope}")
+    with pytest.raises(ValueError, match="not a widget"):
+        Bar(cast(Any, ["x"]))
+    with pytest.raises(ValueError, match="size"):
+        Bar([], 0)
+    with pytest.raises(ValueError, match="not a Bar"):
+        ScreenSpec(top=cast(Any, "bar"))
+
+
+def test_config_with_bars(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile import bar, widget\n"
+        "from macintile.config import Screen\n"
+        "widget_defaults = dict(fontsize=11)\n"
+        "screens = [Screen(top=bar.Bar([widget.GroupBox()], 22)), Screen()]\n"
+    )
+    cfg = confreader.load(path)
+    assert len(cfg.screens) == 2 and cfg.screens[1].top is None
+    top = cfg.screens[0].top
+    assert top is not None and top.size == 22
+    assert top.widgets[0].fontsize == 11
+
+
+def test_config_bad_widget_defaults(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile import bar, widget\n"
+        "from macintile.config import Screen\n"
+        "widget_defaults = dict(size=11)\n"
+        "screens = [Screen(top=bar.Bar([widget.Clock()]))]\n"
+    )
+    with pytest.raises(ConfigError, match="unknown option"):
+        confreader.load(path)
+
+
+def test_default_config_has_no_bar():
+    from macintile import default_config
+
+    assert confreader.load(default_config.__file__).screens == []
+
+
+def test_panel_goes_under_the_widget_inside_the_display():
+    from macintile.native.menubaritem import panel_position
+
+    frame = Rect(0, 0, 1500, 1000)
+    panel = Rect(900, 0, 260, 360)  # where the app put it
+    assert panel_position(panel, Rect(300, 0, 80, 30), frame) == (300, 30)
+    # near the right edge: moved left to stay on the display
+    assert panel_position(panel, Rect(1400, 0, 80, 30), frame) == (1240, 30)
+
+
+def test_wlan_click_opens_the_wifi_menu():
+    opened = []
+    wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
+    c = cast(Context, SimpleNamespace(wm=wm))
+    w = widget.Wlan()
+    w.click(c, None, 3)  # right click: nothing
+    w.click(c, None, 1)
+    assert opened == [("com.apple.controlcenter", "com.apple.menuextra.wifi")]
+
+
+def test_option_alternates_are_left_out_of_menu_copies():
+    from macintile.native.menubaritem import alternate
+
+    # (key char, virtual key, modifiers), as Accessibility reports them
+    assert alternate((None, None, 0), (None, None, 10))  # Restart… / Restart
+    assert alternate(("Q", None, 1), ("Q", None, 3))  # Log Out… / Log Out
+    assert alternate(("⎋", 53, 2), ("⎋", 53, 3))  # Force Quit… / ... App
+    assert not alternate((None, None, 0), (None, None, 0))  # Sleep, Restart…
+    assert not alternate(("Q", None, 4), ("Q", None, 1))  # Lock, Log Out…
+
+
+def test_apple_logo_opens_the_apple_menu():
+    opened = []
+    wm = SimpleNamespace(open_apple_menu=lambda: opened.append(1))
+    c = cast(Context, SimpleNamespace(wm=wm))
+    logo = widget.AppleLogo()
+    assert logo.pieces(c) == [Piece("")]
+    logo.click(c, None, 3)
+    logo.click(c, None, 1)
+    assert opened == [1]
+
+
+class FakeBattery:
+    def __init__(self, status):
+        self.value: Any = status
+
+    def status(self):
+        return self.value
+
+
+def test_battery(monkeypatch):
+    from macintile.native.battery import BatteryStatus
+    from macintile.widget import battery
+
+    backend = FakeBattery(BatteryStatus(0.5, False, False, False, 95))
+    monkeypatch.setattr(battery, "_backend", backend)
+    b = widget.Battery(format="{char} {percent:2.0%} {hour}:{min:02d}")
+    b.poll()
+    assert b.pieces(NO_CTX) == [Piece("V 50% 1:35")]
+    backend.value = BatteryStatus(0.05, False, False, False, -1)
+    b.poll()
+    (low,) = b.pieces(NO_CTX)
+    assert low.text == "V 5% 0:00" and low.color == (1.0, 0.0, 0.0, 1.0)
+    backend.value = BatteryStatus(0.7, True, False, True, 30)
+    b.poll()
+    assert b.pieces(NO_CTX)[0].text.startswith("^ 70%")
+    backend.value = BatteryStatus(1.0, False, True, True, -1)
+    b.poll()
+    assert b.pieces(NO_CTX)[0].text.startswith("= 100%")
+    backend.value = None  # no battery
+    b.poll()
+    assert b.pieces(NO_CTX) == []
+
+
+def test_battery_click_opens_the_battery_menu():
+    opened = []
+    wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
+    widget.Battery().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
+    assert opened == [
+        ("com.apple.controlcenter", "com.apple.menuextra.battery")
+    ]
+
+
+def test_toggle_menu_bar_hides_and_shows_the_bars():
+    from macintile.bars import Bars, _Drawn
+
+    class Window:
+        hidden = False
+
+        def set_hidden(self, hidden):
+            self.hidden = hidden
+
+    bars = Bars(SimpleNamespace())
+    windows = [Window(), Window()]
+    for i, w in enumerate(windows):
+        bars._drawn[i] = _Drawn(Bar([]), cast(Any, w))
+    bars.toggle()
+    assert bars.hidden and all(w.hidden for w in windows)
+    assert not bars.contains(0, 0)  # clicks there go to the menu bar
+    bars.toggle()
+    assert not bars.hidden and not any(w.hidden for w in windows)
+
+
+def test_volume(monkeypatch):
+    from macintile.native.volume import VolumeStatus
+    from macintile.widget import volume
+
+    backend = FakeBattery(VolumeStatus(0.44, False))
+    monkeypatch.setattr(volume, "_backend", backend)
+    v = widget.Volume()
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("vol 44%")]
+    backend.value = VolumeStatus(0.44, True)
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("muted")]
+    backend.value = None
+    v.poll()
+    assert v.pieces(NO_CTX) == []
+
+
+@pytest.mark.parametrize(
+    "make, item",
+    [
+        (lambda: widget.Volume(), "com.apple.menuextra.sound"),
+        (lambda: widget.ControlCenter(), "com.apple.menuextra.controlcenter"),
+    ],
+)
+def test_control_center_widgets_open_their_menus(make, item):
+    opened = []
+    wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
+    make().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
+    assert opened == [("com.apple.controlcenter", item)]
+
+
+def test_a_second_click_closes_a_panel():
+    from macintile.native.menubaritem import _Panel, closing_click
+
+    battery = _Panel("battery", 7, (0, 0), (0, 33), seen=10.0)
+    # still open (an app that leaves it open on a click elsewhere): close
+    assert closing_click(battery, "battery", True, now=12.0) == "close"
+    # closed a moment ago, by this click (Control Center): leave it closed
+    assert closing_click(battery, "battery", False, now=10.1) == "closed"
+    # closed long ago: open it again
+    assert closing_click(battery, "battery", False, now=12.0) is None
+    # another item of the same app (sound, while battery's was open): open
+    assert closing_click(battery, "sound", False, now=10.1) is None
+    assert closing_click(None, "battery", False) is None

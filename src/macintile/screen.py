@@ -8,15 +8,24 @@ from typing import TYPE_CHECKING, Any
 from macintile.geometry import Rect
 
 if TYPE_CHECKING:
+    from macintile.barlayout import BarGeometry
     from macintile.group import Group
 
 
 class Screen:
-    def __init__(self, wm: Any, index: int, rect: Rect, frame: Rect) -> None:
+    def __init__(
+        self,
+        wm: Any,
+        index: int,
+        rect: Rect,
+        frame: Rect,
+        bar: BarGeometry | None = None,
+    ) -> None:
         self.wm = wm
         self.index = index
-        self.rect = rect  # usable area (no menu bar / Dock)
+        self.rect = rect  # usable area (no menu bar / Dock / bar)
         self.frame = frame  # whole display
+        self.bar = bar  # where its bar is, if it has one
         self.group: Group | None = None
 
     # -- commands (lazy.screen...) ------------------------------------------

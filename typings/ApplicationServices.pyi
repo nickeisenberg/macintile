@@ -10,12 +10,15 @@ class AXValueRef: ...
 # Errors (AXError)
 kAXErrorSuccess: int
 kAXErrorNotificationAlreadyRegistered: int
+kAXErrorCannotComplete: int
 
 # Attributes
+kAXChildrenAttribute: str
 kAXCloseButtonAttribute: str
 kAXFocusedApplicationAttribute: str
 kAXFocusedWindowAttribute: str
 kAXFrontmostAttribute: str
+kAXHelpAttribute: str
 kAXMainAttribute: str
 kAXMinimizedAttribute: str
 kAXPositionAttribute: str
