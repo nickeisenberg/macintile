@@ -1,0 +1,241 @@
+"""Where the bar goes on a display, and where its widgets go in it.
+
+Plain geometry, without AppKit, so it can be tested: text is measured by a
+``measure`` function the caller passes in (AppKit's, in the real bar).
+Coordinates are Accessibility ones (origin top-left, y down), as in
+``geometry``; x inside the bar counts from its left edge.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from typing import Any, NamedTuple
+
+from macintile.geometry import Rect
+from macintile.widget.base import Piece, Widget
+from macintile.widget.text import Spacer
+
+ELLIPSIS = "…"
+
+
+class Notch(NamedTuple):
+    """A display's camera notch: ``left`` is the width of the room left
+    of it, ``right`` the x (from the display's left edge) where the room
+    right of it starts, ``height`` the strip's height."""
+
+    left: float
+    right: float
+    height: float
+
+
+class BarGeometry(NamedTuple):
+    """Where a bar is (``rect``), and the spans of it widgets may use
+    (two, either side of a notch, or one)."""
+
+    rect: Rect
+    spans: tuple[tuple[float, float], ...]
+
+
+def bar_geometry(
+    frame: Rect,
+    usable: Rect,
+    size: float,
+    menu_bar_hidden: bool,
+    notch: Notch | None,
+    menu_bar_height: float = 0,
+) -> BarGeometry:
+    """Where a ``size`` tall bar goes on a display with full ``frame`` and
+    ``usable`` area (no menu bar, no Dock).
+
+    The menu bar hidden, the bar takes the top of the display; beside a
+    notch it fills the strip there, at the strip's height, split around
+    the notch. Then it is at least ``menu_bar_height`` tall, so the menu
+    bar, coming down under it, doesn't show below it. The menu bar
+    showing, the bar goes just below it."""
+    if not menu_bar_hidden:
+        return BarGeometry(
+            Rect(frame.x, usable.y, frame.w, size), ((0.0, frame.w),)
+        )
+    if notch is not None and 0 < notch.left < notch.right < frame.w:
+        return BarGeometry(
+            Rect(
+                frame.x, frame.y, frame.w, max(notch.height, menu_bar_height)
+            ),
+            ((0.0, notch.left), (notch.right, frame.w)),
+        )
+    return BarGeometry(
+        Rect(frame.x, frame.y, frame.w, max(size, menu_bar_height)),
+        ((0.0, frame.w),),
+    )
+
+
+def reserve(usable: Rect, bar: Rect) -> Rect:
+    """``usable`` less the room a bar at its top takes."""
+    top = max(usable.y, bar.bottom)
+    if top <= usable.y:
+        return usable
+    return Rect(usable.x, top, usable.w, max(1, usable.bottom - top))
+
+
+# -- the widgets in the bar ---------------------------------------------------
+
+
+class Block(NamedTuple):
+    """A widget, ready to be laid out: its pieces, already drawn."""
+
+    slot: int  # the widget's place in the bar's widget list
+    widget: Widget
+    pieces: list[Piece]
+
+
+class Placed(NamedTuple):
+    """A piece of text placed in the bar: ``x``, ``w`` its box (with its
+    ``pad``), the text (cut short if it had to be)."""
+
+    slot: int
+    x: float
+    w: float
+    text: str
+    piece: Piece
+
+
+class Box(NamedTuple):
+    """A widget's place in the bar."""
+
+    slot: int
+    x: float
+    w: float
+
+
+class Layout(NamedTuple):
+    boxes: list[Box]
+    placed: list[Placed]
+
+
+Measure = Callable[[str, Widget], float]
+
+
+def truncate(text: str, width: float, measure: Callable[[str], float]) -> str:
+    """``text``, cut short with "…" to fit ``width``; "" if not even
+    that fits."""
+    if measure(text) <= width:
+        return text
+    lo, hi = 0, len(text)  # the longest prefix that fits, with the "…"
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if measure(text[:mid] + ELLIPSIS) <= width:
+            lo = mid
+        else:
+            hi = mid - 1
+    if lo == 0:
+        return ELLIPSIS if measure(ELLIPSIS) <= width else ""
+    return text[:lo].rstrip() + ELLIPSIS
+
+
+def _piece_width(p: Piece, w: Widget, measure: Measure) -> float:
+    return measure(p.text, w) + 2 * p.pad
+
+
+def _natural(b: Block, measure: Measure) -> float:
+    """A widget's own width: its pieces and its padding; a fixed Spacer's
+    length."""
+    if isinstance(b.widget, Spacer) and b.widget.length is not None:
+        return float(b.widget.length)
+    if not b.pieces:
+        return 0.0
+    content = sum(_piece_width(p, b.widget, measure) for p in b.pieces)
+    return content + 2 * b.widget.padding
+
+
+def _is_notch_spacer(b: Block) -> bool:
+    return isinstance(b.widget, Spacer) and b.widget.stretch
+
+
+def split_for_notch(
+    blocks: Sequence[Block], n_spans: int
+) -> list[list[Block]]:
+    """The widgets for each span: with two (a notch), those before the
+    first stretching Spacer go left, those after it right."""
+    if n_spans < 2:
+        return [list(blocks)]
+    for i, b in enumerate(blocks):
+        if _is_notch_spacer(b):
+            return [list(blocks[:i]), list(blocks[i + 1 :])]
+    return [list(blocks), []]
+
+
+def _place_span(
+    blocks: list[Block],
+    start: float,
+    end: float,
+    measure: Measure,
+    align_right: bool,
+    out: Layout,
+) -> None:
+    avail = end - start
+    widths = {b.slot: _natural(b, measure) for b in blocks}
+    stretchy = [b for b in blocks if b.widget.stretch]
+    fixed = sum(widths[b.slot] for b in blocks if not b.widget.stretch)
+    free = avail - fixed
+    if stretchy:
+        share = max(0.0, free / len(stretchy))
+        for b in stretchy:
+            widths[b.slot] = share
+        free = 0.0
+    x = start + (max(0.0, free) if align_right else 0.0)
+    for b in blocks:
+        w = widths[b.slot]
+        if x + w > end + 0.5:  # no room left: drop the rest
+            if b.widget.stretch or x >= end:
+                break
+            w = end - x  # cut the last widget short
+        out.boxes.append(Box(b.slot, x, w))
+        _place_pieces(b, x, w, measure, out)
+        x += w
+
+
+def _place_pieces(
+    b: Block, x: float, w: float, measure: Measure, out: Layout
+) -> None:
+    pad = b.widget.padding
+    px = x + pad
+    end = x + w - pad
+    for p in b.pieces:
+        pw = _piece_width(p, b.widget, measure)
+        if px + pw > end + 0.5:
+            room = end - px - 2 * p.pad
+            text = truncate(p.text, room, lambda t: measure(t, b.widget))
+            if text:
+                tw = measure(text, b.widget) + 2 * p.pad
+                out.placed.append(Placed(b.slot, px, tw, text, p))
+            break
+        out.placed.append(Placed(b.slot, px, pw, p.text, p))
+        px += pw
+
+
+def layout(
+    blocks: Sequence[Block],
+    spans: Sequence[tuple[float, float]],
+    measure: Measure,
+) -> Layout:
+    """Place the widgets in the bar's spans, left to right. Stretching
+    widgets (WindowName, Spacer) share the free room. With no stretching
+    widget, the span right of a notch puts its widgets at its right end.
+    What doesn't fit is cut short ("…") or left out."""
+    out = Layout([], [])
+    groups = split_for_notch(blocks, len(spans))
+    for i, (span, group) in enumerate(zip(spans, groups, strict=False)):
+        _place_span(group, span[0], span[1], measure, i > 0, out)
+    return out
+
+
+def hit(lay: Layout, x: float) -> tuple[int, Any] | None:
+    """The widget (its slot) and the key of the piece at ``x``, if any
+    widget is there."""
+    for box in lay.boxes:
+        if box.x <= x < box.x + box.w:
+            for p in lay.placed:
+                if p.slot == box.slot and p.x <= x < p.x + p.w:
+                    return box.slot, p.piece.key
+            return box.slot, None
+    return None

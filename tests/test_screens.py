@@ -5,6 +5,7 @@ current."""
 from types import SimpleNamespace
 from typing import Any, cast
 
+from macintile.bars import Bars
 from macintile.config import Group as GroupSpec
 from macintile.geometry import Rect
 from macintile.group import Group
@@ -49,6 +50,7 @@ class WM(WindowManager):
         self.windows = {}
         self._focused = None
         self._border = None  # no OS: nothing to draw
+        self._bars = Bars(self)  # none configured: draws nothing
         self._current_screen = 0
         self._sticky_screen = None
         self._desktop_click = None

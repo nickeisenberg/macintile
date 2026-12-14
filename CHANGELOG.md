@@ -15,6 +15,19 @@ macintile master branch:
         macintile quitting writes them to
         `~/.local/state/macintile/groups.json`, and the next one puts each
         window back, as long as its app kept running
+      - a bar like qtile's (`screens = [Screen(top=bar.Bar([...]))]`)
+        and `widget_defaults`; with the menu bar set to hide it takes the
+        menu bar's place, over it, split around a MacBook's camera notch;
+        `lazy.toggle_menu_bar()` hides the bars to reach the menu bar
+      - widgets GroupBox, CurrentLayout, WindowName, Clock, Spacer, Sep,
+        TextBox, GenPollText (your function's text, coloured with `Text`,
+        run in a thread), AppleLogo (opens the Apple menu), and Wlan,
+        Volume, Battery and ControlCenter, whose clicks open the system's
+        Wi-Fi, sound and battery menus and Control Center
+      - `lazy.open_menu_bar_item("SomeApp")` opens an app's menu bar
+        menu, under the clicked widget when run from the bar, so apps
+        that live in the menu bar stay in reach with it hidden
+      - on a display with a bar, the screen indicator shows nothing
     * bugfixes
 
 macintile 0.3.0, released 2026-12-12:

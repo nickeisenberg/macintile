@@ -11,3 +11,9 @@ def CFRunLoopAddSource(
 def CFRunLoopRemoveSource(
     rl: CFRunLoopRef, source: CFRunLoopSourceRef, mode: str
 ) -> None: ...
+
+# Preferences
+kCFPreferencesAnyApplication: str
+
+def CFPreferencesAppSynchronize(app: str) -> bool: ...
+def CFPreferencesCopyAppValue(key: str, app: str) -> object: ...

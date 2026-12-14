@@ -24,6 +24,7 @@ dependencies = [
     "pyobjc-framework-Cocoa>=10",
     "pyobjc-framework-Quartz>=10",
     "pyobjc-framework-ApplicationServices>=10",
+    "pyobjc-framework-CoreWLAN>=10",
     "argcomplete>=3",
 ]
 
