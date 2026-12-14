@@ -24,7 +24,7 @@ from macintile.native.border import Border
 from macintile.native.events import observe_screens
 from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
 from macintile.native.statusbar import StatusBar
-from macintile.rules import Kind, classify
+from macintile.rules import Kind, classify, wants_center
 from macintile.screen import Screen, affine_screen, assign_groups
 from macintile.status import format_status, screen_status
 from macintile.window import Window
@@ -387,6 +387,17 @@ class WindowManager:
             self.hide_window(win, self.home_screen(group))
         if initial and kind == "float":
             self._rescue(win, group)
+        elif (
+            not initial
+            and kind == "float"
+            and saved is None
+            and group.screen is not None
+            and wants_center(axw, self.config.float_rules)
+        ):
+            frame = win.ax.frame()
+            if frame is not None:
+                r = group.screen.rect.centered_size(frame.w, frame.h)
+                win.ax.move(r.x, r.y)
         return group
 
     def _rescue(self, win: Window, group: Group) -> None:

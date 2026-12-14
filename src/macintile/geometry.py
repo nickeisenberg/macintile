@@ -61,6 +61,12 @@ class Rect:
             and abs(self.h - other.h) <= tol
         )
 
+    def centered_size(self, w: float, h: float) -> Rect:
+        """A ``w`` x ``h`` rect centred in this one."""
+        return Rect(
+            self.x + (self.w - w) / 2, self.y + (self.h - h) / 2, w, h
+        ).rounded()
+
     def centered(self, frac_w: float, frac_h: float) -> Rect:
         """A rect of the given fraction of this one's size, centred in it."""
         w, h = self.w * frac_w, self.h * frac_h
