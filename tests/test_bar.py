@@ -583,7 +583,6 @@ def test_volume(monkeypatch):
 @pytest.mark.parametrize(
     "make, item",
     [
-        (lambda: widget.Volume(), "com.apple.menuextra.sound"),
         (lambda: widget.ControlCenter(), "com.apple.menuextra.controlcenter"),
     ],
 )
@@ -592,6 +591,80 @@ def test_control_center_widgets_open_their_menus(make, item):
     wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
     make().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
     assert opened == [("com.apple.controlcenter", item)]
+
+
+class FakeSound:
+    """The volume backend: records what the menu sets."""
+
+    def __init__(self):
+        from macintile.native.volume import Output, VolumeStatus
+
+        self.calls = []
+        self.value: VolumeStatus | None = VolumeStatus(0.5, False)
+        self.devices = [
+            Output(1, "Speakers", True),
+            Output(2, "Headset", False),
+        ]
+
+    def status(self):
+        return self.value
+
+    def outputs(self):
+        return self.devices
+
+    def set_volume(self, v):
+        self.calls.append(("volume", v))
+
+    def set_muted(self, m):
+        self.calls.append(("muted", m))
+
+    def set_output(self, d):
+        self.calls.append(("output", d))
+
+    def open_settings(self):
+        self.calls.append(("settings",))
+
+
+def test_volume_click_shows_its_own_menu(monkeypatch):
+    from macintile.popup import Item, Separator, Slider
+    from macintile.widget import volume
+
+    sound = FakeSound()
+    monkeypatch.setattr(volume, "_backend", sound)
+    shown = []
+    wm = SimpleNamespace(show_popup=shown.append)
+    widget.Volume().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
+    (menu,) = shown
+    slider, mute, sep, heading, speakers, headset, sep2, settings = menu
+    assert isinstance(slider, Slider) and slider.value == 0.5
+    assert mute.title == "Mute" and not mute.checked
+    assert isinstance(sep, Separator) and isinstance(sep2, Separator)
+    assert heading == Item("Output")  # a heading: nothing to run
+    assert speakers.title == "Speakers" and speakers.checked
+    assert headset.title == "Headset" and not headset.checked
+    slider.on_change(0.25)
+    mute.action()
+    headset.action()
+    settings.action()
+    assert sound.calls == [
+        ("volume", 0.25),
+        ("muted", True),
+        ("output", 2),
+        ("settings",),
+    ]
+
+
+def test_volume_menu_without_a_settable_output(monkeypatch):
+    from macintile.popup import Item
+    from macintile.widget import volume
+
+    sound = FakeSound()
+    sound.value = None
+    sound.devices = []
+    monkeypatch.setattr(volume, "_backend", sound)
+    assert [
+        e.title for e in widget.Volume().menu() if isinstance(e, Item)
+    ] == ["Sound Settings…"]
 
 
 def test_a_second_click_closes_a_panel():
