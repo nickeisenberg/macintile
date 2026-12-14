@@ -54,12 +54,16 @@ class Group:
 class Match:
     """Matches windows, e.g. for ``float_rules``. Strings match exactly,
     compiled regexes with ``search``, ``func`` is called with the window.
-    All given fields must match."""
+    All given fields must match.
+
+    ``center``: in ``float_rules``, a new window this rule floats is
+    centred on its screen, keeping its own size. Not used for matching."""
 
     app: str | re.Pattern[str] | None = None
     bundle_id: str | re.Pattern[str] | None = None
     title: str | re.Pattern[str] | None = None
     func: Callable[[Any], bool] | None = field(default=None, repr=False)
+    center: bool = False
 
     @staticmethod
     def _cmp(pattern: str | re.Pattern[str] | None, value: str | None) -> bool:

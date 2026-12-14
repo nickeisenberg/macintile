@@ -31,3 +31,8 @@ def classify(win: Any, float_rules: Iterable[Match]) -> Kind | None:
     if subrole in FLOATING_SUBROLES:
         return "float"
     return None
+
+
+def wants_center(win: Any, float_rules: Iterable[Match]) -> bool:
+    """True if a float rule with ``center=True`` matches ``win``."""
+    return any(rule.center and rule.compare(win) for rule in float_rules)

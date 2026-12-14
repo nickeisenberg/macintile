@@ -2,6 +2,7 @@
 joins the group shown there; a click on a screen's desktop makes it
 current."""
 
+from types import SimpleNamespace
 from typing import Any, cast
 
 from macintile.config import Group as GroupSpec
@@ -53,6 +54,7 @@ class WM(WindowManager):
         self._desktop_click = None
         self._user_moved = False
         self._saved = {}
+        self.config = SimpleNamespace(float_rules=[])
 
     def hide_window(self, win, screen, force=False):
         self.hidden_on[win] = screen

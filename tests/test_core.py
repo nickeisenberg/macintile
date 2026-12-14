@@ -7,7 +7,7 @@ from macintile.config import Match, ScreenIndicator
 from macintile.geometry import Rect
 from macintile.group import Group
 from macintile.layout import Columns
-from macintile.rules import classify
+from macintile.rules import classify, wants_center
 from macintile.screen import Screen, affine_screen, assign_groups
 from macintile.status import format_status, screen_status, text_of
 
@@ -35,6 +35,21 @@ def test_classify():
     assert classify(AXStub(role="AXSheet"), []) is None
     rules = [Match(app="Calculator")]
     assert classify(AXStub(app_name="Calculator"), rules) == "float"
+
+
+def test_wants_center():
+    rules = [Match(app="Calculator"), Match(title="powermenu", center=True)]
+    assert wants_center(AXStub(title="powermenu"), rules)
+    assert not wants_center(AXStub(app_name="Calculator"), rules)
+    assert not wants_center(AXStub(title="other"), rules)
+    # center is not part of matching
+    assert Match(title="x", center=True).compare(AXStub(title="x"))
+
+
+def test_centered_size():
+    assert Rect(100, 50, 1000, 800).centered_size(400, 200) == Rect(
+        400, 350, 400, 200
+    )
 
 
 class Win:
