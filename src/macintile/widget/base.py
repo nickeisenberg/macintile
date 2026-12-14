@@ -114,10 +114,6 @@ class Context:
 
 Callback = Callable[[Any], Any]  # a lazy command, or fn(wm)
 
-# the app whose icons in the menu bar are the system's own (Wi-Fi, sound,
-# battery, Control Center): ``wm.open_menu_bar_item(CONTROL_CENTER, id)``
-CONTROL_CENTER = "com.apple.controlcenter"
-
 
 class Widget:
     """Options every widget takes: ``font``, ``fontsize``, ``foreground``,

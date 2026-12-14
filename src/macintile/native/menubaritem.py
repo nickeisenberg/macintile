@@ -64,14 +64,10 @@ PANEL_WAIT = 1.5  # seconds to wait for an app's panel to appear
 PANEL_POLL = 0.03
 MENU_DEPTH = 4  # submenus deeper than this are left out
 
-PANEL_RETRY = 0.5  # seconds: no panel by then, the press closed one: again
 PANEL_WATCH = 0.05  # seconds between looks at a moved panel
 PANEL_SETTLE = 0.6  # seconds an app may still move its new panel itself
 JUST_CLOSED = 0.3  # seconds: a panel closed this recently, the click did it
 CLOSE_DELAY = 0.15  # seconds the app gets to close its panel on a click
-EDGE_REST = 0.05  # seconds at the top edge that bring the menu bar down
-MENU_BAR_WAIT = 0.6  # seconds to wait for the menu bar to come down
-MENU_BAR_LEVEL = 24  # the system menu bar's window layer
 
 
 @dataclass
@@ -166,7 +162,7 @@ def open_menu(item: Any, anchor: Rect | None, frame: Rect | None) -> bool:
         runloop.call_later(CLOSE_DELAY, _close, pid, item)
     else:
         _put_back(pid)
-        _with_menu_bar_down(frame, _open_panel, pid, item, anchor, frame)
+        _open_panel(pid, item, anchor, frame)
     return True
 
 
@@ -343,62 +339,6 @@ def closing_click(
     return "closed" if now - panel.seen < JUST_CLOSED else None
 
 
-# -- the menu bar, brought down --------------------------------------------
-
-
-def menu_bar_down(frame: Rect) -> bool:
-    """Whether the system menu bar shows at the top of the display."""
-    infos = Quartz.CGWindowListCopyWindowInfo(
-        Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID
-    )
-    for info in infos or ():
-        if info.get("kCGWindowLayer") != MENU_BAR_LEVEL:
-            continue
-        if info.get("kCGWindowOwnerName") != "Window Server":
-            continue
-        b = info.get("kCGWindowBounds") or {}
-        x = b.get("X", 0) + b.get("Width", 0) / 2
-        if b.get("Y") == frame.y and frame.x <= x < frame.right:
-            return True
-    return False
-
-
-def _move_pointer(x: float, y: float) -> None:
-    event = Quartz.CGEventCreateMouseEvent(
-        None, Quartz.kCGEventMouseMoved, Quartz.CGPoint(x, y), 0
-    )
-    Quartz.CGEventPost(Quartz.kCGHIDEventTap, event)
-
-
-def _with_menu_bar_down(frame: Rect | None, then: Any, *args: Any) -> None:
-    """Run ``then(*args)`` once the menu bar is down on the display: if it
-    isn't, the pointer rests at the top edge a moment (straight up from
-    where it is), which brings it down, and goes back."""
-    if frame is None or menu_bar_down(frame):
-        then(*args)
-        return
-    home = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
-    x = min(max(home.x, frame.x), frame.right - 1)
-    _move_pointer(x, frame.y)
-
-    def back() -> None:
-        _move_pointer(home.x, home.y)
-        _wait_for_menu_bar(frame, MENU_BAR_WAIT, then, args)
-
-    runloop.call_later(EDGE_REST, back)
-
-
-def _wait_for_menu_bar(
-    frame: Rect, left: float, then: Any, args: tuple[Any, ...]
-) -> None:
-    if menu_bar_down(frame) or left <= 0:
-        then(*args)
-        return
-    runloop.call_later(
-        PANEL_POLL, _wait_for_menu_bar, frame, left - PANEL_POLL, then, args
-    )
-
-
 # -- opening, closing --------------------------------------------------------
 
 
@@ -418,9 +358,7 @@ def _move_new_panel(
     waited: float,
 ) -> None:
     """Move the window the press opened under the widget, once it is
-    there. None by ``PANEL_RETRY``: the app had one open (where nobody saw
-    it), which the press closed, so press again; give up at
-    ``PANEL_WAIT``."""
+    there; give up at ``PANEL_WAIT``."""
     for win in _windows(pid):
         if win.wid is None or win.wid in before or not _on_screen(win.wid):
             continue
@@ -442,9 +380,6 @@ def _move_new_panel(
         log.debug("menu bar item: moved its panel to %s, %s", x, y)
         _watch(pid, panel, win)
         return
-    if waited < PANEL_RETRY <= waited + PANEL_POLL:
-        log.debug("menu bar item: no panel; pressing again")
-        press(item)
     if waited < PANEL_WAIT:
         runloop.call_later(
             PANEL_POLL,
