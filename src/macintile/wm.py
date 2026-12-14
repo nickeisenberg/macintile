@@ -48,6 +48,8 @@ DESKTOP_CLICK_HOLDS = 1.0  # seconds; see _on_click
 CLICK_SYNC = 0.1  # seconds after a click on a window to read the focus
 STICKY_CLICK_SLACK = 0.05  # seconds: a click this close to it took focus
 FLOAT_SIZE = (0.6, 0.7)  # of the screen, for windows made floating
+PLACE_AGAIN = 0.2  # s before a window that came out short is placed again
+PLACE_TRIES = 2  # how many times
 MOVE_SETTLE = 0.3  # s without moves (and mouse up) before a drag counts
 BORDER_RADIUS = 10  # a border's corners when macOS won't say the window's
 
@@ -804,6 +806,11 @@ class WindowManager:
         if got is None:
             return False
         r = rect.rounded()
+        win.placed = r
+        if _short_of(got, r):
+            # moved onto another display, an app may size it for the one
+            # it was on (a new window, say): once it knows, again
+            runloop.call_later(PLACE_AGAIN, self._place_again, win, r, 1)
         mw, mh = win.min_size
         if got.w > r.w + 1 and got.w > mw:
             mw = got.w
@@ -814,6 +821,21 @@ class WindowManager:
         log.debug("%r: minimum size %gx%g", win, mw, mh)
         win.min_size = (mw, mh)
         return True
+
+    def _place_again(self, win: Window, r: Rect, tries: int) -> None:
+        """Set a window's frame again if it came out smaller than its
+        place, or elsewhere; a few times, while it is still meant there."""
+        if win.group is None or win.hidden or win.placed != r:
+            return  # closed, parked or placed anew since
+        got = win.ax.frame()
+        if got is None or not _short_of(got, r):
+            return
+        log.debug("%r came out at %s, not %s: placing it again", win, got, r)
+        win.ax.set_frame(r)
+        if tries < PLACE_TRIES:
+            runloop.call_later(
+                PLACE_AGAIN, self._place_again, win, r, tries + 1
+            )
 
     def hide_window(
         self, win: Window, screen: Screen, force: bool = False
@@ -1031,3 +1053,14 @@ class WindowManager:
         if radius is None:
             radius = BORDER_RADIUS
         self._border.show(frame, wid, width, rgba, radius)
+
+
+def _short_of(got: Rect, r: Rect) -> bool:
+    """Whether a window came out smaller than ``r``, or not at it (larger
+    is the app's minimum size, which ``place_window`` learns)."""
+    return (
+        got.w < r.w - 1
+        or got.h < r.h - 1
+        or abs(got.x - r.x) > 1
+        or abs(got.y - r.y) > 1
+    )
