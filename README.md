@@ -218,6 +218,7 @@ manager.
 | `lazy.spawn("cmd")` | run a shell command (`open -a App` for apps) |
 | `lazy.open_menu_bar_item("App", item=None)` | open an app's menu bar menu; `item`: which of its icons, by identifier (see [the bar](#the-bar)) |
 | `lazy.open_apple_menu()` | open the Apple menu (from a click in the bar, under the clicked widget) |
+| `lazy.open_settings(page="")` | open System Settings at a page: `"wifi"`, `"bluetooth"`, `"sound"`, `"displays"`, `"focus"`, `"battery"`, `"control_center"`; `""` the app |
 | `lazy.toggle_menu_bar()` | hide the bars, to reach the system menu bar there; again to show them |
 | `lazy.next_layout()`, `lazy.prev_layout()` | |
 | `lazy.focus_screen(1)`, `lazy.next_screen()`, `lazy.prev_screen()` | |
@@ -478,12 +479,8 @@ bundle id) opens that icon's menu, and from a click in the bar it opens
 under the clicked widget: macintile reads a standard menu through
 Accessibility and shows it there, pressing the item you pick in the
 app's own menu; an app that opens a panel instead has its panel moved
-there, and a second click closes it. Control Center's panels (Wi-Fi,
-sound, battery) show only while the menu bar is down, so macintile
-brings it down first, behind the bar: the pointer jumps to the top edge
-for an instant. An app with several icons takes `item`, the icon's identifier:
-the system's own are Control Center's (`"com.apple.controlcenter"`),
-e.g. `item="com.apple.menuextra.sound"`. Give it to any widget:
+there, and a second click closes it. An app with several icons takes
+`item`, the icon's identifier. Give it to any widget:
 
 ```python
 widget.TextBox(
@@ -518,10 +515,10 @@ widget.GenPollText(tunnel, update_interval=5)
 | `TextBox` | fixed text |
 | `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
 | `AppleLogo` | the Apple logo; a click opens the Apple menu under it |
-| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm) and `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty); `disconnected_message`, `off_message`; `interface`; a click opens the system's Wi-Fi menu |
+| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm) and `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty); `disconnected_message`, `off_message`; `interface`; a click opens its own menu: Wi-Fi on/off, the network, signal, IP address and router, Wi-Fi Settings… (to join another network) |
 | `Volume` | the output volume: `format` with `{percent}` (0..1), `mute_message` while muted; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
-| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{hour}` and `{min}` (to empty, or to full while charging); below `low_percentage` on battery, in `low_foreground`; a click opens the system's battery menu (with the battery icon on in Control Center's settings) |
-| `ControlCenter` | `text` (default `☰`); a click opens Control Center under it |
+| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{hour}` and `{min}` (to empty, or to full while charging); below `low_percentage` on battery, in `low_foreground`; a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
+| `ControlCenter` | `text` (default `☰`); a click opens a menu of System Settings pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control Center |
 
 Every widget also takes `font`, `fontsize`, `foreground`, `background`
 and `padding`, falling back to `widget_defaults`. A misspelled option or

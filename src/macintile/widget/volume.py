@@ -51,9 +51,9 @@ class Volume(Widget):
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1 and _backend is not None:
-            ctx.wm.show_popup(self.menu())
+            ctx.wm.show_popup(self.menu(ctx.wm))
 
-    def menu(self) -> list[Entry]:
+    def menu(self, wm: Any) -> list[Entry]:
         b = _backend
         s = b.status()
         entries: list[Entry] = []
@@ -71,7 +71,9 @@ class Volume(Widget):
                 for o in outputs
             ]
             entries.append(Separator())
-        entries.append(Item("Sound Settings…", b.open_settings))
+        entries.append(
+            Item("Sound Settings…", lambda: wm.open_settings("sound"))
+        )
         return entries
 
 

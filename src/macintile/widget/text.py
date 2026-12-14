@@ -8,8 +8,8 @@ import time
 from collections.abc import Callable
 from typing import Any
 
+from macintile.popup import Entry, Item, Separator
 from macintile.widget.base import (
-    CONTROL_CENTER,
     Context,
     Piece,
     Widget,
@@ -133,8 +133,9 @@ class AppleLogo(Widget):
 
 
 class ControlCenter(Widget):
-    """Control Center's icon; a click opens Control Center under it, as
-    its icon in the menu bar does. ``text``: what it shows."""
+    """A system menu; a click opens a menu under it of System Settings
+    pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control
+    Center. ``text``: what it shows."""
 
     def __init__(self, text: str = "\u2630", **kwargs: Any) -> None:
         super().__init__(**kwargs)
@@ -145,9 +146,23 @@ class ControlCenter(Widget):
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1:
-            ctx.wm.open_menu_bar_item(
-                CONTROL_CENTER, "com.apple.menuextra.controlcenter"
-            )
+            ctx.wm.show_popup(self.menu(ctx.wm))
+
+    def menu(self, wm: Any) -> list[Entry]:
+        def page(title: str, name: str) -> Item:
+            return Item(title, lambda: wm.open_settings(name))
+
+        return [
+            page("Wi-Fi…", "wifi"),
+            page("Bluetooth…", "bluetooth"),
+            page("Sound…", "sound"),
+            page("Displays…", "displays"),
+            page("Focus…", "focus"),
+            page("Battery…", "battery"),
+            page("Control Center…", "control_center"),
+            Separator(),
+            page("System Settings…", ""),
+        ]
 
 
 class Sep(Widget):
