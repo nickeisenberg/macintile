@@ -45,6 +45,7 @@ log = logging.getLogger(__name__)
 FOCUS_DELAY = 0.02  # coalesce bursts of focus notifications
 REFOCUS_AFTER_CLOSE = 1.0  # seconds; see _follow_into_hidden_group
 DESKTOP_CLICK_HOLDS = 1.0  # seconds; see _on_click
+CLICK_SYNC = 0.1  # seconds after a click on a window to read the focus
 FLOAT_SIZE = (0.6, 0.7)  # of the screen, for windows made floating
 MOVE_SETTLE = 0.3  # s without moves (and mouse up) before a drag counts
 BORDER_RADIUS = 10  # a border's corners when macOS won't say the window's
@@ -675,7 +676,12 @@ class WindowManager:
             return  # the bar's own click handles it
         self._desktop_click = None  # a click on a window: focus follows it
         screen = self._screen_at(x, y)
-        if screen is None or desktop.window_at(x, y):
+        if screen is None:
+            return
+        if desktop.window_at(x, y):
+            # macOS says nothing when the window had focus already (a
+            # desktop click on another screen took only ours): look
+            runloop.call_later(CLICK_SYNC, self._sync_after_click)
             return
         self._desktop_click = (time.monotonic(), screen.index)
         empty = screen.group is None or not screen.group.windows
@@ -685,6 +691,12 @@ class WindowManager:
             self._current_screen = screen.index
             self.focused = None
             self.update_status()
+
+    def _sync_after_click(self) -> None:
+        try:
+            self.sync_focus(follow=True)
+        except Exception:
+            log.exception("focus after a click failed")
 
     def _held_by_desktop_click(self, win: Window | None) -> bool:
         """Just after a desktop click, macOS activates Finder, which may
