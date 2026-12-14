@@ -9,7 +9,6 @@ from __future__ import annotations
 import ctypes
 import logging
 import struct
-import subprocess
 from typing import NamedTuple
 
 import objc
@@ -57,7 +56,6 @@ _ca.AudioObjectGetPropertyDataSize.restype = ctypes.c_int32
 log = logging.getLogger(__name__)
 
 SYSTEM = 1  # kAudioObjectSystemObject
-SETTINGS_URL = "x-apple.systempreferences:com.apple.Sound-Settings.extension"
 
 
 def _code(s: str) -> int:
@@ -186,7 +184,3 @@ def outputs() -> list[Output]:
 def set_output(device: int) -> None:
     if not _set(SYSTEM, "dOut", "glob", ctypes.c_uint32(device)):
         log.info("could not switch the sound output")
-
-
-def open_settings() -> None:
-    subprocess.Popen(["open", SETTINGS_URL])

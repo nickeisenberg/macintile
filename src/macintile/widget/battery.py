@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from macintile.popup import Entry, Item, Separator
 from macintile.widget.base import (
-    CONTROL_CENTER,
     Context,
     Piece,
     Widget,
@@ -16,9 +16,6 @@ from macintile.widget.base import (
 # What reads the battery: ``macintile.native.battery``, which the bar
 # (``bars``) hands in, so widgets stay free of macOS frameworks.
 _backend: Any = None
-
-# the system's battery menu: Control Center's icon in the menu bar
-BATTERY_ITEM = "com.apple.menuextra.battery"
 
 
 def use_backend(backend: Any) -> None:
@@ -36,9 +33,8 @@ class Battery(Widget):
     ``{min}`` the time to empty (to full while charging; 0:00 when macOS
     doesn't know yet). Below ``low_percentage`` on battery, it is drawn in
     ``low_foreground``. Shows nothing on a Mac without a battery. A click
-    opens the system's battery menu under it, as the battery icon in the
-    menu bar does (with that icon turned on in Control Center's
-    settings)."""
+    opens a menu under it: the charge, the power source, the time left,
+    and the Battery settings."""
 
     def __init__(
         self,
@@ -94,4 +90,31 @@ class Battery(Widget):
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1:
-            ctx.wm.open_menu_bar_item(CONTROL_CENTER, BATTERY_ITEM)
+            ctx.wm.show_popup(self.menu(ctx.wm))
+
+    def menu(self, wm: Any) -> list[Entry]:
+        s = _backend.status() if _backend is not None else None
+        entries: list[Entry] = []
+        if s is not None:
+            source = "Power Adapter" if s.on_power else "Battery"
+            entries += [
+                Item(f"Battery: {s.percent:.0%}"),
+                Item(f"Power Source: {source}"),
+                Item(_state(s)),
+                Separator(),
+            ]
+        entries.append(
+            Item("Battery Settings…", lambda: wm.open_settings("battery"))
+        )
+        return entries
+
+
+def _state(s: Any) -> str:
+    """What the battery is doing, with the time it takes when known."""
+    known = s.minutes > 0
+    left = f"{s.minutes // 60}:{s.minutes % 60:02d}"
+    if s.charging:
+        return f"Charging: {left} until full" if known else "Charging"
+    if s.on_power:
+        return "Fully Charged" if s.charged else "Not Charging"
+    return f"{left} remaining" if known else "Estimating time remaining"

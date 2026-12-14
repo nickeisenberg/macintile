@@ -368,6 +368,8 @@ def test_genpolltext_skips_a_poll_while_one_runs():
 class FakeWifi:
     def __init__(self, status):
         self.value = status
+        self.address: Any = None
+        self.set_power: Any = None
 
     def status(self, interface):
         return self.value
@@ -470,14 +472,59 @@ def test_panel_goes_under_the_widget_inside_the_display():
     assert panel_position(panel, Rect(1400, 0, 80, 30), frame) == (1240, 30)
 
 
-def test_wlan_click_opens_the_wifi_menu():
-    opened = []
-    wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
+class SettingsWM:
+    """A window manager that records popups and Settings pages."""
+
+    def __init__(self):
+        self.shown = []
+        self.pages = []
+
+    def show_popup(self, entries):
+        self.shown.append(entries)
+
+    def open_settings(self, page=""):
+        self.pages.append(page)
+
+
+def titles(entries):
+    from macintile.popup import Item
+
+    return [e.title if isinstance(e, Item) else "-" for e in entries]
+
+
+def test_wlan_click_shows_its_own_menu(monkeypatch):
+    from macintile.native.wifi import Address, WifiStatus
+    from macintile.widget import wlan
+
+    backend = FakeWifi(WifiStatus(True, True, "home", -60))
+    backend.address = lambda name: Address("10.0.0.5", "10.0.0.1")
+    powered = []
+    backend.set_power = lambda on, name: powered.append(on)
+    monkeypatch.setattr(wlan, "_backend", backend)
+    wm = SettingsWM()
     c = cast(Context, SimpleNamespace(wm=wm))
     w = widget.Wlan()
     w.click(c, None, 3)  # right click: nothing
     w.click(c, None, 1)
-    assert opened == [("com.apple.controlcenter", "com.apple.menuextra.wifi")]
+    (menu,) = wm.shown
+    assert titles(menu) == [
+        "Wi-Fi",
+        "-",
+        "home",
+        "Signal: 80% (-60 dBm)",
+        "IP Address: 10.0.0.5",
+        "Router: 10.0.0.1",
+        "-",
+        "Wi-Fi Settings…",
+    ]
+    assert menu[0].checked and menu[2].checked and menu[2].action is None
+    menu[0].action()
+    menu[-1].action()
+    assert powered == [False] and wm.pages == ["wifi"]
+    backend.value = WifiStatus(False, False, "", 0)
+    assert titles(w.menu(wm)) == ["Wi-Fi", "-", "Wi-Fi Settings…"]
+    backend.value = WifiStatus(True, False, "", 0)
+    assert "Not Connected" in titles(w.menu(wm))
 
 
 def test_option_alternates_are_left_out_of_menu_copies():
@@ -534,13 +581,43 @@ def test_battery(monkeypatch):
     assert b.pieces(NO_CTX) == []
 
 
-def test_battery_click_opens_the_battery_menu():
-    opened = []
-    wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
-    widget.Battery().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
-    assert opened == [
-        ("com.apple.controlcenter", "com.apple.menuextra.battery")
+def test_battery_click_shows_its_own_menu(monkeypatch):
+    from macintile.native.battery import BatteryStatus
+    from macintile.widget import battery
+
+    backend = FakeBattery(BatteryStatus(0.5, False, False, False, 95))
+    monkeypatch.setattr(battery, "_backend", backend)
+    wm = SettingsWM()
+    b = widget.Battery()
+    b.click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
+    (menu,) = wm.shown
+    assert titles(menu) == [
+        "Battery: 50%",
+        "Power Source: Battery",
+        "1:35 remaining",
+        "-",
+        "Battery Settings…",
     ]
+    menu[-1].action()
+    assert wm.pages == ["battery"]
+    states = [
+        (
+            BatteryStatus(0.5, True, False, True, 65),
+            "Charging: 1:05 until full",
+        ),
+        (BatteryStatus(0.5, True, False, True, -1), "Charging"),
+        (BatteryStatus(1.0, False, True, True, -1), "Fully Charged"),
+        (BatteryStatus(0.8, False, False, True, -1), "Not Charging"),
+        (
+            BatteryStatus(0.5, False, False, False, -1),
+            "Estimating time remaining",
+        ),
+    ]
+    for status, text in states:
+        backend.value = status
+        assert titles(b.menu(wm))[2] == text
+    backend.value = None  # no battery
+    assert titles(b.menu(wm)) == ["Battery Settings…"]
 
 
 def test_toggle_menu_bar_hides_and_shows_the_bars():
@@ -580,17 +657,28 @@ def test_volume(monkeypatch):
     assert v.pieces(NO_CTX) == []
 
 
-@pytest.mark.parametrize(
-    "make, item",
-    [
-        (lambda: widget.ControlCenter(), "com.apple.menuextra.controlcenter"),
-    ],
-)
-def test_control_center_widgets_open_their_menus(make, item):
-    opened = []
-    wm = SimpleNamespace(open_menu_bar_item=lambda *a: opened.append(a))
-    make().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
-    assert opened == [("com.apple.controlcenter", item)]
+def test_control_center_shows_settings_pages():
+    from macintile.native.settings import PAGES
+
+    wm = SettingsWM()
+    widget.ControlCenter().click(
+        cast(Context, SimpleNamespace(wm=wm)), None, 1
+    )
+    (menu,) = wm.shown
+    for entry in menu:
+        if getattr(entry, "action", None):
+            entry.action()
+    assert wm.pages == [
+        "wifi",
+        "bluetooth",
+        "sound",
+        "displays",
+        "focus",
+        "battery",
+        "control_center",
+        "",
+    ]
+    assert set(wm.pages) == set(PAGES)  # every page, each one known
 
 
 class FakeSound:
@@ -621,9 +709,6 @@ class FakeSound:
     def set_output(self, d):
         self.calls.append(("output", d))
 
-    def open_settings(self):
-        self.calls.append(("settings",))
-
 
 def test_volume_click_shows_its_own_menu(monkeypatch):
     from macintile.popup import Item, Separator, Slider
@@ -631,10 +716,9 @@ def test_volume_click_shows_its_own_menu(monkeypatch):
 
     sound = FakeSound()
     monkeypatch.setattr(volume, "_backend", sound)
-    shown = []
-    wm = SimpleNamespace(show_popup=shown.append)
+    wm = SettingsWM()
     widget.Volume().click(cast(Context, SimpleNamespace(wm=wm)), None, 1)
-    (menu,) = shown
+    (menu,) = wm.shown
     slider, mute, sep, heading, speakers, headset, sep2, settings = menu
     assert isinstance(slider, Slider) and slider.value == 0.5
     assert mute.title == "Mute" and not mute.checked
@@ -646,12 +730,8 @@ def test_volume_click_shows_its_own_menu(monkeypatch):
     mute.action()
     headset.action()
     settings.action()
-    assert sound.calls == [
-        ("volume", 0.25),
-        ("muted", True),
-        ("output", 2),
-        ("settings",),
-    ]
+    assert sound.calls == [("volume", 0.25), ("muted", True), ("output", 2)]
+    assert wm.pages == ["sound"]
 
 
 def test_volume_menu_without_a_settable_output(monkeypatch):
@@ -662,9 +742,10 @@ def test_volume_menu_without_a_settable_output(monkeypatch):
     sound.value = None
     sound.devices = []
     monkeypatch.setattr(volume, "_backend", sound)
-    assert [
-        e.title for e in widget.Volume().menu() if isinstance(e, Item)
-    ] == ["Sound Settings…"]
+    menu = widget.Volume().menu(SettingsWM())
+    assert [e.title for e in menu if isinstance(e, Item)] == [
+        "Sound Settings…"
+    ]
 
 
 def test_a_second_click_closes_a_panel():

@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from macintile.popup import Entry, Item, Separator
 from macintile.widget.base import (
-    CONTROL_CENTER,
     Context,
     Piece,
     Widget,
@@ -18,9 +18,6 @@ log = logging.getLogger(__name__)
 # What reads the Wi-Fi state: ``macintile.native.wifi``, which the bar
 # (``bars``) hands in, so widgets stay free of macOS frameworks.
 _backend: Any = None
-
-# the system's Wi-Fi menu: Control Center's icon in the menu bar
-WIFI_ITEM = "com.apple.menuextra.wifi"
 
 
 def use_backend(backend: Any) -> None:
@@ -43,8 +40,9 @@ class Wlan(Widget):
     (macOS 14 and later); without it ``{essid}`` is empty.
     ``disconnected_message``: shown when not joined to a network;
     ``off_message``: when Wi-Fi is off. ``interface``: e.g. "en0"; None:
-    the default one. A click opens the system's Wi-Fi menu under it, as
-    the Wi-Fi icon in the menu bar does."""
+    the default one. A click opens a menu under it: Wi-Fi on or off, the
+    network, its signal, IP address and router, and the Wi-Fi settings
+    (where other networks are joined)."""
 
     def __init__(
         self,
@@ -88,5 +86,31 @@ class Wlan(Widget):
         return [Piece(text)] if text else []
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
-        if button == 1:
-            ctx.wm.open_menu_bar_item(CONTROL_CENTER, WIFI_ITEM)
+        if button == 1 and _backend is not None:
+            ctx.wm.show_popup(self.menu(ctx.wm))
+
+    def menu(self, wm: Any) -> list[Entry]:
+        b, name = _backend, self.interface
+        s = b.status(name)
+        settings = Item("Wi-Fi Settings…", lambda: wm.open_settings("wifi"))
+        if s is None:
+            return [settings]
+        entries: list[Entry] = [
+            Item("Wi-Fi", lambda: b.set_power(not s.power, name), s.power),
+            Separator(),
+        ]
+        if s.power and s.connected:
+            a = b.address(name)
+            entries.append(Item(s.ssid or "Connected", None, True))
+            entries.append(
+                Item(f"Signal: {quality(s.rssi):.0%} ({s.rssi} dBm)")
+            )
+            if a.ip:
+                entries.append(Item(f"IP Address: {a.ip}"))
+            if a.router:
+                entries.append(Item(f"Router: {a.router}"))
+            entries.append(Separator())
+        elif s.power:
+            entries += [Item("Not Connected"), Separator()]
+        entries.append(settings)
+        return entries

@@ -26,6 +26,7 @@ from macintile.native import (
     displays,
     menubaritem,
     runloop,
+    settings,
     skylight,
 )
 from macintile.native import popup as native_popup
@@ -183,6 +184,11 @@ class WindowManager:
         clicked widget while a click in the bar runs, else at the
         pointer."""
         native_popup.show(entries, self.click_anchor)
+
+    def open_settings(self, page: str = "") -> None:
+        """Open System Settings at ``page``: "wifi", "bluetooth", "sound",
+        "displays", "focus", "battery", "control_center"; "" the app."""
+        settings.open_page(page)
 
     def toggle_menu_bar(self) -> None:
         """Hide the bars to reach the system menu bar where they were
