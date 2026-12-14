@@ -1,4 +1,4 @@
-macintile master branch:
+macintile 0.4.0, released 2026-12-13:
     * features
       - `Group(..., matches=[Match(...)])` sends an app's windows to that
         group, like qtile's: a new matching window opens there, hidden if
