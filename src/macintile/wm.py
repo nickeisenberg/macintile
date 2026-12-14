@@ -46,6 +46,7 @@ FOCUS_DELAY = 0.02  # coalesce bursts of focus notifications
 REFOCUS_AFTER_CLOSE = 1.0  # seconds; see _follow_into_hidden_group
 DESKTOP_CLICK_HOLDS = 1.0  # seconds; see _on_click
 CLICK_SYNC = 0.1  # seconds after a click on a window to read the focus
+STICKY_CLICK_SLACK = 0.05  # seconds: a click this close to it took focus
 FLOAT_SIZE = (0.6, 0.7)  # of the screen, for windows made floating
 MOVE_SETTLE = 0.3  # s without moves (and mouse up) before a drag counts
 BORDER_RADIUS = 10  # a border's corners when macOS won't say the window's
@@ -74,6 +75,7 @@ class WindowManager:
         self._current_screen = 0
         # Screen focused while it shows an empty group (see focus_group).
         self._sticky_screen: int | None = None
+        self._sticky_since = 0.0  # when it was set
         self._last_close = 0.0
         self._focus_scheduled = False
         self._last_move = 0.0
@@ -686,6 +688,7 @@ class WindowManager:
         self._desktop_click = (time.monotonic(), screen.index)
         empty = screen.group is None or not screen.group.windows
         self._sticky_screen = screen.index if empty else None
+        self._sticky_since = time.monotonic()
         if screen.index != self._current_screen or self.focused is not None:
             log.debug("focus: desktop click on screen %d", screen.index)
             self._current_screen = screen.index
@@ -725,7 +728,11 @@ class WindowManager:
             and win.group.screen is not None
             and win.group.screen.index == sticky
         )
-        if on_sticky or user_switched_focus():
+        # a click since the empty screen took focus (not the very click
+        # that gave it focus, on its desktop)
+        since = time.monotonic() - self._sticky_since - STICKY_CLICK_SLACK
+        clicked = user_switched_focus(max(0.0, min(1.0, since)))
+        if on_sticky or clicked:
             self._sticky_screen = None
             return False
         self.focused = None
@@ -870,6 +877,7 @@ class WindowManager:
         screen = group.screen or self.current_screen
         self._current_screen = screen.index
         self._sticky_screen = screen.index
+        self._sticky_since = time.monotonic()
         desktop.focus(screen.frame)
         self.update_status()
 
