@@ -4,20 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from macintile.widget.base import (
-    CONTROL_CENTER,
-    Context,
-    Piece,
-    Widget,
-    check_format,
-)
+from macintile.popup import Entry, Item, Separator, Slider
+from macintile.widget.base import Context, Piece, Widget, check_format
 
-# What reads the volume: ``macintile.native.volume``, which the bar
-# (``bars``) hands in, so widgets stay free of macOS frameworks.
+# What reads and sets the volume: ``macintile.native.volume``, which the
+# bar (``bars``) hands in, so widgets stay free of macOS frameworks.
 _backend: Any = None
-
-# the system's sound menu: Control Center's icon in the menu bar
-SOUND_ITEM = "com.apple.menuextra.sound"
 
 
 def use_backend(backend: Any) -> None:
@@ -29,9 +21,8 @@ class Volume(Widget):
     """The output volume, every ``update_interval`` seconds. ``format``:
     ``{percent}`` the volume as 0..1 (``{percent:2.0%}`` shows "40%");
     ``mute_message`` while muted. Shows nothing for an output without a
-    volume. A click opens the system's sound menu under it, as the sound
-    icon in the menu bar does (with that icon on in Control Center's
-    settings)."""
+    volume. A click opens a menu under it: a volume slider, mute, the
+    outputs to play through, and the Sound settings."""
 
     def __init__(
         self,
@@ -59,5 +50,30 @@ class Volume(Widget):
         return [Piece(self.format.format(percent=s.percent))]
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
-        if button == 1:
-            ctx.wm.open_menu_bar_item(CONTROL_CENTER, SOUND_ITEM)
+        if button == 1 and _backend is not None:
+            ctx.wm.show_popup(self.menu())
+
+    def menu(self) -> list[Entry]:
+        b = _backend
+        s = b.status()
+        entries: list[Entry] = []
+        if s is not None:
+            entries += [
+                Slider(s.percent, b.set_volume),
+                Item("Mute", lambda: b.set_muted(not s.muted), s.muted),
+                Separator(),
+            ]
+        outputs = b.outputs()
+        if outputs:
+            entries.append(Item("Output"))
+            entries += [
+                Item(o.name, _setter(b.set_output, o.device), o.current)
+                for o in outputs
+            ]
+            entries.append(Separator())
+        entries.append(Item("Sound Settings…", b.open_settings))
+        return entries
+
+
+def _setter(fn: Any, value: Any) -> Any:
+    return lambda: fn(value)

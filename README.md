@@ -519,7 +519,7 @@ widget.GenPollText(tunnel, update_interval=5)
 | `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
 | `AppleLogo` | the Apple logo; a click opens the Apple menu under it |
 | `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm) and `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty); `disconnected_message`, `off_message`; `interface`; a click opens the system's Wi-Fi menu |
-| `Volume` | the output volume: `format` with `{percent}` (0..1), `mute_message` while muted; a click opens the system's sound menu (with the sound icon on in Control Center's settings) |
+| `Volume` | the output volume: `format` with `{percent}` (0..1), `mute_message` while muted; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
 | `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{hour}` and `{min}` (to empty, or to full while charging); below `low_percentage` on battery, in `low_foreground`; a click opens the system's battery menu (with the battery icon on in Control Center's settings) |
 | `ControlCenter` | `text` (default `☰`); a click opens Control Center under it |
 
@@ -580,7 +580,7 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
 | `bar`, `barlayout`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets: pure, no OS |
 | `wm`, `bars` | `WindowManager`: joins the native layer to the core, runs commands; `Bars`: the bars at run time (windows, timers, clicks) |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery and Volume read (`wifi.py`, `battery.py`, `volume.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery and Volume read and set (`wifi.py`, `battery.py`, `volume.py`), widgets' popup menus (`popup.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |

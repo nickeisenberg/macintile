@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from macintile import confreader, geometry, paths, saved_groups
+from macintile import confreader, geometry, paths, popup, saved_groups
 from macintile.barlayout import bar_geometry, reserve
 from macintile.bars import Bars
 from macintile.confreader import Config, ConfigError
@@ -28,6 +28,7 @@ from macintile.native import (
     runloop,
     skylight,
 )
+from macintile.native import popup as native_popup
 from macintile.native.apps import AppTracker
 from macintile.native.border import Border
 from macintile.native.events import observe_screens
@@ -176,6 +177,12 @@ class WindowManager:
             )
             return
         self._open_menu_at_click(found)
+
+    def show_popup(self, entries: list[popup.Entry]) -> None:
+        """Show a widget's own menu (``macintile.popup``): under the
+        clicked widget while a click in the bar runs, else at the
+        pointer."""
+        native_popup.show(entries, self.click_anchor)
 
     def toggle_menu_bar(self) -> None:
         """Hide the bars to reach the system menu bar where they were
