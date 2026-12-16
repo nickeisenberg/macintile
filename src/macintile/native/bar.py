@@ -5,7 +5,7 @@ It sits on every Space, above other windows and the system menu bar
 (with that set to hide, it comes down when the pointer reaches the top,
 where the bar is; ``set_hidden`` lets it through). It takes clicks but
 never focus: clicking it leaves the focused
-window focused. What it draws comes laid out already (``barlayout``);
+window focused. What it draws comes laid out already (``bar.layout``);
 ``measure`` gives the text widths that layout needs.
 """
 

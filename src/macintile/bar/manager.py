@@ -12,8 +12,8 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
-from macintile.bar import Bar
-from macintile.barlayout import Block, Layout, hit, layout
+from macintile.bar.config import Bar
+from macintile.bar.layout import Block, Layout, hit, layout
 from macintile.canvas import Op
 from macintile.decoration import Slot, draw_all
 from macintile.geometry import Rect
@@ -60,7 +60,7 @@ class _Drawn:
         self.layout = Layout([], [])
 
 
-class Bars:
+class BarManager:
     def __init__(self, wm: Any) -> None:
         self.wm = wm
         self.hidden = False  # toggle(): off screen, the menu bar let through

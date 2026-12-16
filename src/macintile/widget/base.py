@@ -3,7 +3,7 @@
 A widget turns the window manager's state into ``Piece`` s of text, each in
 its own colour (and optionally on its own background), and handles clicks
 on them. Widgets know nothing of AppKit: the bar measures and draws the
-pieces (``barlayout``, ``native.bar``), so widgets can be tested alone.
+pieces (``bar.layout``, ``native.bar``), so widgets can be tested alone.
 
 A widget that changes on its own (a clock, a polled value) sets
 ``update_interval``: the bar calls ``poll`` that often and redraws. A

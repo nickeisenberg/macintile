@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from macintile import color
-from macintile.bar import Bar
+from macintile.bar.config import Bar
 
 
 class Key:

@@ -9,8 +9,8 @@ from typing import Any, cast
 import pytest
 
 from macintile import confreader, widget
-from macintile.bar import Bar
-from macintile.barlayout import (
+from macintile.bar.config import Bar
+from macintile.bar.layout import (
     Block,
     Notch,
     bar_geometry,
@@ -20,7 +20,7 @@ from macintile.barlayout import (
     split_for_notch,
     truncate,
 )
-from macintile.bars import _drawing, _inner
+from macintile.bar.manager import _drawing, _inner
 from macintile.config import Group as GroupSpec
 from macintile.config import Screen as ScreenSpec
 from macintile.confreader import ConfigError
@@ -808,7 +808,7 @@ def test_battery_click_shows_its_own_menu(monkeypatch):
 
 
 def test_toggle_menu_bar_hides_and_shows_the_bars():
-    from macintile.bars import Bars, _Drawn
+    from macintile.bar.manager import BarManager, _Drawn
 
     class Window:
         hidden = False
@@ -816,7 +816,7 @@ def test_toggle_menu_bar_hides_and_shows_the_bars():
         def set_hidden(self, hidden):
             self.hidden = hidden
 
-    bars = Bars(SimpleNamespace())
+    bars = BarManager(SimpleNamespace())
     windows = [Window(), Window()]
     for i, w in enumerate(windows):
         bars._drawn[i] = _Drawn(Bar([]), cast(Any, w))

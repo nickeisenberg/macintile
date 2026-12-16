@@ -8,7 +8,7 @@ display, drawn by macintile, holding widgets.
         Screen(top=bar.Bar([widget.GroupBox(), widget.Clock()], 24)),
     ]
 
-Where it goes (see ``barlayout.bar_geometry``): with the menu bar set to
+Where it goes (see ``bar.layout.bar_geometry``): with the menu bar set to
 hide, the bar takes the menu bar's place at the very top of each display;
 with the menu bar showing, it sits just below it. On a display with a
 camera notch and the menu bar hidden, the bar fills the strip beside the
