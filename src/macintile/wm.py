@@ -427,6 +427,7 @@ class WindowManager:
                 self.menu_bar_hidden,
                 d.notch,
                 menu_bar,
+                bar.margin,
             )
             out.append((reserve(d.rect, geo.rect), d.frame, geo))
         return out

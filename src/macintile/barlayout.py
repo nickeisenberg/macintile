@@ -29,11 +29,19 @@ class Notch(NamedTuple):
 
 
 class BarGeometry(NamedTuple):
-    """Where a bar is (``rect``), and the spans of it widgets may use
-    (two, either side of a notch, or one)."""
+    """Where a bar is (``rect``: its window, with its margin), and the
+    spans of it widgets may use (two, either side of a notch, or one): a
+    floating bar draws one piece per span, ``inset`` points in from the
+    window's top and bottom."""
 
     rect: Rect
     spans: tuple[tuple[float, float], ...]
+    inset: float = 0.0
+
+    @property
+    def height(self) -> float:
+        """The drawn bar's height, without its margin."""
+        return self.rect.h - 2 * self.inset
 
 
 def bar_geometry(
@@ -43,6 +51,7 @@ def bar_geometry(
     menu_bar_hidden: bool,
     notch: Notch | None,
     menu_bar_height: float = 0,
+    margin: float = 0,
 ) -> BarGeometry:
     """Where a ``size`` tall bar goes on a display with full ``frame`` and
     ``usable`` area (no menu bar, no Dock).
@@ -51,22 +60,26 @@ def bar_geometry(
     notch it fills the strip there, at the strip's height, split around
     the notch. Then it is at least ``menu_bar_height`` tall, so the menu
     bar, coming down under it, doesn't show below it. The menu bar
-    showing, the bar goes just below it."""
+    showing, the bar goes just below it.
+
+    A ``margin`` keeps the bar that far from the display's edges and the
+    notch: its window grows by it above and below (beside a notch, the
+    strip's height stays, and the bar is thinner)."""
+    m = margin
+    whole = ((m, frame.w - m),)
     if not menu_bar_hidden:
-        return BarGeometry(
-            Rect(frame.x, usable.y, frame.w, size), ((0.0, frame.w),)
-        )
+        rect = Rect(frame.x, usable.y, frame.w, size + 2 * m)
+        return BarGeometry(rect, whole, m)
     if notch is not None and 0 < notch.left < notch.right < frame.w:
+        h = max(notch.height, menu_bar_height)
+        inset = min(m, max(0.0, (h - 1) / 2))
         return BarGeometry(
-            Rect(
-                frame.x, frame.y, frame.w, max(notch.height, menu_bar_height)
-            ),
-            ((0.0, notch.left), (notch.right, frame.w)),
+            Rect(frame.x, frame.y, frame.w, h),
+            ((m, notch.left - m), (notch.right + m, frame.w - m)),
+            inset,
         )
-    return BarGeometry(
-        Rect(frame.x, frame.y, frame.w, max(size, menu_bar_height)),
-        ((0.0, frame.w),),
-    )
+    rect = Rect(frame.x, frame.y, frame.w, max(size + 2 * m, menu_bar_height))
+    return BarGeometry(rect, whole, m)
 
 
 def reserve(usable: Rect, bar: Rect) -> Rect:

@@ -576,6 +576,28 @@ submenu (the Apple menu's Recent Items) opens beside its line on hover,
 a click, → or Return, in the same style; ← or Escape goes back. A popup
 taller than its display scrolls (the wheel, or the arrow keys).
 
+### A floating bar
+
+`margin` lifts the bar off the display's edges; `radius` rounds its
+ends, `border` and `border_width` outline it. Windows tile below the
+bar and its margin. Beside a camera notch, the bar is two pieces, one
+each side of it, thinner by the margin (the strip's height stays).
+
+```python
+bar.Bar(
+    [...],
+    28,
+    background="#1e1e2e",
+    margin=6,
+    radius=14,  # half the height or more: round ends
+    border="#89b4fa",
+    border_width=1,
+)
+```
+
+Widgets keep half the radius in from the ends, clear of the curve; their
+backgrounds and decorations are cut to the bar's shape.
+
 ### Decorations
 
 A widget's `decorations` option draws behind (or around) it: pills,

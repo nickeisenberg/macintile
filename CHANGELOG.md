@@ -26,6 +26,10 @@ macintile master branch:
         background into its neighbour's), `Underline` and `Border`;
         `group=True` gives neighbouring widgets one shared decoration.
         A new decoration is a subclass filling in `draw` (and `room`)
+      - a floating bar: `Bar(margin=..., radius=..., border=...,
+        border_width=...)` keeps the bar off the display's edges, rounds
+        it and outlines it; windows tile below it and its margin; beside
+        a notch it is two pieces, one each side
     * bugfixes
       - menus copied from other apps leave out Command alternates too
         (the Apple menu's Recent Items showed each item twice, with

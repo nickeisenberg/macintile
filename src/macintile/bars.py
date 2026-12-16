@@ -18,7 +18,7 @@ from macintile.canvas import Op
 from macintile.decoration import Slot, draw_all
 from macintile.geometry import Rect
 from macintile.native import battery, displays, runloop, volume, vpn, wifi
-from macintile.native.bar import BarWindow, Fill, Text, measure
+from macintile.native.bar import BarWindow, Fill, Shape, Text, measure
 from macintile.widget import battery as battery_widget
 from macintile.widget import volume as volume_widget
 from macintile.widget import vpn as vpn_widget
@@ -150,14 +150,26 @@ class Bars:
                 Block(i, w, w.safe_pieces(ctx))
                 for i, w in enumerate(drawn.bar.widgets)
             ]
-            height = screen.bar.rect.h
-            drawn.layout = layout(blocks, screen.bar.spans, _measure, height)
-            widgets = drawn.bar.widgets
+            geo, bar = screen.bar, drawn.bar
+            height = geo.height
+            drawn.layout = layout(
+                blocks, _inner(geo.spans, bar.radius), _measure, height
+            )
+            widgets = bar.widgets
             fills, texts = _drawing(widgets, drawn.layout)
             under, over = _decorations(
-                widgets, drawn.layout, height, drawn.bar.background
+                widgets, drawn.layout, height, bar.background, geo.inset
             )
-            drawn.window.draw(drawn.bar.background, fills, texts, under, over)
+            shape = None
+            if bar.shaped:
+                shape = Shape(
+                    geo.spans,
+                    geo.inset,
+                    bar.radius,
+                    bar.border,
+                    bar.border_width,
+                )
+            drawn.window.draw(bar.background, fills, texts, under, over, shape)
 
     # -- timers -------------------------------------------------------------
 
@@ -254,8 +266,21 @@ class Bars:
         self.wm.after_command()
 
 
+def _inner(
+    spans: Sequence[tuple[float, float]], radius: float
+) -> list[tuple[float, float]]:
+    """The spans the widgets get: in from a rounded bar's ends by half
+    its radius, clear of the curve."""
+    pad = radius / 2
+    return [(a + pad, max(a + pad, b - pad)) for a, b in spans]
+
+
 def _decorations(
-    widgets: Sequence[Widget], lay: Layout, height: float, background: Any
+    widgets: Sequence[Widget],
+    lay: Layout,
+    height: float,
+    background: Any,
+    top: float = 0.0,
 ) -> tuple[list[Op], list[Op]]:
     """The widgets' decorations, as recorded drawing: under the widgets'
     backgrounds, and over them. Only widgets that show something (have
@@ -276,7 +301,7 @@ def _decorations(
     if not any(s.decorations for s in slots):
         return [], []
     try:
-        return draw_all(slots, height, background)
+        return draw_all(slots, height, background, top)
     except Exception:
         log.exception("drawing the bar's decorations failed")
         return [], []

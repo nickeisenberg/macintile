@@ -20,7 +20,7 @@ from macintile.barlayout import (
     split_for_notch,
     truncate,
 )
-from macintile.bars import _drawing
+from macintile.bars import _drawing, _inner
 from macintile.config import Group as GroupSpec
 from macintile.config import Screen as ScreenSpec
 from macintile.confreader import ConfigError
@@ -73,6 +73,51 @@ def test_shown_menu_bar_puts_the_bar_below_it():
     assert geo.rect == Rect(0, 30, 1500, 24)  # no split: under the notch
     assert geo.spans == ((0, 1500),)
     assert reserve(usable, geo.rect) == Rect(0, 54, 1500, 946)
+
+
+def test_a_floating_bar_keeps_its_margin_from_the_edges():
+    frame = Rect(100, -1080, 1920, 1080)
+    geo = bar_geometry(frame, frame, 24, True, None, 0, margin=6)
+    assert geo.rect == Rect(100, -1080, 1920, 36)  # the bar and its margin
+    assert geo.spans == ((6, 1914),)
+    assert (geo.inset, geo.height) == (6, 24)
+    assert reserve(frame, geo.rect).y == -1044  # windows start below it
+
+
+def test_a_floating_bar_beside_a_notch_is_two_thinner_pieces():
+    usable = Rect(0, 30, 1500, 970)
+    geo = bar_geometry(LAPTOP, usable, 24, True, NOTCH, margin=4)
+    assert geo.rect == Rect(0, 0, 1500, 30)  # the strip stays
+    assert geo.spans == ((4, 646), (854, 1496))
+    assert (geo.inset, geo.height) == (4, 22)
+
+
+def test_a_floating_bar_under_a_shown_menu_bar():
+    usable = Rect(0, 30, 1500, 970)
+    geo = bar_geometry(LAPTOP, usable, 24, False, NOTCH, margin=5)
+    assert geo.rect == Rect(0, 30, 1500, 34)
+    assert geo.spans == ((5, 1495),)
+
+
+def test_bar_shape_options_are_checked():
+    assert not Bar([], 24).shaped
+    assert Bar([], 24, margin=4, radius=8).shaped
+    assert Bar([], 24, border="#ffffff", border_width=1).border == WHITE
+    bads: list[dict[str, Any]] = [
+        {"margin": -1},
+        {"radius": "8"},
+        {"border": "white"},
+        {"border_width": -2},
+    ]
+    for bad in bads:
+        with pytest.raises(ValueError, match="Bar"):
+            Bar([], 24, **bad)
+
+
+def test_widgets_keep_clear_of_a_rounded_bars_ends():
+    assert _inner([(6, 100)], 0) == [(6, 100)]
+    assert _inner([(6, 100), (120, 200)], 10) == [(11, 95), (125, 195)]
+    assert _inner([(0, 4)], 10) == [(5, 5)]  # too short: empty, not inverted
 
 
 # -- laying out widgets ------------------------------------------------------
