@@ -6,6 +6,10 @@ macintile master branch:
       - AppMenu shows nothing on an empty group: it kept the last app's
         menus, whose items acted on that app's windows, hidden in
         another group
+      - with `click_desktop_on_empty_group`, a desktop click still
+        waiting for the hidden windows to leave is dropped once focus
+        moves on (a window, another screen); it could fire up to 300ms
+        later and take focus back
 
 macintile 0.6.1, released 2026-12-15:
     * features

@@ -14,6 +14,7 @@ does not count as the user's click (``input.user_switched_focus``).
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 
 import Quartz
 
@@ -35,17 +36,27 @@ _source = None
 _asked = 0  # bumped by each focus(): a newer one cancels older retries
 
 
-def focus(frame: Rect) -> None:
-    """Take focus onto the display whose full frame is ``frame``."""
+def focus(frame: Rect, wanted: Callable[[], bool] | None = None) -> None:
+    """Take focus onto the display whose full frame is ``frame``.
+    ``wanted``: asked before each later look, whether focus should still
+    go there (the user may have moved it on meanwhile)."""
     global _asked
     _asked += 1
-    _try_focus(frame, _asked, TRIES)
+    _try_focus(frame, _asked, TRIES, wanted)
 
 
-def _try_focus(frame: Rect, asked: int, tries: int) -> None:
+def _try_focus(
+    frame: Rect,
+    asked: int,
+    tries: int,
+    wanted: Callable[[], bool] | None = None,
+) -> None:
     if asked != _asked:
         log.debug("desktop focus: dropped (a newer one came)")
         return  # focus went somewhere else since
+    if tries < TRIES and wanted is not None and not wanted():
+        log.debug("desktop focus: dropped (focus moved on)")
+        return
     x, y = frame.center
     covered = _covering(x, y)
     if not covered:
@@ -62,7 +73,7 @@ def _try_focus(frame: Rect, asked: int, tries: int) -> None:
     if tries == TRIES:
         skylight.focus_self()  # keystrokes go nowhere; menu bar stays
     if tries > 0:
-        runloop.call_later(RETRY, _try_focus, frame, asked, tries - 1)
+        runloop.call_later(RETRY, _try_focus, frame, asked, tries - 1, wanted)
 
 
 def window_at(x: float, y: float) -> bool:

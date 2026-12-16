@@ -334,7 +334,9 @@ def test_saved_groups_file_missing_or_broken(tmp_path):
 def _empty_group_focus(monkeypatch, click):
     """Switch the laptop to an empty group; what took focus."""
     took: list[str] = []
-    monkeypatch.setattr(desktop, "focus", lambda frame: took.append("click"))
+    monkeypatch.setattr(
+        desktop, "focus", lambda frame, wanted=None: took.append("click")
+    )
     monkeypatch.setattr(
         "macintile.core.manager.skylight.focus_self",
         lambda: took.append("self"),
@@ -423,3 +425,27 @@ def test_a_newer_focus_cancels_the_retries(monkeypatch):
     assert calls == ["self", "click"]
     _run(pending)
     assert calls == ["self", "click"]  # no late click on the first screen
+
+
+def test_a_pending_desktop_click_is_dropped_once_focus_moves_on(monkeypatch):
+    calls, later = _fake_desktop(monkeypatch, [True, False])
+    still = [True]
+    desktop.focus(Rect(0, 0, 100, 100), lambda: still[0])
+    assert calls == ["self"]
+    still[0] = False  # a window took focus before the centre cleared
+    _run(later)
+    assert calls == ["self"]  # no late click
+
+
+def test_the_empty_group_still_wants_the_desktop_until_focus_moves():
+    wm = WM()
+    laptop = wm.groups[1]  # on screen 1, empty
+    wm._current_screen = 1
+    screen = wm.screens[1]
+    assert wm._desktop_wanted(screen)  # its group is empty, nothing focused
+    wm._current_screen = 0  # focus went to the other screen
+    assert not wm._desktop_wanted(screen)
+    wm._current_screen = 1
+    win = Win(Rect(0, 0, 800, 600))
+    wm.manage(laptop, win)  # a window opened in the group
+    assert not wm._desktop_wanted(screen)
