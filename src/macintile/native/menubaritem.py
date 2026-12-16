@@ -46,6 +46,7 @@ from AppKit import (
     NSWorkspace,
 )
 
+from macintile import popup
 from macintile.geometry import Rect
 from macintile.native import ax, runloop
 
@@ -229,14 +230,49 @@ def _tidy(entries: list[Entry]) -> list[Entry]:
 
 def alternate(previous: tuple[Any, ...], item: tuple[Any, ...]) -> bool:
     """Whether a menu item is the alternate of the one before it, shown in
-    its place while more modifiers (Option, Option-Shift) are held: the
-    same shortcut key (or none), with the other's modifiers and more.
-    Each is (key char, virtual key, modifiers)."""
-    if previous[:2] != item[:2]:
+    its place while more modifiers are held: the same shortcut key (or
+    none), with the other's modifiers and more. Each is (key char,
+    virtual key, modifiers).
+
+    Command is the odd one: Accessibility sets ``NO_COMMAND`` on an item
+    whose modifiers leave it out, and an item without a shortcut has no
+    modifiers at all. So past Command, more modifiers (Option, Shift,
+    Control) make an alternate (Restart… / Restart); with the others the
+    same, only gaining Command does (Recent Items' "Alacritty" / "Show
+    'Alacritty' in Finder", 8 then 0); losing it doesn't (a heading
+    before an item)."""
+    if previous[:2] != item[:2] or previous[2] == item[2]:
         return False
-    before = previous[2] & ~NO_COMMAND
-    now = item[2] & ~NO_COMMAND
-    return now != before and now & before == before
+    before, now = previous[2], item[2]
+    rest_before, rest_now = before & ~NO_COMMAND, now & ~NO_COMMAND
+    if rest_now == rest_before:
+        return bool(before & NO_COMMAND) and not now & NO_COMMAND
+    return rest_now & rest_before == rest_before
+
+
+def popup_entries(entries: list[Entry]) -> list[popup.Entry]:
+    """An app's menu as a widget popup's entries, to show in a popup
+    style: picking an item presses it in the app's menu; a disabled item
+    is a greyed heading."""
+    out: list[popup.Entry] = []
+    for e in entries:
+        if e.element is None:
+            out.append(popup.Separator())
+        elif e.submenu:
+            out.append(popup.Submenu(e.title, popup_entries(e.submenu)))
+        elif e.enabled:
+            out.append(popup.Item(e.title, _presser(e), e.checked))
+        else:
+            out.append(popup.Item(e.title, None, e.checked))
+    return out
+
+
+def _presser(entry: Entry) -> Any:
+    def pick() -> None:
+        log.debug("menu bar item: picked %r", entry.title)
+        press(entry.element)
+
+    return pick
 
 
 class _MenuBarItemTarget(NSObject):

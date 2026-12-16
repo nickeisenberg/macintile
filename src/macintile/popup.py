@@ -33,4 +33,12 @@ class Separator:
     pass
 
 
-Entry = Item | Slider | Separator
+@dataclass(frozen=True)
+class Submenu:
+    """A line that opens another menu, ``entries``, beside it."""
+
+    title: str
+    entries: list[Entry] = field(default_factory=list)
+
+
+Entry = Item | Slider | Separator | Submenu

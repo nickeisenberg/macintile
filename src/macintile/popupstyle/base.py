@@ -29,7 +29,7 @@ from typing import Any, Protocol
 from macintile import color
 from macintile.color import RGBA
 from macintile.geometry import Rect
-from macintile.popup import Entry, Item, Slider
+from macintile.popup import Entry, Item, Slider, Submenu
 
 Measure = Callable[[str, "str | None", float], tuple[float, float]]
 """The size (width, line height) of a text in a font (None: the
@@ -121,10 +121,12 @@ class Layout:
 @dataclass
 class State:
     """What changes while the popup is open: the selected entry (None:
-    none) and the sliders' values, by entry index."""
+    none), the sliders' values, by entry index, and how far a popup
+    taller than its display is scrolled (points)."""
 
     selected: int | None = None
     values: dict[int, float] = field(default_factory=dict)
+    scroll: float = 0.0
 
     def value(self, entries: Sequence[Entry], index: int) -> float:
         entry = entries[index]
@@ -134,10 +136,10 @@ class State:
 
 def selectable(entry: Entry) -> bool:
     """Whether the selection can rest on an entry: an item with an
-    action, or a slider (not a heading or a separator)."""
+    action, a slider or a submenu (not a heading or a separator)."""
     if isinstance(entry, Item):
         return entry.action is not None
-    return isinstance(entry, Slider)
+    return isinstance(entry, (Slider, Submenu))
 
 
 def check_colour(style: str, option: str, value: object) -> RGBA:
@@ -224,12 +226,20 @@ SLIDER_STEP = 0.05  # a slider's change per arrow key
 
 @dataclass(frozen=True)
 class Effect:
-    """What an event asks of the panel: ``redraw`` it, ``close`` it,
-    then ``run`` an action (after closing, as a menu does)."""
+    """What an event asks of the panel: ``redraw`` it; ``close`` the
+    popup (and its submenus and the menus it opened from), then ``run``
+    an action (after closing, as a menu does); ``open`` the submenu of
+    entry ``open`` (after a moment if ``delay``: the pointer only
+    passing over it); ``close_child``: close its open submenu; ``back``:
+    close this submenu, back to the menu it opened from."""
 
     redraw: bool = False
     close: bool = False
     run: Callable[[], Any] | None = None
+    open: int | None = None
+    delay: bool = False
+    close_child: bool = False
+    back: bool = False
 
 
 class Controller:
@@ -237,11 +247,54 @@ class Controller:
     a drag or a key does. Events come in, in the popup's points (y down);
     ``Effect`` s go out."""
 
-    def __init__(self, entries: Sequence[Entry], layout: Layout) -> None:
+    def __init__(
+        self,
+        entries: Sequence[Entry],
+        layout: Layout,
+        child: bool = False,
+        visible_h: float | None = None,
+    ) -> None:
         self.entries = list(entries)
         self.layout = layout
+        self.child = child  # a submenu: left and Escape go back
+        # the height shown: less than the layout's when it doesn't fit
+        # on the display, and then it scrolls
+        self.visible_h = (
+            layout.h if visible_h is None else min(visible_h, layout.h)
+        )
         self.state = State()
         self._dragging: int | None = None
+
+    # Events come in the popup's points as shown (y from its top); the
+    # layout's are those plus how far it is scrolled.
+
+    def scroll_by(self, dy: float) -> Effect:
+        """Scroll by ``dy`` points (down positive), within the layout. An
+        open submenu closes (its line moved)."""
+        top = max(0.0, self.layout.h - self.visible_h)
+        new = min(top, max(0.0, self.state.scroll + dy))
+        if new == self.state.scroll:
+            return Effect()
+        self.state.scroll = new
+        return Effect(redraw=True, close_child=True)
+
+    def _reveal(self, index: int) -> None:
+        """Scroll so entry ``index`` shows (all the way to the top or
+        bottom for the first or last, so the border shows too)."""
+        rows = self.layout.rows
+        row = next((r for r in rows if r.index == index), None)
+        if row is None:
+            return
+        top = max(0.0, self.layout.h - self.visible_h)
+        if row is rows[0]:
+            self.state.scroll = 0.0
+        elif row is rows[-1]:
+            self.state.scroll = top
+        elif row.rect.y < self.state.scroll:
+            self.state.scroll = row.rect.y
+        elif row.rect.bottom > self.state.scroll + self.visible_h:
+            self.state.scroll = row.rect.bottom - self.visible_h
+        self.state.scroll = min(top, max(0.0, self.state.scroll))
 
     def row_at(self, x: float, y: float) -> Row | None:
         for row in self.layout.rows:
@@ -251,17 +304,27 @@ class Controller:
         return None
 
     def hover(self, x: float, y: float) -> Effect:
-        row = self.row_at(x, y)
+        row = self.row_at(x, y + self.state.scroll)
         index = row.index if row is not None else None
+        selected = self.state.selected
+        if (
+            index is None
+            and selected is not None
+            and isinstance(self.entries[selected], Submenu)
+        ):
+            return Effect()  # off to its submenu, likely: it stays lit
         if index is not None and not selectable(self.entries[index]):
             index = None
         if index == self.state.selected:
             return Effect()
         self.state.selected = index
-        return Effect(redraw=True)
+        if index is not None and isinstance(self.entries[index], Submenu):
+            return Effect(redraw=True, open=index, delay=True)
+        # onto another line: a submenu open from this menu closes
+        return Effect(redraw=True, close_child=index is not None)
 
     def press(self, x: float, y: float) -> Effect:
-        row = self.row_at(x, y)
+        row = self.row_at(x, y + self.state.scroll)
         if row is None or not selectable(self.entries[row.index]):
             return Effect()
         self.state.selected = row.index
@@ -269,6 +332,8 @@ class Controller:
         if isinstance(entry, Slider):
             self._dragging = row.index
             return self._set_from(row, x)
+        if isinstance(entry, Submenu):
+            return Effect(redraw=True, open=row.index)
         return self._pick(row.index)
 
     def drag(self, x: float, y: float) -> Effect:
@@ -282,23 +347,38 @@ class Controller:
         return Effect()
 
     def key(self, name: str) -> Effect:
-        """A key: "up", "down", "left", "right", "return", "escape"."""
+        """A key: "up", "down", "left", "right", "return", "escape". In a
+        submenu, Escape and left (off a slider) go back to its menu."""
         if name == "escape":
-            return Effect(close=True)
+            return Effect(back=True) if self.child else Effect(close=True)
         if name in ("up", "down"):
             return self._move(-1 if name == "up" else 1)
         index = self.state.selected
-        if index is None:
-            return Effect()
-        entry = self.entries[index]
-        if isinstance(entry, Slider) and name in ("left", "right"):
+        entry = self.entries[index] if index is not None else None
+        if (
+            index is not None
+            and isinstance(entry, Slider)
+            and name in ("left", "right")
+        ):
             step = SLIDER_STEP if name == "right" else -SLIDER_STEP
             return self._set(
                 index, self.state.value(self.entries, index) + step
             )
+        if name == "left" and self.child:
+            return Effect(back=True)
+        if index is None:
+            return Effect()
         if name == "return" and isinstance(entry, Item):
             return self._pick(index)
+        if name in ("return", "right") and isinstance(entry, Submenu):
+            return Effect(open=index)
         return Effect()
+
+    def select_first(self) -> None:
+        """Select the first entry that can be (a submenu opened from the
+        keyboard starts there)."""
+        self.state.selected = None
+        self._move(1)
 
     def _move(self, step: int) -> Effect:
         order = [i for i, e in enumerate(self.entries) if selectable(e)]
@@ -310,6 +390,7 @@ class Controller:
             at = order.index(self.state.selected)
             new = order[(at + step) % len(order)]
         self.state.selected = new
+        self._reveal(new)
         return Effect(redraw=True)
 
     def _pick(self, index: int) -> Effect:
@@ -331,6 +412,26 @@ class Controller:
         self.state.values[index] = value
         on_change = entry.on_change
         return Effect(redraw=True, run=lambda: on_change(value))
+
+
+def place_beside(
+    size: tuple[float, float],
+    parent: Rect,
+    row: Rect,
+    first_row: float,
+    screen: Rect | None,
+) -> tuple[float, float]:
+    """Where a submenu of ``size`` goes (its top-left, screen coordinates,
+    y down): right of its menu ``parent``, its first line (``first_row``
+    points from its top) level with the line ``row`` it opened from; left
+    of the menu if it doesn't fit on the right; kept on ``screen``."""
+    w, h = size
+    x, y = parent.right, row.y - first_row
+    if screen is not None:
+        if x + w > screen.right:
+            x = max(screen.x, parent.x - w)
+        y = max(screen.y, min(y, screen.bottom - h))
+    return x, y
 
 
 def place(
