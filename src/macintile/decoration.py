@@ -31,7 +31,7 @@ import dataclasses
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, ClassVar
 
 from macintile.canvas import Canvas, Op, Recording
 from macintile.color import RGBA
@@ -64,9 +64,11 @@ class Context:
 
 @dataclass(frozen=True)
 class Decoration:
-    """What every decoration is; see the module's docstring."""
+    """What every decoration is; see the module's docstring. ``over``: drawn
+    over the widget's background (a line, an outline), not under it."""
 
     group: bool = False
+    over: ClassVar[bool] = False
 
     @property
     def name(self) -> str:
@@ -131,6 +133,7 @@ class Border(Decoration):
     radius: float = 0
     margin_x: float = 2
     margin_y: float = 3
+    over: ClassVar[bool] = True
 
     def __post_init__(self) -> None:
         check_colour(self.name, "color", self.color)
@@ -158,6 +161,7 @@ class Underline(Decoration):
     width: float = 2
     margin_x: float = 0
     position: str = "bottom"
+    over: ClassVar[bool] = True
 
     def __post_init__(self) -> None:
         check_colour(self.name, "color", self.color)
@@ -270,13 +274,15 @@ def _touching(a: Slot, b: Slot) -> bool:
 
 def draw_all(
     slots: Sequence[Slot], height: float, bar_background: RGBA
-) -> list[Op]:
-    """The decorations of a bar's widgets (``slots``, left to right), as
-    recorded drawing. A grouped decoration is drawn once over the run of
-    touching widgets that share it."""
-    rec = Recording()
+) -> tuple[list[Op], list[Op]]:
+    """The decorations of a bar's shown widgets (``slots``, left to
+    right), as recorded drawing: those under the widgets' backgrounds,
+    then those over them. A grouped decoration is drawn once over the run
+    of touching widgets that share it."""
+    under, over = Recording(), Recording()
     for i, slot in enumerate(slots):
         for deco in slot.decorations:
+            rec = over if deco.over else under
             if deco.group and i > 0:
                 prev = slots[i - 1]
                 if _touching(prev, slot) and _has(prev, deco):
@@ -316,8 +322,9 @@ def draw_all(
                 after,
                 bar_background,
             )
-            deco.draw(rec, ctx)
-    return rec.ops
+            if box.w > 0:
+                deco.draw(rec, ctx)
+    return under.ops, over.ops
 
 
 def _has(slot: Slot, deco: Decoration) -> bool:

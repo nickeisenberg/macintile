@@ -154,10 +154,10 @@ class Bars:
             drawn.layout = layout(blocks, screen.bar.spans, _measure, height)
             widgets = drawn.bar.widgets
             fills, texts = _drawing(widgets, drawn.layout)
-            shapes = _decorations(
+            under, over = _decorations(
                 widgets, drawn.layout, height, drawn.bar.background
             )
-            drawn.window.draw(drawn.bar.background, fills, texts, shapes)
+            drawn.window.draw(drawn.bar.background, fills, texts, under, over)
 
     # -- timers -------------------------------------------------------------
 
@@ -256,8 +256,11 @@ class Bars:
 
 def _decorations(
     widgets: Sequence[Widget], lay: Layout, height: float, background: Any
-) -> list[Op]:
-    """The widgets' decorations, as recorded drawing."""
+) -> tuple[list[Op], list[Op]]:
+    """The widgets' decorations, as recorded drawing: under the widgets'
+    backgrounds, and over them. Only widgets that show something (have
+    text placed) have them: not a Spacer, an empty WindowName."""
+    shown = {p.slot for p in lay.placed}
     slots = [
         Slot(
             box.x,
@@ -268,15 +271,15 @@ def _decorations(
             widgets[box.slot].background,
         )
         for box in lay.boxes
-        if box.w > 0  # a widget with nothing to show has no decorations
+        if box.slot in shown
     ]
     if not any(s.decorations for s in slots):
-        return []
+        return [], []
     try:
         return draw_all(slots, height, background)
     except Exception:
         log.exception("drawing the bar's decorations failed")
-        return []
+        return [], []
 
 
 def _drawing(
@@ -288,8 +291,8 @@ def _drawing(
     texts: list[Text] = []
     for box in lay.boxes:
         bg = widgets[box.slot].background
-        if bg is not None:  # the widget's own, not its decorations' room
-            w = box.w - box.left - box.right
+        w = box.w - box.left - box.right  # not its decorations' room
+        if bg is not None and w > 0:
             fills.append(Fill(box.x + box.left, w, bg))
     for p in lay.placed:
         w = widgets[p.slot]
