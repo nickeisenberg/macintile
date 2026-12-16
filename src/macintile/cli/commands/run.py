@@ -5,7 +5,7 @@ import logging
 import sys
 from pathlib import Path
 
-from macintile import instance, logs, paths, permission, version
+from macintile import instance, log_utils, paths, permission, version
 from macintile.errors import MacintileError
 
 log = logging.getLogger(__name__)
@@ -41,7 +41,7 @@ def run(args: argparse.Namespace) -> None:
         Path(args.log_file).expanduser() if args.log_file else paths.log_file()
     )
 
-    logs.setup(args.verbose, log_file)
+    log_utils.setup(args.verbose, log_file)
 
     if not instance.acquire(version()):
         # not an error: the login service must not keep retrying
