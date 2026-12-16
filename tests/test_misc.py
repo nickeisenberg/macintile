@@ -225,3 +225,33 @@ def test_groups_must_be_groups(tmp_path):
     path.write_text("groups = ['1', '2']\n")
     with pytest.raises(confreader.ConfigError, match="not a Group"):
         confreader.load(path)
+
+
+def test_a_slow_window_title_is_not_read_again_for_a_while(monkeypatch):
+    from macintile import window as window_mod
+    from macintile.window import Window
+
+    now = [100.0]
+    monkeypatch.setattr(window_mod, "_clock", lambda: now[0])
+    reads = []
+
+    class SlowAX:
+        hung = False
+
+        @property
+        def title(self):
+            reads.append(1)
+            if self.hung:  # waits out the timeout, then gives up
+                now[0] += 0.5
+                return None
+            return "Inbox"
+
+    axw = SlowAX()
+    win = Window(cast(Any, axw), None)
+    assert win.name == "Inbox"
+    axw.hung = True
+    assert win.name == "Inbox"  # the last title, not ""
+    assert win.name == "Inbox" and len(reads) == 2  # left alone meanwhile
+    now[0] += window_mod.TITLE_BACKOFF + 1
+    axw.hung = False
+    assert win.name == "Inbox" and len(reads) == 3  # asked again later
