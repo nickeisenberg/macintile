@@ -1,0 +1,90 @@
+"""AppMenu: the front app's menus (its name, File, Edit, ...), as in the
+macOS menu bar."""
+
+from __future__ import annotations
+
+import os
+import time
+from typing import Any
+
+from macintile.widget.base import Context, Piece, Widget
+
+# What reads the front app's menu bar: ``macintile.native.menubaritem``,
+# which the bar (``bars``) hands in, so widgets stay free of macOS
+# frameworks.
+_backend: Any = None
+
+REFRESH = 5.0  # seconds: an app's titles are read again this often
+
+
+def use_backend(backend: Any) -> None:
+    global _backend
+    _backend = backend
+
+
+class AppMenu(Widget):
+    """The menus of the app in front, as the macOS menu bar shows them:
+    the app's name (bold), then File, Edit, View, ... The Apple menu is
+    left out (that is ``AppleLogo``). Clicking a title opens its menu
+    under it, in the widget's ``popup`` style; picking an item does what
+    it does in the app.
+
+    ``show_app_name``: False leaves the app's own menu (its name) out.
+    ``spacing``: room around each title, in points.
+
+    Any app works: every app publishes its menu bar the same way. While
+    macintile itself is in front (one of its popups), the last app's
+    menus stay."""
+
+    anchor_piece = True
+    update_interval = 0.5  # the front app's menus change without telling us
+
+    def __init__(
+        self,
+        *,
+        show_app_name: bool = True,
+        spacing: float = 7,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(**kwargs)
+        if not isinstance(spacing, (int, float)) or spacing < 0:
+            raise ValueError(f"AppMenu: bad spacing {spacing!r}")
+        self.show_app_name = bool(show_app_name)
+        self.spacing = float(spacing)
+        self._pid: int | None = None
+        self._titles: list[str] = []
+        self._read = 0.0  # when the titles were read (time.monotonic)
+
+    def poll(self) -> None:
+        self._refresh(again_after=REFRESH)
+
+    def pieces(self, ctx: Context) -> list[Piece]:
+        self._refresh()  # the front app may have changed since the poll
+        out = []
+        for i, title in enumerate(self._titles):
+            if i == 0 or not title or (i == 1 and not self.show_app_name):
+                continue  # the Apple menu; an untitled item
+            key = (self._pid, i, title)
+            out.append(Piece(title, key=key, pad=self.spacing, bold=i == 1))
+        return out
+
+    def button_press(self, ctx: Context, key: Any, button: int) -> None:
+        if button != 1 or key is None:
+            return
+        pid, index, title = key
+        ctx.wm.open_app_menu(pid, index, title)
+
+    def _refresh(self, again_after: float | None = None) -> None:
+        """Read the front app's titles if it changed (or, with
+        ``again_after``, if they were read that many seconds ago)."""
+        if _backend is None:
+            return
+        pid = _backend.front_pid()
+        if pid is None or pid == os.getpid():
+            return
+        now = time.monotonic()
+        stale = again_after is not None and now - self._read >= again_after
+        if pid != self._pid or stale:
+            self._pid = pid
+            self._titles = _backend.menu_titles(pid)
+            self._read = now

@@ -42,13 +42,15 @@ class Piece(NamedTuple):
     """A run of text in a widget. ``color`` None: the widget's
     foreground; ``background`` None: none of its own; ``key``: what a
     click on it means to its widget (a group's name, ...); ``pad``:
-    points of room left and right of the text, inside its background."""
+    points of room left and right of the text, inside its background;
+    ``bold``: in the bold version of the widget's font."""
 
     text: str
     color: RGBA | None = None
     background: RGBA | None = None
     key: Any = None
     pad: float = 0
+    bold: bool = False
 
 
 class Text:
@@ -132,6 +134,8 @@ class Widget:
     ``macintile.decoration`` (``Pill(...)``, ``Powerline(...)``)."""
 
     stretch = False  # takes the bar's free room (WindowName, Spacer)
+    # a click's menu opens under the clicked piece, not the whole widget
+    anchor_piece = False
     update_interval: float | None = None  # seconds between polls
     changed = False  # set by a poll that finished on its own: redraw
 

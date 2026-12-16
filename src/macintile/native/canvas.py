@@ -9,9 +9,11 @@ from typing import Any
 
 from AppKit import (
     NSBezierPath,
+    NSBoldFontMask,
     NSColor,
     NSFont,
     NSFontAttributeName,
+    NSFontManager,
     NSForegroundColorAttributeName,
     NSMakeRect,
     NSMutableAttributedString,
@@ -21,20 +23,26 @@ from macintile.color import RGBA
 
 log = logging.getLogger(__name__)
 
-_fonts: dict[tuple[str | None, float], Any] = {}
+_fonts: dict[tuple[str | None, float, bool], Any] = {}
 
 
-def font(name: str | None, size: float) -> Any:
-    """The font named ``name`` (None: the system's) at ``size``."""
-    key = (name, size)
+def font(name: str | None, size: float, bold: bool = False) -> Any:
+    """The font named ``name`` (None: the system's) at ``size``; ``bold``:
+    its bold version (the font itself if it has none)."""
+    key = (name, size, bold)
     found = _fonts.get(key)
     if found is None:
-        if name is not None:
-            found = NSFont.fontWithName_size_(name, size)
+        if bold:
+            found = NSFontManager.sharedFontManager().convertFont_toHaveTrait_(
+                font(name, size), NSBoldFontMask
+            )
+        else:
+            if name is not None:
+                found = NSFont.fontWithName_size_(name, size)
+                if found is None:
+                    log.warning("no font named %r; using the system's", name)
             if found is None:
-                log.warning("no font named %r; using the system's", name)
-        if found is None:
-            found = NSFont.systemFontOfSize_(size)
+                found = NSFont.systemFontOfSize_(size)
         _fonts[key] = found
     return found
 
@@ -43,12 +51,14 @@ def colour(rgba: RGBA) -> Any:
     return NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba)
 
 
-def string(text: str, rgba: RGBA, name: str | None, size: float) -> Any:
+def string(
+    text: str, rgba: RGBA, name: str | None, size: float, bold: bool = False
+) -> Any:
     """``text`` in a font and colour, ready to draw or measure."""
     return NSMutableAttributedString.alloc().initWithString_attributes_(
         text,
         {
-            NSFontAttributeName: font(name, size),
+            NSFontAttributeName: font(name, size, bold),
             NSForegroundColorAttributeName: colour(rgba),
         },
     )

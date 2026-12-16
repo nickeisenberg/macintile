@@ -634,6 +634,108 @@ def test_apple_logo_opens_the_apple_menu():
     assert opened == [1]
 
 
+class FakeMenuBar:
+    """Stands in for ``native.menubaritem``: each app's menu titles."""
+
+    def __init__(self, front, menus):
+        self.front: Any = front
+        self.menus = menus
+        self.reads = 0
+
+    def front_pid(self):
+        return self.front
+
+    def menu_titles(self, pid):
+        self.reads += 1
+        return list(self.menus[pid])
+
+
+FINDER = ["Apple", "Finder", "File", "Edit", "View", "Go", "Window", "Help"]
+TERMINAL = ["Apple", "Terminal", "Shell", "Edit", "Window", "Help"]
+
+
+def test_app_menu_shows_the_front_apps_menus(monkeypatch):
+    from macintile.widget import appmenu
+
+    backend = FakeMenuBar(10, {10: FINDER, 20: TERMINAL})
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    m = widget.AppMenu()
+    first, *rest = m.pieces(NO_CTX)
+    assert first == Piece("Finder", key=(10, 1, "Finder"), pad=7, bold=True)
+    assert [p.text for p in rest] == FINDER[2:]  # no Apple menu
+    assert not any(p.bold for p in rest)
+    assert rest[0].key == (10, 2, "File")
+    backend.front = 20  # another app in front: its menus, at once
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[1:]
+
+
+def test_app_menu_reads_titles_only_on_a_switch_or_when_stale(monkeypatch):
+    from macintile.widget import appmenu
+
+    backend = FakeMenuBar(10, {10: FINDER})
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    m = widget.AppMenu()
+    m.pieces(NO_CTX)
+    m.pieces(NO_CTX)
+    m.poll()
+    assert backend.reads == 1
+    monkeypatch.setattr(appmenu, "REFRESH", 0.0)
+    m.poll()  # the app may have changed its menus
+    assert backend.reads == 2
+
+
+def test_app_menu_keeps_the_last_app_while_macintile_is_in_front(
+    monkeypatch,
+):
+    import os
+
+    from macintile.widget import appmenu
+
+    backend = FakeMenuBar(10, {10: FINDER})
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    m = widget.AppMenu(show_app_name=False, spacing=3)
+    m.pieces(NO_CTX)
+    backend.front = os.getpid()  # one of macintile's popups
+    pieces = m.pieces(NO_CTX)
+    assert [p.text for p in pieces] == FINDER[2:]  # no app name either
+    assert pieces[0].pad == 3
+    backend.front = None
+    assert len(m.pieces(NO_CTX)) == len(FINDER) - 2
+
+
+def test_app_menu_click_opens_that_menu(monkeypatch):
+    from macintile.widget import appmenu
+
+    monkeypatch.setattr(appmenu, "_backend", FakeMenuBar(10, {10: FINDER}))
+    opened = []
+    wm = SimpleNamespace(open_app_menu=lambda *a: opened.append(a))
+    c = cast(Context, SimpleNamespace(wm=wm))
+    m = widget.AppMenu()
+    assert m.anchor_piece  # its menus open under their titles
+    m.click(c, (10, 3, "Edit"), 3)
+    m.click(c, None, 1)
+    m.click(c, (10, 3, "Edit"), 1)
+    assert opened == [(10, 3, "Edit")]
+
+
+def test_app_menu_bad_spacing():
+    with pytest.raises(ValueError, match="spacing"):
+        widget.AppMenu(spacing=-1)
+
+
+def test_bold_pieces_are_measured_bold():
+    def bold_wide(text, w=None, bold=False):
+        return (12.0 if bold else 10.0) * len(text)
+
+    w = widget.TextBox("x")
+    pieces = [Piece("ab", bold=True), Piece("cd", pad=1)]
+    lay = layout([Block(0, w, pieces)], [(0, 200)], bold_wide)
+    a, b = lay.placed
+    assert (a.x, a.w) == (6, 24) and (b.x, b.w) == (30, 22)
+    _, texts = _drawing([w], lay)
+    assert [t.bold for t in texts] == [True, False]
+
+
 class FakeBattery:
     def __init__(self, status):
         self.value: Any = status
