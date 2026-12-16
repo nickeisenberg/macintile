@@ -268,6 +268,7 @@ def _decorations(
             widgets[box.slot].background,
         )
         for box in lay.boxes
+        if box.w > 0  # a widget with nothing to show has no decorations
     ]
     if not any(s.decorations for s in slots):
         return []

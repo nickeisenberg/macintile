@@ -165,3 +165,15 @@ def test_recording_replays():
     assert again.ops == rec.ops
     with pytest.raises(RuntimeError):
         rec.measure("x", None, 12)
+
+
+def test_a_widget_with_nothing_to_show_has_no_decorations():
+    from macintile.bars import _decorations
+
+    empty = widget.TextBox("", decorations=[Powerline()])
+    shown = widget.TextBox("ab", decorations=[Pill()])
+    blocks = [Block(0, empty, empty.safe_pieces(CTX))]
+    blocks.append(Block(1, shown, shown.safe_pieces(CTX)))
+    lay = layout(blocks, [(0, 200)], measure, 30)
+    ops = _decorations([empty, shown], lay, 30, BG)
+    assert [op[0] for op in ops] == ["rect"]
