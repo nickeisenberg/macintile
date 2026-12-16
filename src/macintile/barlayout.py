@@ -14,7 +14,7 @@ from typing import Any, NamedTuple
 
 from macintile.geometry import Rect
 from macintile.widget.base import Piece, Widget
-from macintile.widget.text import Spacer
+from macintile.widget.spacer import Spacer
 
 log = logging.getLogger(__name__)
 

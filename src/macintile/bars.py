@@ -33,7 +33,7 @@ from macintile.widget import volume as volume_widget
 from macintile.widget import vpn as vpn_widget
 from macintile.widget import wlan
 from macintile.widget.base import Context, Widget
-from macintile.widget.text import Sep
+from macintile.widget.sep import Sep
 
 log = logging.getLogger(__name__)
 
