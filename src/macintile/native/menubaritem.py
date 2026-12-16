@@ -65,6 +65,9 @@ PRESS_TIMEOUT = 0.05  # seconds
 PANEL_WAIT = 1.5  # seconds to wait for an app's panel to appear
 PANEL_POLL = 0.03
 MENU_DEPTH = 4  # submenus deeper than this are left out
+# AppMenu reads the front app's titles on the main thread: a healthy app
+# answers in milliseconds, so a hung one is given up on sooner
+TITLES_TIMEOUT = 0.2  # seconds
 
 PANEL_WATCH = 0.05  # seconds between looks at a moved panel
 PANEL_SETTLE = 0.6  # seconds an app may still be placing its new panel
@@ -120,12 +123,15 @@ def apple_menu() -> Any:
     return items[0] if items else None
 
 
-def menu_bar_items(pid: int) -> list[Any]:
+def menu_bar_items(
+    pid: int, timeout: float = ax.MESSAGING_TIMEOUT
+) -> list[Any]:
     """The items of an app's menu bar (the one macOS shows while it is in
     front): the Apple menu, the app's own menu (its name), then File,
-    Edit, ...; [] if it has none."""
+    Edit, ...; [] if it has none, or doesn't answer within ``timeout``
+    seconds."""
     app = AS.AXUIElementCreateApplication(pid)
-    AS.AXUIElementSetMessagingTimeout(app, ax.MESSAGING_TIMEOUT)
+    AS.AXUIElementSetMessagingTimeout(app, timeout)
     return list(ax.get(ax.get(app, MENU_BAR), AS.kAXChildrenAttribute) or [])
 
 
@@ -140,7 +146,8 @@ def menu_titles(pid: int) -> list[str]:
     """The titles of an app's menu bar items, the Apple menu's first.
     The app's own menu (item 1) is titled with the app's name, else
     (some apps leave it empty) the running app's name."""
-    return [_title(item, i, pid) for i, item in enumerate(menu_bar_items(pid))]
+    items = menu_bar_items(pid, TITLES_TIMEOUT)
+    return [_title(item, i, pid) for i, item in enumerate(items)]
 
 
 def menu_bar_item(pid: int, index: int, title: str) -> Any:

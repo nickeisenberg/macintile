@@ -15,6 +15,13 @@ from macintile.widget.base import Context, Piece, Widget
 _backend: Any = None
 
 REFRESH = 5.0  # seconds: an app's titles are read again this often
+# The titles are read on macintile's main thread. An app that answers
+# slowly (hung: each read waits out Accessibility's timeout) is left
+# alone this long, so it can't stall macintile again and again.
+SLOW = 0.1  # seconds: a read this long counts as slow
+BACKOFF = 30.0  # seconds
+
+_clock = time.monotonic  # tests replace it
 
 
 def use_backend(backend: Any) -> None:
@@ -54,7 +61,8 @@ class AppMenu(Widget):
         self.spacing = float(spacing)
         self._pid: int | None = None
         self._titles: list[str] = []
-        self._read = 0.0  # when the titles were read (time.monotonic)
+        self._read = 0.0  # when the titles were read (_clock)
+        self._slow: dict[int, float] = {}  # pid: when it may be read again
 
     def poll(self) -> None:
         self._refresh(again_after=REFRESH)
@@ -88,9 +96,17 @@ class AppMenu(Widget):
             # would act on that app, its windows hidden in another group
             self._pid, self._titles = None, []
             return
-        now = time.monotonic()
+        now = _clock()
+        if now < self._slow.get(pid, 0.0):
+            if pid != self._pid:  # its menus wouldn't answer either
+                self._pid, self._titles = pid, []
+            return
         stale = again_after is not None and now - self._read >= again_after
         if pid != self._pid or stale:
             self._pid = pid
             self._titles = _backend.menu_titles(pid)
-            self._read = now
+            self._read = _clock()
+            if self._read - now >= SLOW:
+                self._slow[pid] = self._read + BACKOFF
+            else:
+                self._slow.pop(pid, None)

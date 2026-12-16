@@ -10,6 +10,10 @@ macintile master branch:
         waiting for the hidden windows to leave is dropped once focus
         moves on (a window, another screen); it could fire up to 300ms
         later and take focus back
+      - AppMenu reads an app's menus with a shorter timeout, and leaves
+        an app that answers slowly (hung) alone for 30 seconds: it
+        stalled macintile for half a second every 5 seconds while a
+        hung app was in front
 
 macintile 0.6.1, released 2026-12-15:
     * features
