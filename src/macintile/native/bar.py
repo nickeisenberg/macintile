@@ -108,7 +108,8 @@ class _BarView(NSView):
         if self is None:
             return None
         self.background: RGBA = (0, 0, 0, 1)
-        self.shapes: list[Op] = []  # decorations: under the rest
+        self.shapes: list[Op] = []  # decorations under the fills
+        self.overlays: list[Op] = []  # and over them
         self.fills: list[Fill] = []
         self.texts: list[Text] = []
         self.on_click: Callable[[float, int], None] | None = None
@@ -123,15 +124,25 @@ class _BarView(NSView):
     def drawRect_(self, rect: Any) -> None:
         h = self.bounds().size.height
         _fill(self.background, 0, 0, self.bounds().size.width, h)
-        if self.shapes:
-            replay(self.shapes, NativeCanvas())
+        self._replay(self.shapes)
         for f in self.fills:
             fh = h * f.height
             _fill(f.color, f.x, (h - fh) / 2, f.w, fh)
+        self._replay(self.overlays)
         for t in self.texts:
             s = _string(t.text, t.color, t.font, t.size)
             th = s.size().height
             s.drawAtPoint_((t.x, (h - th) / 2))
+
+    @objc.python_method
+    def _replay(self, ops: list[Op]) -> None:
+        """Draw decorations; one that fails is logged, the bar drawn."""
+        if not ops:
+            return
+        try:
+            replay(ops, NativeCanvas())
+        except Exception:
+            log.exception("drawing the bar's decorations failed")
 
     @objc.python_method
     def _click(self, event: Any, button: int) -> None:
@@ -221,16 +232,25 @@ class BarWindow:
         fills: Sequence[Fill],
         texts: Sequence[Text],
         shapes: Sequence[Op] = (),
+        overlays: Sequence[Op] = (),
     ) -> None:
-        """Draw the bar: ``background``, then ``shapes`` (recorded on a
-        ``macintile.canvas.Recording``: decorations), then ``fills``, then
-        ``texts``; only when that changed."""
-        drawing = (background, tuple(fills), tuple(texts), tuple(shapes))
+        """Draw the bar: ``background``, ``shapes`` (decorations recorded
+        on a ``macintile.canvas.Recording``), ``fills``, ``overlays`` (the
+        decorations drawn over the fills), then ``texts``; only when that
+        changed."""
+        drawing = (
+            background,
+            tuple(fills),
+            tuple(texts),
+            tuple(shapes),
+            tuple(overlays),
+        )
         if drawing == self._drawn:
             return
         self._drawn = drawing
         self.view.background = background
         self.view.shapes = list(shapes)
+        self.view.overlays = list(overlays)
         self.view.fills = list(fills)
         self.view.texts = list(texts)
         self.view.setNeedsDisplay_(True)

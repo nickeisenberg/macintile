@@ -139,24 +139,53 @@ def _piece_width(p: Piece, w: Widget, measure: Measure) -> float:
     return measure(p.text, w) + 2 * p.pad
 
 
-def room(w: Widget, height: float) -> tuple[float, float]:
-    """The room a widget's decorations take left and right of it."""
+def room(
+    w: Widget,
+    height: float,
+    before: Widget | None = None,
+    after: Widget | None = None,
+) -> tuple[float, float]:
+    """The room a widget's decorations take left and right of it. A
+    grouped decoration takes it only at its group's ends: not on a side
+    where the neighbour (``before``, ``after``) has the same one."""
     left = right = 0.0
     for d in w.decorations:
         dl, dr = d.room(height)
+        if d.group and before is not None and _shares(before, d):
+            dl = 0.0
+        if d.group and after is not None and _shares(after, d):
+            dr = 0.0
         left, right = left + dl, right + dr
     return left, right
 
 
-def _natural(b: Block, measure: Measure, height: float) -> float:
-    """A widget's own width: its pieces, its padding and its decorations'
-    room; a fixed Spacer's length."""
+def _shares(w: Widget, deco: Any) -> bool:
+    return any(d is deco for d in w.decorations)
+
+
+def _rooms(
+    blocks: Sequence[Block], height: float
+) -> dict[int, tuple[float, float]]:
+    """Each shown widget's decorations' room (by slot); widgets with
+    nothing to show have none, and don't count as neighbours."""
+    shown = [b for b in blocks if b.pieces]
+    out: dict[int, tuple[float, float]] = {}
+    for i, b in enumerate(shown):
+        before = shown[i - 1].widget if i > 0 else None
+        after = shown[i + 1].widget if i + 1 < len(shown) else None
+        out[b.slot] = room(b.widget, height, before, after)
+    return out
+
+
+def _natural(b: Block, measure: Measure) -> float:
+    """A widget's own width: its pieces and its padding; a fixed Spacer's
+    length."""
     if isinstance(b.widget, Spacer) and b.widget.length is not None:
         return float(b.widget.length)
     if not b.pieces:
         return 0.0
     content = sum(_piece_width(p, b.widget, measure) for p in b.pieces)
-    return content + 2 * b.widget.padding + sum(room(b.widget, height))
+    return content + 2 * b.widget.padding
 
 
 def _is_notch_spacer(b: Block) -> bool:
@@ -186,7 +215,11 @@ def _place_span(
     height: float,
 ) -> None:
     avail = end - start
-    widths = {b.slot: _natural(b, measure, height) for b in blocks}
+    rooms = _rooms(blocks, height)
+    widths = {
+        b.slot: _natural(b, measure) + sum(rooms.get(b.slot, (0.0, 0.0)))
+        for b in blocks
+    }
     stretchy = [b for b in blocks if b.widget.stretch]
     fixed = sum(widths[b.slot] for b in blocks if not b.widget.stretch)
     free = avail - fixed
@@ -202,7 +235,9 @@ def _place_span(
             if b.widget.stretch or x >= end:
                 break
             w = end - x  # cut the last widget short
-        left, right = room(b.widget, height) if b.pieces else (0.0, 0.0)
+        left, right = rooms.get(b.slot, (0.0, 0.0))
+        left = min(left, w)  # a widget cut short: its room too
+        right = min(right, w - left)
         out.boxes.append(Box(b.slot, x, w, left, right))
         _place_pieces(b, x + left, w - left - right, measure, out)
         x += w
@@ -217,8 +252,8 @@ def _place_pieces(
     for p in b.pieces:
         pw = _piece_width(p, b.widget, measure)
         if px + pw > end + 0.5:
-            room = end - px - 2 * p.pad
-            text = truncate(p.text, room, lambda t: measure(t, b.widget))
+            space = end - px - 2 * p.pad
+            text = truncate(p.text, space, lambda t: measure(t, b.widget))
             if text:
                 tw = measure(text, b.widget) + 2 * p.pad
                 out.placed.append(Placed(b.slot, px, tw, text, p))
