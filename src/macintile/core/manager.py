@@ -101,6 +101,7 @@ class WindowManager:
         # popup)
         self.click_anchor: Rect | None = None
         self.click_widget: Widget | None = None
+        self.click_owner: object = None  # the clicked widget, or (it, piece)
         # the menu bar was set to hide when the bars were placed
         self.menu_bar_hidden = False
 
@@ -199,7 +200,7 @@ class WindowManager:
         click in the bar runs, else at the pointer."""
         if isinstance(style, DrawnStyle):
             popuppanel.show(
-                style, entries, self.click_anchor, self.click_widget
+                style, entries, self.click_anchor, self.click_owner
             )
         else:
             native_popup.show(entries, self.click_anchor)
@@ -246,7 +247,10 @@ class WindowManager:
             entries = menubaritem.read_menu(item)
             if entries:
                 popuppanel.show(
-                    style, menubaritem.popup_entries(entries), anchor, clicked
+                    style,
+                    menubaritem.popup_entries(entries),
+                    anchor,
+                    self.click_owner,
                 )
                 return
         screen = (

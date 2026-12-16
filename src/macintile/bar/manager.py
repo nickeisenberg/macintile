@@ -282,12 +282,22 @@ class BarManager:
         # in the widget's popup style
         self.wm.click_anchor = ctx.anchor
         self.wm.click_widget = widget
+        self.wm.click_owner = popup_owner(widget, key)
         try:
             widget.click(ctx, key, button)
         finally:
             self.wm.click_anchor = None
             self.wm.click_widget = None
+            self.wm.click_owner = None
         self.wm.after_command()
+
+
+def popup_owner(widget: Widget, key: Any) -> object:
+    """Whose popup a click on ``widget`` (its piece ``key``) opens: the
+    widget; one whose pieces open menus of their own (AppMenu's titles)
+    owns one per piece, so a click on another piece opens that menu
+    rather than only closing the open one."""
+    return (widget, key) if widget.anchor_piece else widget
 
 
 def _inner(

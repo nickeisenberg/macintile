@@ -431,11 +431,12 @@ def show(
 ) -> None:
     """Open a popup drawn by ``style`` under ``anchor`` (the widget, in
     screen coordinates; None: at the pointer). ``owner``: the clicked
-    widget; a click on it while its popup is open, or that just closed
-    it, only closes it."""
+    widget (or the widget and its clicked piece, compared by equality); a
+    click on it while its popup is open, or that just closed it, only
+    closes it."""
     global _open
     if _open is not None:
-        same = owner is not None and _open.owner is owner
+        same = owner is not None and _open.owner == owner
         _open.close()
         if same:
             return
@@ -458,6 +459,6 @@ def closing_click(
     now = time.monotonic() if now is None else now
     return (
         owner is not None
-        and closed_owner is owner
+        and closed_owner == owner
         and now - closed_at < JUST_CLOSED
     )
