@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.6.0, released 2026-12-15:
     * features
       - widget VPN: "VPN" in green while a VPN is connected, red when
         not (`text`, `disconnected_text`, `connected_foreground`,
