@@ -1,4 +1,11 @@
 macintile master branch:
+    * bugfixes
+      - AppMenu with a drawn popup style: a click on another title while
+        a menu is open opens that title's menu; it only closed the open
+        one
+      - AppMenu shows nothing on an empty group: it kept the last app's
+        menus, whose items acted on that app's windows, hidden in
+        another group
 
 macintile 0.6.1, released 2026-12-15:
     * features

@@ -684,9 +684,7 @@ def test_app_menu_reads_titles_only_on_a_switch_or_when_stale(monkeypatch):
     assert backend.reads == 2
 
 
-def test_app_menu_keeps_the_last_app_while_macintile_is_in_front(
-    monkeypatch,
-):
+def test_app_menu_shows_nothing_while_macintile_is_in_front(monkeypatch):
     import os
 
     from macintile.widget import appmenu
@@ -694,12 +692,14 @@ def test_app_menu_keeps_the_last_app_while_macintile_is_in_front(
     backend = FakeMenuBar(10, {10: FINDER})
     monkeypatch.setattr(appmenu, "_backend", backend)
     m = widget.AppMenu(show_app_name=False, spacing=3)
-    m.pieces(NO_CTX)
-    backend.front = os.getpid()  # one of macintile's popups
     pieces = m.pieces(NO_CTX)
-    assert [p.text for p in pieces] == FINDER[2:]  # no app name either
+    assert [p.text for p in pieces] == FINDER[2:]  # no app name
     assert pieces[0].pad == 3
-    backend.front = None
+    backend.front = os.getpid()  # an empty group: macintile in front
+    assert m.pieces(NO_CTX) == []  # Finder's menus would act on Finder
+    backend.front = 10  # back to the app: its menus again
+    assert len(m.pieces(NO_CTX)) == len(FINDER) - 2
+    backend.front = None  # no front app for a moment: keep them
     assert len(m.pieces(NO_CTX)) == len(FINDER) - 2
 
 
