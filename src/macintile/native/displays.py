@@ -12,7 +12,7 @@ from CoreFoundation import (
     kCFPreferencesAnyApplication,
 )
 
-from macintile.barlayout import Notch
+from macintile.bar.layout import Notch
 from macintile.geometry import Rect
 
 

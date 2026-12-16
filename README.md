@@ -698,19 +698,19 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | Module | Role |
 | --- | --- |
 | `config`, `lazy`, `keys`, `confreader`, `default_config` | the config API (`Key`, `Group`, `Match`, `lazy`), key parsing, loading the config file, the default config |
-| `layout/` | `Layout` base (`base.py`), `Columns`, `MonadTall`, `Floating`: pure, no OS |
+| `layout/` | `Layout` base (`base.py`), `Columns`, `MonadTall` (`xmonad.py`, as in qtile), `Floating`: pure, no OS |
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
-| `bar`, `barlayout`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets: pure, no OS |
+| `bar/config.py`, `bar/layout.py`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets (one module each, as in qtile): pure, no OS |
 | `popup`, `popupstyle/` | what a widget's popup menu holds; how it looks: the styles, and the behaviour all drawn ones share (`Controller`): pure, no OS |
 | `decoration`, `canvas`, `options` | the bar's decorations; the drawing API popups and decorations share (and `Recording`, which keeps drawing as data); the option checks of styles and decorations: pure, no OS |
-| `wm`, `bars` | `WindowManager`: joins the native layer to the core, runs commands; `Bars`: the bars at run time (windows, timers, clicks) |
+| `wm`, `bar/manager.py` | `WindowManager`: joins the native layer to the core, runs commands; `BarManager`: the bars at run time (windows, timers, clicks) |
 | `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the `Canvas` drawn with AppKit (`canvas.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
-| `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
+| `errors`, `instance`, `permission`, `paths`, `log_utils` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
 
-Only `wm` and `bars` join the two: the core never imports `native/`, so
+Only `wm` and `bar/manager.py` join the two: the core never imports `native/`, so
 it can be tested without a window server.
 
 ### Tests and type checking

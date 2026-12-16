@@ -14,8 +14,8 @@ from collections.abc import Callable
 from typing import Any
 
 from macintile import confreader, geometry, paths, popup, saved_groups
-from macintile.barlayout import bar_geometry, reserve
-from macintile.bars import Bars
+from macintile.bar.layout import bar_geometry, reserve
+from macintile.bar.manager import BarManager
 from macintile.confreader import Config, ConfigError
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
@@ -94,7 +94,7 @@ class WindowManager:
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
         self._screen_observer: Any = None
-        self._bars = Bars(self)
+        self._bars = BarManager(self)
         # while a click in a bar runs: where the clicked widget is, and
         # the widget (its popup style; a second click on it closes its
         # popup)

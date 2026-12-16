@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from macintile.geometry import Rect
 
 if TYPE_CHECKING:
-    from macintile.barlayout import BarGeometry
+    from macintile.bar.layout import BarGeometry
     from macintile.group import Group
 
 

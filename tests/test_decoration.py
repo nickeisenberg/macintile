@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from macintile import widget
-from macintile.barlayout import Block, layout
+from macintile.bar.layout import Block, layout
 from macintile.canvas import Recording, replay
 from macintile.decoration import (
     Border,
@@ -170,7 +170,7 @@ def test_recording_replays():
 
 
 def test_a_widget_with_nothing_to_show_has_no_decorations():
-    from macintile.bars import _decorations
+    from macintile.bar.manager import _decorations
 
     empty = widget.TextBox("", decorations=[Powerline()])
     shown = widget.TextBox("ab", decorations=[Pill()])
@@ -182,7 +182,7 @@ def test_a_widget_with_nothing_to_show_has_no_decorations():
 
 
 def bar_of(*widgets, width=400.0):
-    from macintile.bars import _decorations, _drawing
+    from macintile.bar.manager import _decorations, _drawing
 
     blocks = [Block(i, w, w.safe_pieces(CTX)) for i, w in enumerate(widgets)]
     lay = layout(blocks, [(0, width)], measure, 30)
