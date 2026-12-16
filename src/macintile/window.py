@@ -3,6 +3,7 @@ qtile-style commands ``lazy.window`` runs."""
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING, Any
 
 from macintile.geometry import Rect
@@ -10,6 +11,15 @@ from macintile.geometry import Rect
 if TYPE_CHECKING:
     from macintile.group import Group
     from macintile.native.ax import AXWindow
+
+# The title is read on macintile's main thread, on every bar redraw. A
+# window whose app answers slowly (hung: each read waits out
+# Accessibility's timeout) keeps its last title, not asked again for a
+# while, so it can't stall macintile again and again.
+SLOW_TITLE = 0.1  # seconds: a read this long counts as slow
+TITLE_BACKOFF = 5.0  # seconds
+
+_clock = time.monotonic  # tests replace it
 
 
 class Window:
@@ -24,10 +34,22 @@ class Window:
         # the smallest size the app lets it take, learned when it refused
         # to go smaller (layouts read it to share space around it)
         self.min_size: tuple[float, float] = (0.0, 0.0)
+        self._title = ""  # the last title read
+        self._title_retry = 0.0  # a slow app: when to read it again
 
     @property
     def name(self) -> str:
-        return self.ax.title or ""
+        start = _clock()
+        if start < self._title_retry:
+            return self._title
+        title = self.ax.title
+        took = _clock() - start
+        if took >= SLOW_TITLE:
+            self._title_retry = start + took + TITLE_BACKOFF
+            if title is None:  # timed out: keep the last one shown
+                return self._title
+        self._title = title or ""
+        return self._title
 
     @property
     def app(self) -> str:

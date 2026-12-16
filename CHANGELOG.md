@@ -29,6 +29,9 @@ macintile master branch:
       - a `Match(func=...)` that raises counts as no match (logged once);
         it stopped the windows being looked at with it from ever being
         managed
+      - a hung app's window keeps its last title for 5 seconds, not read
+        again: WindowName (and anything else showing the title) stalled
+        macintile half a second on every bar redraw
 
 macintile 0.6.1, released 2026-12-15:
     * features
