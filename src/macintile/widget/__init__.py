@@ -1,6 +1,7 @@
 """Bar widgets, named like qtile's ``libqtile.widget``:
 ``from macintile import widget``, then ``widget.GroupBox()``."""
 
+from macintile.widget.appmenu import AppMenu
 from macintile.widget.base import Text, Widget
 from macintile.widget.battery import Battery
 from macintile.widget.groupbox import GroupBox
@@ -21,6 +22,7 @@ from macintile.widget.wlan import Wlan
 
 __all__ = [
     "VPN",
+    "AppMenu",
     "AppleLogo",
     "Battery",
     "Clock",

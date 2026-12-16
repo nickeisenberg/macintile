@@ -224,6 +224,16 @@ class WindowManager:
             return
         self._open_menu_at_click(item)
 
+    def open_app_menu(self, pid: int, index: int, title: str) -> None:
+        """Open the menu titled ``title`` (at ``index``) of the menu bar of
+        the app ``pid`` (an ``AppMenu`` title's): under the clicked title,
+        else where macOS puts it."""
+        item = menubaritem.menu_bar_item(pid, index, title)
+        if item is None:
+            log.info("open_app_menu: %r has no menu %r", pid, title)
+            return
+        self._open_menu_at_click(item)
+
     def _open_menu_at_click(self, item: Any) -> None:
         """Open a menu bar item's menu: under the clicked widget while a
         click in the bar runs, else where macOS puts it. A standard menu

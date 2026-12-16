@@ -17,8 +17,17 @@ from macintile.barlayout import Block, Layout, hit, layout
 from macintile.canvas import Op
 from macintile.decoration import Slot, draw_all
 from macintile.geometry import Rect
-from macintile.native import battery, displays, runloop, volume, vpn, wifi
+from macintile.native import (
+    battery,
+    displays,
+    menubaritem,
+    runloop,
+    volume,
+    vpn,
+    wifi,
+)
 from macintile.native.bar import BarWindow, Fill, Shape, Text, measure
+from macintile.widget import appmenu as appmenu_widget
 from macintile.widget import battery as battery_widget
 from macintile.widget import volume as volume_widget
 from macintile.widget import vpn as vpn_widget
@@ -29,6 +38,7 @@ from macintile.widget.text import Sep
 log = logging.getLogger(__name__)
 
 wlan.use_backend(wifi)
+appmenu_widget.use_backend(menubaritem)
 battery_widget.use_backend(battery)
 volume_widget.use_backend(volume)
 vpn_widget.use_backend(vpn)
@@ -37,8 +47,8 @@ TICK = 0.5  # seconds: how often the widgets' timers are checked
 MIN_INTERVAL = 0.5  # the shortest update_interval honoured
 
 
-def _measure(text: str, w: Widget) -> float:
-    return measure(text, w.font, w.fontsize)
+def _measure(text: str, w: Widget, bold: bool = False) -> float:
+    return measure(text, w.font, w.fontsize, bold)
 
 
 class _Drawn:
@@ -251,11 +261,23 @@ class Bars:
         screen = self.wm.screens[index]
         ctx = self._context(screen)
         box = next(b for b in drawn.layout.boxes if b.slot == slot)
+        x0, w0 = box.x, box.w
+        if widget.anchor_piece:
+            piece = next(
+                (
+                    p
+                    for p in drawn.layout.placed
+                    if p.slot == slot and p.x <= x < p.x + p.w
+                ),
+                None,
+            )
+            if piece is not None:
+                x0, w0 = piece.x, piece.w
         if screen.bar is not None:
             r = screen.bar.rect
             # under the drawn bar, not its margin
             top = r.y + screen.bar.inset
-            ctx.anchor = Rect(r.x + box.x, top, box.w, screen.bar.height)
+            ctx.anchor = Rect(r.x + x0, top, w0, screen.bar.height)
         # a command the click runs (lazy.open_menu_bar_item) opens there,
         # in the widget's popup style
         self.wm.click_anchor = ctx.anchor
@@ -340,6 +362,7 @@ def _drawing(
                 p.piece.color or w.foreground,
                 w.font,
                 w.fontsize,
+                p.piece.bold,
             )
         )
     return fills, texts

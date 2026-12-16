@@ -149,7 +149,14 @@ class Layout(NamedTuple):
     placed: list[Placed]
 
 
-Measure = Callable[[str, Widget], float]
+# measure(text, widget) its width in the widget's font; with a third
+# argument True, in the bold version of it
+Measure = Callable[..., float]
+
+
+def _width(text: str, w: Widget, p: Piece, measure: Measure) -> float:
+    """``text`` measured as piece ``p`` of ``w`` draws it."""
+    return measure(text, w, True) if p.bold else measure(text, w)
 
 
 def truncate(text: str, width: float, measure: Callable[[str], float]) -> str:
@@ -170,7 +177,7 @@ def truncate(text: str, width: float, measure: Callable[[str], float]) -> str:
 
 
 def _piece_width(p: Piece, w: Widget, measure: Measure) -> float:
-    return measure(p.text, w) + 2 * p.pad
+    return _width(p.text, w, p, measure) + 2 * p.pad
 
 
 def room(
@@ -287,9 +294,11 @@ def _place_pieces(
         pw = _piece_width(p, b.widget, measure)
         if px + pw > end + 0.5:
             space = end - px - 2 * p.pad
-            text = truncate(p.text, space, lambda t: measure(t, b.widget))
+            text = truncate(
+                p.text, space, lambda t, p=p: _width(t, b.widget, p, measure)
+            )
             if text:
-                tw = measure(text, b.widget) + 2 * p.pad
+                tw = _width(text, b.widget, p, measure) + 2 * p.pad
                 out.placed.append(Placed(b.slot, px, tw, text, p))
             break
         out.placed.append(Placed(b.slot, px, pw, p.text, p))

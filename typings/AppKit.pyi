@@ -172,6 +172,11 @@ class NSFont(NSObject):
     @classmethod
     def fontWithName_size_(cls, name: str, size: float) -> NSFont | None: ...
 
+class NSFontManager(NSObject):
+    @classmethod
+    def sharedFontManager(cls) -> NSFontManager: ...
+    def convertFont_toHaveTrait_(self, font: NSFont, trait: int) -> NSFont: ...
+
 class NSAttributedString(NSObject):
     def initWithString_attributes_(
         self, text: str, attributes: dict[str, Any]
@@ -278,6 +283,7 @@ def NSMakeRect(x: float, y: float, w: float, h: float) -> NSRect: ...
 
 NSBackingStoreBuffered: int
 NSFontAttributeName: str
+NSBoldFontMask: int
 NSForegroundColorAttributeName: str
 NSStatusWindowLevel: int
 NSMainMenuWindowLevel: int

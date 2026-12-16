@@ -47,6 +47,7 @@ class Text(NamedTuple):
     color: RGBA
     font: str | None
     size: float
+    bold: bool = False
 
 
 class Fill(NamedTuple):
@@ -56,11 +57,13 @@ class Fill(NamedTuple):
     height: float = 1.0  # of the bar's height, centred
 
 
-def measure(text: str, font: str | None, size: float) -> float:
+def measure(
+    text: str, font: str | None, size: float, bold: bool = False
+) -> float:
     """The width ``text`` takes, drawn in the bar."""
     if not text:
         return 0.0
-    return string(text, (0, 0, 0, 1), font, size).size().width
+    return string(text, (0, 0, 0, 1), font, size, bold).size().width
 
 
 def _fill(rgba: RGBA, x: float, y: float, w: float, h: float) -> None:
@@ -125,7 +128,7 @@ class _BarView(NSView):
             _fill(f.color, f.x, top + (h - fh) / 2, f.w, fh)
         self._replay(self.overlays)
         for t in self.texts:
-            s = string(t.text, t.color, t.font, t.size)
+            s = string(t.text, t.color, t.font, t.size, t.bold)
             th = s.size().height
             s.drawAtPoint_((t.x, top + (h - th) / 2))
         if pieces is not None:

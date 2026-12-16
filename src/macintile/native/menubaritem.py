@@ -42,6 +42,7 @@ from AppKit import (
     NSMenu,
     NSMenuItem,
     NSObject,
+    NSRunningApplication,
     NSScreen,
     NSWorkspace,
 )
@@ -115,10 +116,55 @@ def apple_menu() -> Any:
     pid = ax.focused_app_pid()
     if pid is None:
         return None
+    items = menu_bar_items(pid)
+    return items[0] if items else None
+
+
+def menu_bar_items(pid: int) -> list[Any]:
+    """The items of an app's menu bar (the one macOS shows while it is in
+    front): the Apple menu, the app's own menu (its name), then File,
+    Edit, ...; [] if it has none."""
     app = AS.AXUIElementCreateApplication(pid)
     AS.AXUIElementSetMessagingTimeout(app, ax.MESSAGING_TIMEOUT)
-    items = list(ax.get(ax.get(app, MENU_BAR), AS.kAXChildrenAttribute) or [])
-    return items[0] if items else None
+    return list(ax.get(ax.get(app, MENU_BAR), AS.kAXChildrenAttribute) or [])
+
+
+def front_pid() -> int | None:
+    """The pid of the app whose menu bar macOS shows (the frontmost); None
+    if there is none."""
+    front = NSWorkspace.sharedWorkspace().frontmostApplication()
+    return front.processIdentifier() if front is not None else None
+
+
+def menu_titles(pid: int) -> list[str]:
+    """The titles of an app's menu bar items, the Apple menu's first.
+    The app's own menu (item 1) is titled with the app's name, else
+    (some apps leave it empty) the running app's name."""
+    return [_title(item, i, pid) for i, item in enumerate(menu_bar_items(pid))]
+
+
+def menu_bar_item(pid: int, index: int, title: str) -> Any:
+    """The app's menu bar item at ``index`` if it is still titled
+    ``title``, else the first one that is (the app changed its menus
+    since they were read); None if none is."""
+    items = menu_bar_items(pid)
+    if 0 <= index < len(items) and _title(items[index], index, pid) == title:
+        return items[index]
+    for i, item in enumerate(items):
+        if _title(item, i, pid) == title:
+            return item
+    return None
+
+
+def _title(item: Any, index: int, pid: int) -> str:
+    """A menu bar item's title, as ``menu_titles`` gives it."""
+    title = str(ax.get(item, AS.kAXTitleAttribute) or "")
+    if index == 1 and not title:
+        app = NSRunningApplication.runningApplicationWithProcessIdentifier_(
+            pid
+        )
+        title = (app.localizedName() or "") if app is not None else ""
+    return title
 
 
 def _names(running: Any) -> set[str]:
