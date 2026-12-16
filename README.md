@@ -567,7 +567,7 @@ mac = RetroStyle(theme="mac")
 bar.Bar(
     [
         widget.AppleLogo(popup=mac),
-        widget.AppMenu(popup=mac),  # Finder  File  Edit  View  Go  Window  Help
+        widget.AppMenu(popup=mac),  # Finder  File  Edit  View  Go  Help
         widget.GroupBox(  # the current group inverted, white on black
             active="#000000",
             this_current_screen_border="#000000",
