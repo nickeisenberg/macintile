@@ -273,12 +273,17 @@ def _touching(a: Slot, b: Slot) -> bool:
 
 
 def draw_all(
-    slots: Sequence[Slot], height: float, bar_background: RGBA
+    slots: Sequence[Slot],
+    height: float,
+    bar_background: RGBA,
+    top: float = 0.0,
 ) -> tuple[list[Op], list[Op]]:
     """The decorations of a bar's shown widgets (``slots``, left to
     right), as recorded drawing: those under the widgets' backgrounds,
     then those over them. A grouped decoration is drawn once over the run
-    of touching widgets that share it."""
+    of touching widgets that share it. ``top``, ``height``: the band of
+    the bar's window the bar is drawn in (a floating bar's, inside its
+    margin)."""
     under, over = Recording(), Recording()
     for i, slot in enumerate(slots):
         for deco in slot.decorations:
@@ -296,10 +301,10 @@ def draw_all(
             ):
                 j += 1
             last = slots[j]
-            outer = Rect(slot.x, 0, last.x + last.w - slot.x, height)
+            outer = Rect(slot.x, top, last.x + last.w - slot.x, height)
             box = Rect(
                 outer.x + slot.left,
-                0,
+                top,
                 outer.w - slot.left - last.right,
                 height,
             )

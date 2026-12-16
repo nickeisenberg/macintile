@@ -227,3 +227,8 @@ def test_grouped_powerline_takes_room_only_at_the_group_end():
     assert [(x.left, x.right) for x in lay.boxes] == [(0, 0), (0, 15)]
     assert lay.boxes[1].x == 16  # no gap between them
     assert sum(op[0] == "polygon" for op in under) == 1
+
+
+def test_decorations_keep_to_a_floating_bars_band():
+    under, _ = draw_all([slot(0, 40, [Pill(margin_y=2)])], 20, BG, top=6)
+    assert under[0][2:5] == (8, 36, 16)  # y, w, h inside the band

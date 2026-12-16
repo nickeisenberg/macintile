@@ -14,6 +14,11 @@ with the menu bar showing, it sits just below it. On a display with a
 camera notch and the menu bar hidden, the bar fills the strip beside the
 notch (its height, not ``size``) and its widgets split around it at the
 first ``Spacer``.
+
+With a ``margin``, the bar floats: it keeps that many points from the
+display's edges (and the notch), and windows tile below it and its
+margin. ``radius`` rounds its corners, ``border`` and ``border_width``
+outline it. Beside a notch, it is two pieces, one each side.
 """
 
 from __future__ import annotations
@@ -21,14 +26,16 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from macintile import color
+from macintile.options import check_colour, check_number, optional_colour
 from macintile.widget.base import Widget
 
 
 class Bar:
     """``widgets`` left to right; ``size``: the height in points;
     ``background``: its colour (``"#rrggbb"``, ``"#rgb"`` or
-    ``"#rrggbbaa"``)."""
+    ``"#rrggbbaa"``); ``margin``: points it floats off the display's
+    edges; ``radius``: its corners' rounding; ``border``,
+    ``border_width``: its outline."""
 
     def __init__(
         self,
@@ -36,15 +43,26 @@ class Bar:
         size: int = 24,
         *,
         background: str = "#000000",
+        margin: float = 0,
+        radius: float = 0,
+        border: str | None = None,
+        border_width: float = 0,
     ) -> None:
         self.widgets = list(widgets)
         if not isinstance(size, (int, float)) or size <= 0:
             raise ValueError(f"Bar: size must be a positive number: {size!r}")
         self.size = size
-        try:
-            self.background = color.parse(background)
-        except ValueError as e:
-            raise ValueError(f"Bar: background: {e}") from None
+        self.background = check_colour("Bar", "background", background)
+        for option, value in (
+            ("margin", margin),
+            ("radius", radius),
+            ("border_width", border_width),
+        ):
+            check_number("Bar", option, value)
+        self.margin = float(margin)
+        self.radius = float(radius)
+        self.border = optional_colour("Bar", "border", border)
+        self.border_width = float(border_width)
         for w in self.widgets:
             if not isinstance(w, Widget):
                 raise ValueError(f"Bar: not a widget: {w!r}")
@@ -53,6 +71,12 @@ class Bar:
         """Give each widget the config's ``widget_defaults``."""
         for w in self.widgets:
             w.configure(defaults)
+
+    @property
+    def shaped(self) -> bool:
+        """Floating, rounded or outlined: drawn as pieces, not filling its
+        window."""
+        return bool(self.margin or self.radius or self.border_width)
 
     def __repr__(self) -> str:
         return f"<Bar {len(self.widgets)} widgets, {self.size}pt>"

@@ -23,6 +23,7 @@ from AppKit import (
     NSFont,
     NSFontAttributeName,
     NSForegroundColorAttributeName,
+    NSGraphicsContext,
     NSMainMenuWindowLevel,
     NSMakeRect,
     NSMutableAttributedString,
@@ -95,9 +96,25 @@ def measure(text: str, font: str | None, size: float) -> float:
     return _string(text, (0, 0, 0, 1), font, size).size().width
 
 
+def _colour(rgba: RGBA) -> Any:
+    return NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba)
+
+
 def _fill(rgba: RGBA, x: float, y: float, w: float, h: float) -> None:
-    NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba).set()
+    _colour(rgba).set()
     NSBezierPath.fillRect_(NSMakeRect(x, y, w, h))
+
+
+class Shape(NamedTuple):
+    """A floating, rounded or outlined bar: one piece per span (x from,
+    x to), ``inset`` points in from the window's top and bottom, its
+    corners rounded by ``radius``, outlined in ``border``."""
+
+    spans: tuple[tuple[float, float], ...]
+    inset: float
+    radius: float
+    border: RGBA | None
+    border_width: float
 
 
 class _BarView(NSView):
@@ -112,6 +129,7 @@ class _BarView(NSView):
         self.overlays: list[Op] = []  # and over them
         self.fills: list[Fill] = []
         self.texts: list[Text] = []
+        self.shape: Shape | None = None
         self.on_click: Callable[[float, int], None] | None = None
         return self
 
@@ -122,17 +140,64 @@ class _BarView(NSView):
         return True  # a click acts at once, without first focusing us
 
     def drawRect_(self, rect: Any) -> None:
-        h = self.bounds().size.height
-        _fill(self.background, 0, 0, self.bounds().size.width, h)
+        full = self.bounds().size.height
+        shape = self.shape
+        top = shape.inset if shape is not None else 0.0
+        h = full - 2 * top
+        pieces = self._pieces(shape, top, h)
+        if pieces is None:
+            _fill(self.background, 0, 0, self.bounds().size.width, full)
+        else:
+            _colour(self.background).set()
+            for p in pieces:
+                p.fill()
+            NSGraphicsContext.saveGraphicsState()
+            clip = NSBezierPath.bezierPath()
+            for p in pieces:
+                clip.appendBezierPath_(p)
+            clip.addClip()  # widgets' backgrounds keep to the corners
         self._replay(self.shapes)
         for f in self.fills:
             fh = h * f.height
-            _fill(f.color, f.x, (h - fh) / 2, f.w, fh)
+            _fill(f.color, f.x, top + (h - fh) / 2, f.w, fh)
         self._replay(self.overlays)
         for t in self.texts:
             s = _string(t.text, t.color, t.font, t.size)
             th = s.size().height
-            s.drawAtPoint_((t.x, (h - th) / 2))
+            s.drawAtPoint_((t.x, top + (h - th) / 2))
+        if pieces is not None:
+            NSGraphicsContext.restoreGraphicsState()
+            self._outline(shape, top, h)
+
+    @objc.python_method
+    def _pieces(self, shape: Shape | None, top: float, h: float) -> Any:
+        """The floating bar's pieces as paths; None: it fills the window."""
+        if shape is None:
+            return None
+        out = []
+        for x0, x1 in shape.spans:
+            if x1 <= x0 or h <= 0:
+                continue
+            r = min(shape.radius, h / 2, (x1 - x0) / 2)
+            out.append(
+                NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
+                    NSMakeRect(x0, top, x1 - x0, h), r, r
+                )
+            )
+        return out
+
+    @objc.python_method
+    def _outline(self, shape: Shape | None, top: float, h: float) -> None:
+        if shape is None or shape.border is None or shape.border_width <= 0:
+            return
+        canvas = NativeCanvas()
+        for x0, x1 in shape.spans:
+            if x1 <= x0 or h <= 0:
+                continue
+            r = min(shape.radius, h / 2, (x1 - x0) / 2)
+            canvas.frame(
+                x0, top, x1 - x0, h, shape.border, shape.border_width, r
+            )
 
     @objc.python_method
     def _replay(self, ops: list[Op]) -> None:
@@ -233,17 +298,20 @@ class BarWindow:
         texts: Sequence[Text],
         shapes: Sequence[Op] = (),
         overlays: Sequence[Op] = (),
+        shape: Shape | None = None,
     ) -> None:
         """Draw the bar: ``background``, ``shapes`` (decorations recorded
         on a ``macintile.canvas.Recording``), ``fills``, ``overlays`` (the
         decorations drawn over the fills), then ``texts``; only when that
-        changed."""
+        changed. ``shape``: a floating, rounded or outlined bar's (None:
+        the background fills the window)."""
         drawing = (
             background,
             tuple(fills),
             tuple(texts),
             tuple(shapes),
             tuple(overlays),
+            shape,
         )
         if drawing == self._drawn:
             return
@@ -251,6 +319,7 @@ class BarWindow:
         self.view.background = background
         self.view.shapes = list(shapes)
         self.view.overlays = list(overlays)
+        self.view.shape = shape
         self.view.fills = list(fills)
         self.view.texts = list(texts)
         self.view.setNeedsDisplay_(True)
