@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from macintile.color import RGBA
 from macintile.geometry import Rect
-from macintile.popup import Entry, Item, Separator, Slider
+from macintile.popup import Entry, Item, Separator, Slider, Submenu
 from macintile.popupstyle.base import (
     Canvas,
     DrawnStyle,
@@ -58,6 +58,7 @@ PAD_X = 14.0  # points left and right of a line's text
 CHECK_W = 14.0  # points for the check mark, when an item has one
 SLIDER_W = 150.0  # points of a slider's track
 SEPARATOR_H = 8.0
+ARROW_W = 16.0  # points for a submenu's arrow, when a line has one
 
 
 @dataclass(frozen=True)
@@ -113,14 +114,16 @@ class RetroStyle(DrawnStyle):
         item_h = round(line_h + 4)
         lead = CHECK_W if has_checks(entries) else 0.0
         text_w = 0.0
+        has_sub = any(isinstance(e, Submenu) for e in entries)
+        arrow = ARROW_W if has_sub else 0.0
         for e in entries:
-            if isinstance(e, Item):
+            if isinstance(e, (Item, Submenu)):
                 text_w = max(
                     text_w, measure(e.title, self.face, self.fontsize)[0]
                 )
             elif isinstance(e, Slider):
                 text_w = max(text_w, SLIDER_W)
-        inner_w = lead + text_w + 2 * PAD_X
+        inner_w = lead + text_w + arrow + 2 * PAD_X
         w = inner_w + 2 * EDGE
         y = EDGE
         rows = []
@@ -161,6 +164,15 @@ class RetroStyle(DrawnStyle):
                 )
             elif isinstance(entry, Item):
                 self._item(canvas, row.rect, entry, lead, line_h, selected)
+            elif isinstance(entry, Submenu):
+                line = Item(entry.title, _opens)  # drawn as an item
+                fg = self._item(canvas, row.rect, line, lead, line_h, selected)
+                r = row.rect
+                mark = "▸" if self.theme == "mac" else "▶"
+                y = r.y + (r.h - line_h) / 2
+                canvas.text(
+                    r.right - PAD_X - 4, y, mark, fg, self.face, self.fontsize
+                )
 
     def _frame(self, c: Canvas, w: float, h: float) -> None:
         if self.theme == "mac":
@@ -202,7 +214,8 @@ class RetroStyle(DrawnStyle):
         lead: float,
         line_h: float,
         selected: bool,
-    ) -> None:
+    ) -> RGBA:
+        """Draw an item's line; the colour of its text."""
         if item.action is None:
             fg = self.colour("dim")
         elif selected:
@@ -214,6 +227,7 @@ class RetroStyle(DrawnStyle):
         if item.checked:
             c.text(r.x + 4, y, "✓", fg, self.face, self.fontsize)
         c.text(r.x + PAD_X + lead, y, item.title, fg, self.face, self.fontsize)
+        return fg
 
     def _separator(self, c: Canvas, r: Rect) -> None:
         y = r.y + r.h / 2
@@ -260,3 +274,8 @@ class RetroStyle(DrawnStyle):
                 track.h + 4,
                 self.colour("foreground"),
             )
+
+
+def _opens() -> None:
+    """The action of a submenu's line drawn as an item; never run (the
+    panel opens the submenu)."""

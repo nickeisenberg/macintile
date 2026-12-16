@@ -16,8 +16,15 @@ macintile master branch:
         drawn by macintile: they close on Escape, a click outside or a
         second click on the widget; the arrow keys move and adjust
         sliders, Return picks. `widget_defaults` can set one for every
-        widget
+        widget. The style also applies to the Apple menu (AppleLogo) and
+        to another app's standard menu a widget's click opens
+        (`lazy.open_menu_bar_item`); submenus open beside their line,
+        and a popup taller than its display scrolls
     * bugfixes
+      - menus copied from other apps leave out Command alternates too
+        (the Apple menu's Recent Items showed each item twice, with
+        "Show … in Finder", which macOS shows only while Command is
+        held)
 
 macintile 0.5.0, released 2026-12-14:
     * features

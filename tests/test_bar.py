@@ -538,6 +538,11 @@ def test_option_alternates_are_left_out_of_menu_copies():
     assert alternate(("⎋", 53, 2), ("⎋", 53, 3))  # Force Quit… / ... App
     assert not alternate((None, None, 0), (None, None, 0))  # Sleep, Restart…
     assert not alternate(("Q", None, 4), ("Q", None, 1))  # Lock, Log Out…
+    # Recent Items: an app (no Command), then its Command alternate
+    assert alternate((None, None, 8), (None, None, 0))
+    # a heading, then an app: losing Command is no alternate
+    assert not alternate((None, None, 0), (None, None, 8))
+    assert not alternate((None, None, 8), (None, None, 8))  # two apps
 
 
 def test_apple_logo_opens_the_apple_menu():

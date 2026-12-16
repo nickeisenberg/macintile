@@ -11,7 +11,7 @@ import pytest
 from macintile import widget
 from macintile.color import RGBA
 from macintile.geometry import Rect
-from macintile.popup import Item, Separator, Slider
+from macintile.popup import Item, Separator, Slider, Submenu
 from macintile.popupstyle import (
     FlatStyle,
     GridStyle,
@@ -20,7 +20,7 @@ from macintile.popupstyle import (
     State,
     TerminalStyle,
 )
-from macintile.popupstyle.base import Controller, Effect, place
+from macintile.popupstyle.base import Controller, Effect, place, place_beside
 from macintile.widget.base import Context
 
 CELL = (8.0, 16.0)
@@ -399,3 +399,187 @@ def test_native_style_is_the_default_and_takes_no_options():
     assert NativeStyle() == NativeStyle()
     with pytest.raises(TypeError):
         NativeStyle(foreground="#fff")  # type: ignore[call-arg]
+
+
+# -- submenus -----------------------------------------------------------------
+
+
+def sub_menu(calls=None):
+    calls = [] if calls is None else calls
+    recent = Submenu(
+        "Recent Items",
+        [
+            Item("Applications"),
+            Item("Terminal", lambda: calls.append("terminal")),
+        ],
+    )
+    return [
+        Item("About", lambda: calls.append("about")),
+        recent,
+        Item("Sleep", lambda: calls.append("sleep")),
+    ]
+
+
+def sub_controller(calls=None, child=False):
+    style = TerminalStyle()
+    entries = sub_menu(calls)
+    return Controller(entries, style.layout(entries, measure), child=child)
+
+
+def test_hovering_a_submenu_opens_it_after_a_moment():
+    c = sub_controller()
+    effect = c.hover(20, 2 * 16 + 4)  # "Recent Items"
+    assert (effect.open, effect.delay) == (1, True)
+    # onto another line: the open submenu closes
+    assert c.hover(20, 3 * 16 + 4).close_child
+    # off the menu with the submenu's line lit (into the submenu): stays
+    c.hover(20, 2 * 16 + 4)
+    effect = c.hover(500, 500)
+    assert not effect.redraw and not effect.close_child
+    assert c.state.selected == 1
+
+
+def test_clicking_or_keys_open_a_submenu_at_once():
+    c = sub_controller()
+    effect = c.press(20, 2 * 16 + 4)
+    assert (effect.open, effect.delay, effect.close) == (1, False, False)
+    c.key("down")  # Sleep
+    c.key("up")  # Recent Items
+    assert c.key("right").open == 1
+    assert c.key("return").open == 1
+
+
+def test_in_a_submenu_left_and_escape_go_back():
+    c = sub_controller(child=True)
+    assert c.key("left").back
+    effect = c.key("escape")
+    assert effect.back and not effect.close
+    # the top menu: Escape closes, left does nothing
+    top = sub_controller()
+    assert top.key("escape").close
+    assert top.key("left") == Effect()
+
+
+def test_a_submenu_opened_from_the_keyboard_starts_on_its_first_line():
+    calls = []
+    entries = sub_menu(calls)[1].entries
+    c = Controller(entries, TerminalStyle().layout(entries, measure), True)
+    c.select_first()
+    assert c.state.selected == 1  # the heading is skipped
+    run(c.key("return"))
+    assert calls == ["terminal"]
+
+
+def test_place_beside_lines_a_submenu_up_with_its_line():
+    screen = Rect(0, 0, 1000, 800)
+    parent = Rect(100, 30, 200, 300)
+    row = Rect(108, 60, 184, 16)  # its line, on screen
+    # right of the menu, its first line (16 down) level with the row
+    assert place_beside((150, 100), parent, row, 16, screen) == (300, 44)
+    # no room on the right: left of the menu
+    far = Rect(800, 30, 150, 300)
+    assert place_beside((150, 100), far, row, 16, screen) == (650, 44)
+
+
+def test_terminal_style_marks_a_submenu_line():
+    style = TerminalStyle()
+    entries = sub_menu()
+    layout = style.layout(entries, measure)
+    canvas = Recorder()
+    style.draw(canvas, entries, layout, State())
+    assert canvas.lines(style, layout)[1:4] == [
+        "│ About          │",
+        "│ Recent Items ▸ │",
+        "│ Sleep          │",
+    ]
+
+
+def test_retro_style_marks_a_submenu_line():
+    style = RetroStyle(theme="win95")
+    entries = sub_menu()
+    canvas = Recorder()
+    style.draw(canvas, entries, style.layout(entries, measure), State())
+    texts = [c[3] for c in canvas.calls if c[0] == "text"]
+    assert texts == ["About", "Recent Items", "▶", "Sleep"]
+
+
+# -- other apps' menus, and closing -------------------------------------------
+
+
+def test_an_apps_menu_becomes_popup_entries(monkeypatch):
+    from macintile.native import menubaritem
+
+    pressed = []
+    monkeypatch.setattr(menubaritem, "press", pressed.append)
+    E = menubaritem.Entry
+    app_menu = [
+        E("Signed in", False, False, "status", []),
+        E("", False, False, None, []),
+        E("Renew", True, True, "renew", []),
+        E("More", True, False, "more", [E("Help", True, False, "help", [])]),
+    ]
+    status, sep, renew, more = menubaritem.popup_entries(app_menu)
+    assert status == Item("Signed in")  # disabled: a heading
+    assert isinstance(sep, Separator)
+    assert isinstance(renew, Item) and renew.title == "Renew"
+    assert renew.checked
+    assert isinstance(more, Submenu) and more.title == "More"
+    (help_,) = more.entries
+    assert isinstance(help_, Item)
+    for item in (renew, help_):
+        assert item.action is not None
+        item.action()
+    assert pressed == ["renew", "help"]
+
+
+def test_a_click_on_the_widget_that_just_closed_its_popup_does_nothing():
+    from macintile.native.popuppanel import closing_click
+
+    widget_at = Rect(300, 0, 60, 26)
+    assert closing_click(widget_at, widget_at, 10.0, now=10.1)
+    assert not closing_click(widget_at, widget_at, 10.0, now=11.0)
+    assert not closing_click(widget_at, Rect(0, 0, 60, 26), 10.0, now=10.1)
+    assert not closing_click(widget_at, None, 10.0, now=10.1)
+
+
+# -- a popup taller than its display ------------------------------------------
+
+
+def tall(n=30):
+    style = TerminalStyle()
+    entries = [Item(f"item {i}", lambda: None) for i in range(n)]
+    layout = style.layout(entries, measure)  # 32 lines of 16 points
+    return Controller(entries, layout, visible_h=160)
+
+
+def test_a_tall_popup_scrolls_within_its_layout():
+    c = tall()
+    assert c.scroll_by(-50) == Effect()  # already at the top
+    effect = c.scroll_by(100)
+    assert effect.redraw and effect.close_child
+    assert c.state.scroll == 100
+    c.scroll_by(10_000)
+    assert c.state.scroll == 32 * 16 - 160  # the bottom shows
+
+
+def test_events_land_on_the_scrolled_lines():
+    c = tall()
+    c.scroll_by(5 * 16)
+    c.hover(20, 4)  # the top line shown: line 5, item 4 (after the border)
+    assert c.state.selected == 4
+
+
+def test_the_keyboard_scrolls_to_the_selection():
+    c = tall()
+    for _ in range(12):
+        c.key("down")
+    assert c.state.selected == 11
+    # item 11 is on line 12: its bottom (13 * 16) at the bottom shown
+    assert c.state.scroll == 13 * 16 - 160
+    c.key("up")
+    for _ in range(11):
+        c.key("up")
+    assert c.state.selected == 29  # round to the last
+    assert c.state.scroll == 32 * 16 - 160
+    c.key("down")
+    assert (c.state.selected, c.state.scroll) == (0, 0)

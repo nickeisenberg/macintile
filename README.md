@@ -534,9 +534,13 @@ option or a bad colour fails the config when it loads.
 
 ### Popup styles
 
-A widget's `popup` option sets how its popup menu looks (Volume, Wlan,
-Battery, ControlCenter). Without one it is the standard macOS menu.
-The others are drawn by macintile:
+A widget's `popup` option sets how its popup menu looks: its own
+(Volume, Wlan, Battery, ControlCenter), the Apple menu (AppleLogo), and
+another app's menu that its click opens
+(`mouse_callbacks={"Button1": lazy.open_menu_bar_item("App")}`), when
+that app's menu is a standard one (an app that opens a window of its
+own keeps it). Without one it is the standard macOS menu. The others
+are drawn by macintile:
 
 ```python
 from macintile.popupstyle import FlatStyle, RetroStyle, TerminalStyle
@@ -546,6 +550,12 @@ hacker = TerminalStyle(foreground="#33ff66", border_style="double")
 widget.Volume(popup=hacker)
 widget.Battery(popup=hacker.replace(foreground="#ffb000"))  # amber
 widget.Wlan(popup=RetroStyle(theme="mac"))
+widget.AppleLogo(popup=RetroStyle(theme="mac"))
+widget.TextBox(
+    "App",
+    popup=hacker,
+    mouse_callbacks={"Button1": lazy.open_menu_bar_item("App")},
+)
 widget.ControlCenter()  # the macOS menu
 ```
 
@@ -555,13 +565,16 @@ To give every widget one look, put it in `widget_defaults`
 | Style | Looks like | Options |
 | --- | --- | --- |
 | `NativeStyle` | the standard macOS menu (the default) | none |
-| `TerminalStyle` | a terminal program: a box-drawn border, a block cursor, `[████░░]` sliders | `foreground`, `background`, `dim` (headings), `highlight` (the cursor), `cursor` (`"block"`, `"arrow"`, `"underline"`), `border` (its colour), `border_style` (`"single"`, `"double"`, `"rounded"`, `"heavy"`, `"ascii"`, `"none"`), `check` (the mark of a checked item, `"✓"`), `bar` (a slider's filled and empty characters, `"█░"`), `slider_width` (16 cells), `padding` (cells, 1), `font` (monospaced, `"Menlo"`), `fontsize` |
+| `TerminalStyle` | a terminal program: a box-drawn border, a block cursor, `[████░░]` sliders | `foreground`, `background`, `dim` (headings), `highlight` (the cursor), `cursor` (`"block"`, `"arrow"`, `"underline"`), `border` (its colour), `border_style` (`"single"`, `"double"`, `"rounded"`, `"heavy"`, `"ascii"`, `"none"`), `check` (the mark of a checked item, `"✓"`), `arrow` (the mark of a line that opens a submenu, `"▸"`), `bar` (a slider's filled and empty characters, `"█░"`), `slider_width` (16 cells), `padding` (cells, 1), `font` (monospaced, `"Menlo"`), `fontsize` |
 | `FlatStyle` | a plain list, like dmenu or rofi: no border, the selected line filled | as `TerminalStyle` |
 | `RetroStyle` | an old desktop's menus: `theme="mac"` (classic Mac OS: white, a black border and hard shadow, the selection inverted) or `theme="win95"` (grey bevels, the selection in navy) | `theme`, and to change the theme's: `foreground`, `background`, `dim`, `highlight`, `highlight_text`, `border`, `font`, `fontsize` |
 
 Styles are frozen: `style.replace(option=...)` makes a changed copy. A
 drawn popup closes on Escape, a click outside it, or a second click on
-its widget; the arrow keys move and adjust sliders, Return picks.
+its widget; the arrow keys move and adjust sliders, Return picks. A
+submenu (the Apple menu's Recent Items) opens beside its line on hover,
+a click, → or Return, in the same style; ← or Escape goes back. A popup
+taller than its display scrolls (the wheel, or the arrow keys).
 
 On a display with a bar, the screen indicator shows nothing (the bar
 shows its groups); its menu (Retile / Reload / Quit) stays. Set

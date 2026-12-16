@@ -22,7 +22,7 @@ from AppKit import (
 )
 
 from macintile.geometry import Rect
-from macintile.popup import Entry, Item, Separator, Slider
+from macintile.popup import Entry, Item, Separator, Slider, Submenu
 
 log = logging.getLogger(__name__)
 
@@ -59,10 +59,7 @@ def show(entries: list[Entry], anchor: Rect | None) -> None:
     pointer without one); returns once it closes."""
     actions: list[Callable[..., Any]] = []
     target = _Target.alloc().initWithActions_(actions)
-    menu = NSMenu.alloc().init()
-    menu.setAutoenablesItems_(False)
-    for entry in entries:
-        menu.addItem_(_item(entry, target, actions))
+    menu = _menu(entries, target, actions)
     if anchor is not None:
         primary_h = NSScreen.screens()[0].frame().size.height
         point = (anchor.x, primary_h - anchor.bottom)
@@ -72,9 +69,25 @@ def show(entries: list[Entry], anchor: Rect | None) -> None:
     menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
 
 
+def _menu(
+    entries: list[Entry], target: Any, actions: list[Callable[..., Any]]
+) -> Any:
+    menu = NSMenu.alloc().init()
+    menu.setAutoenablesItems_(False)
+    for entry in entries:
+        menu.addItem_(_item(entry, target, actions))
+    return menu
+
+
 def _item(entry: Entry, target: Any, actions: list[Callable[..., Any]]) -> Any:
     if isinstance(entry, Separator):
         return NSMenuItem.separatorItem()
+    if isinstance(entry, Submenu):
+        mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+            entry.title, None, ""
+        )
+        mi.setSubmenu_(_menu(entry.entries, target, actions))
+        return mi
     if isinstance(entry, Slider):
         mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             "", None, ""

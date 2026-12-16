@@ -235,12 +235,15 @@ class Bars:
         if screen.bar is not None:
             r = screen.bar.rect
             ctx.anchor = Rect(r.x + box.x, r.y, box.w, r.h)
-        # a command the click runs (lazy.open_menu_bar_item) opens there
+        # a command the click runs (lazy.open_menu_bar_item) opens there,
+        # in the widget's popup style
         self.wm.click_anchor = ctx.anchor
+        self.wm.click_style = widget.popup
         try:
             widget.click(ctx, key, button)
         finally:
             self.wm.click_anchor = None
+            self.wm.click_style = None
         self.wm.after_command()
 
 

@@ -6,7 +6,8 @@ one character of its (monospaced) font, and hands its subclasses a
 
 - ``entry_width``: how many cells an entry's content takes;
 - ``draw_frame``: the background and border;
-- ``draw_item``, ``draw_separator``, ``draw_slider``: one line each;
+- ``draw_item``, ``draw_separator``, ``draw_slider``, ``draw_submenu``:
+  one line each;
 - ``slider_track``: which cells of a slider's line are its track.
 
 ``TerminalStyle`` and ``FlatStyle`` are the built-in grid styles.
@@ -19,7 +20,7 @@ from dataclasses import dataclass
 
 from macintile.color import RGBA
 from macintile.geometry import Rect
-from macintile.popup import Entry, Item, Separator, Slider
+from macintile.popup import Entry, Item, Separator, Slider, Submenu
 from macintile.popupstyle.base import (
     Canvas,
     DrawnStyle,
@@ -161,6 +162,8 @@ class GridStyle(DrawnStyle):
         """Cells an entry's content takes."""
         if isinstance(entry, Item):
             return len(entry.title)
+        if isinstance(entry, Submenu):
+            return len(entry.title) + 2
         return 0
 
     def slider_track(
@@ -202,6 +205,19 @@ class GridStyle(DrawnStyle):
         selected: bool,
     ) -> None:
         """A slider at ``value`` (its live value) on ``line``."""
+
+    def draw_submenu(
+        self,
+        grid: Grid,
+        line: int,
+        col: int,
+        width: int,
+        submenu: Submenu,
+        entries: Sequence[Entry],
+        selected: bool,
+    ) -> None:
+        """A line that opens a submenu: its title, and a mark that it
+        does."""
 
     # -- the layout and drawing they share ----------------------------------
 
@@ -252,6 +268,10 @@ class GridStyle(DrawnStyle):
                 )
             elif isinstance(entry, Separator):
                 self.draw_separator(grid, line, metrics.inset, width)
+            elif isinstance(entry, Submenu):
+                self.draw_submenu(
+                    grid, line, metrics.inset, width, entry, entries, selected
+                )
             elif isinstance(entry, Slider):
                 self.draw_slider(
                     grid,
@@ -278,7 +298,8 @@ class TerminalStyle(GridStyle):
     the selected line's cursor; ``cursor``: "block" (the line inverted),
     "arrow" (a ``>`` before it) or "underline"; ``border``: its colour;
     ``border_style``: "single", "double", "rounded", "heavy", "ascii" or
-    "none"; ``check``: the mark before a checked item; ``bar``: a slider's
+    "none"; ``check``: the mark before a checked item; ``arrow``: the mark
+    after a line that opens a submenu; ``bar``: a slider's
     filled and empty characters; ``slider_width``: its track, in cells;
     ``padding``: cells between the border and the text; ``font`` (a
     monospaced one) and ``fontsize``."""
@@ -291,6 +312,7 @@ class TerminalStyle(GridStyle):
     border: str = "#33ff66"
     border_style: str = "single"
     check: str = "✓"
+    arrow: str = "▸"
     bar: str = "█░"
     slider_width: int = 16
 
@@ -310,6 +332,8 @@ class TerminalStyle(GridStyle):
         )
         if not isinstance(self.check, str) or not self.check:
             raise ValueError(f"{self.name}: check must be a mark like '✓'")
+        if not isinstance(self.arrow, str) or not self.arrow:
+            raise ValueError(f"{self.name}: arrow must be a mark like '▸'")
         if not isinstance(self.bar, str) or len(self.bar) != 2:
             raise ValueError(
                 f"{self.name}: bar must be two characters, filled and "
@@ -338,6 +362,8 @@ class TerminalStyle(GridStyle):
         lead = self._lead(entries)
         if isinstance(entry, Item):
             return lead + len(entry.title)
+        if isinstance(entry, Submenu):
+            return lead + len(entry.title) + 1 + len(self.arrow)
         if isinstance(entry, Slider):
             return lead + self._slider_cells()
         return 0
@@ -393,14 +419,46 @@ class TerminalStyle(GridStyle):
         if item.action is None:  # a heading
             grid.text(line, col, item.title, self.colour("dim"))
             return
+        self._line(
+            grid, line, col, item.title, item.checked, entries, selected
+        )
+
+    def draw_submenu(
+        self,
+        grid: Grid,
+        line: int,
+        col: int,
+        width: int,
+        submenu: Submenu,
+        entries: Sequence[Entry],
+        selected: bool,
+    ) -> None:
+        fg = self._line(
+            grid, line, col, submenu.title, False, entries, selected
+        )
+        grid.text(line, col + width - len(self.arrow), self.arrow, fg)
+
+    def _line(
+        self,
+        grid: Grid,
+        line: int,
+        col: int,
+        title: str,
+        checked: bool,
+        entries: Sequence[Entry],
+        selected: bool,
+    ) -> RGBA:
+        """A line with a title: the cursor, a check mark, the title.
+        Returns the colour it was drawn in."""
         fg, at = self._cursor(grid, line, col, selected)
         if has_checks(entries):
-            if item.checked:
+            if checked:
                 grid.text(line, at, self.check, fg)
             at += len(self.check) + 1
-        grid.text(line, at, item.title, fg)
+        grid.text(line, at, title, fg)
         if selected and self.cursor == "underline":
-            grid.underline(line, at, len(item.title), fg)
+            grid.underline(line, at, len(title), fg)
+        return fg
 
     def draw_separator(
         self, grid: Grid, line: int, col: int, width: int

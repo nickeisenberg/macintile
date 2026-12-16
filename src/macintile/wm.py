@@ -94,8 +94,10 @@ class WindowManager:
         self._status: StatusBar | None = None
         self._screen_observer: Any = None
         self._bars = Bars(self)
-        # while a click in a bar runs: where the clicked widget is
+        # while a click in a bar runs: where the clicked widget is, and
+        # its popup style
         self.click_anchor: Rect | None = None
+        self.click_style: PopupStyle | None = None
         # the menu bar was set to hide when the bars were placed
         self.menu_bar_hidden = False
 
@@ -220,8 +222,18 @@ class WindowManager:
 
     def _open_menu_at_click(self, item: Any) -> None:
         """Open a menu bar item's menu: under the clicked widget while a
-        click in the bar runs, else where macOS puts it."""
+        click in the bar runs, else where macOS puts it. A standard menu
+        clicked from a widget with a drawn popup style is shown in that
+        style (picking an item presses it in the app's menu)."""
         anchor = self.click_anchor
+        style = self.click_style
+        if anchor is not None and isinstance(style, DrawnStyle):
+            entries = menubaritem.read_menu(item)
+            if entries:
+                popuppanel.show(
+                    style, menubaritem.popup_entries(entries), anchor
+                )
+                return
         screen = (
             self._screen_at(*anchor.center) if anchor is not None else None
         )
