@@ -213,7 +213,12 @@ class AppTracker:
                 if not w.minimized:
                     present.add(w.key)
                 continue
-            kind = self.classify(w)
+            try:
+                kind = self.classify(w)
+            except Exception:
+                # not marked managed: looked at again on its next change
+                log.exception("classifying %r failed", w)
+                continue
             if kind is None:
                 continue
             app.observer.watch_window(el)

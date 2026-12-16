@@ -26,6 +26,9 @@ macintile master branch:
       - a floating window sent to a group shown on another display moves
         there; it stayed where it was, and its next move put it back in
         its old group
+      - a `Match(func=...)` that raises counts as no match (logged once);
+        it stopped the windows being looked at with it from ever being
+        managed
 
 macintile 0.6.1, released 2026-12-15:
     * features
