@@ -563,6 +563,21 @@ def test_a_click_on_the_widget_that_just_closed_its_popup_does_nothing():
     assert not closing_click(None, None, 10.0, now=10.1)  # not a click
 
 
+def test_each_app_menu_title_owns_its_own_popup():
+    from macintile.bar.manager import popup_owner
+    from macintile.native.popuppanel import closing_click
+
+    menus, volume = widget.AppMenu(), widget.Volume()
+    file_ = popup_owner(menus, (1, 2, "File"))
+    edit = popup_owner(menus, (1, 3, "Edit"))
+    assert popup_owner(volume, None) is volume  # one popup per widget
+    # File's menu just closed by the click on Edit: Edit's still opens
+    assert not closing_click(edit, file_, 10.0, now=10.1)
+    # a click on File itself only closes File's menu
+    again = popup_owner(menus, (1, 2, "File"))
+    assert closing_click(again, file_, 10.0, now=10.1)
+
+
 # -- a popup taller than its display ------------------------------------------
 
 
