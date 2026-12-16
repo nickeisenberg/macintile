@@ -576,6 +576,46 @@ submenu (the Apple menu's Recent Items) opens beside its line on hover,
 a click, → or Return, in the same style; ← or Escape goes back. A popup
 taller than its display scrolls (the wheel, or the arrow keys).
 
+### Decorations
+
+A widget's `decorations` option draws behind (or around) it: pills,
+powerline separators, underlines, outlines. With a transparent bar
+(`background="#00000000"`), pills float.
+
+```python
+from macintile.decoration import Border, Pill, Powerline, Underline
+
+pill = Pill(color="#1a1b26", radius=10, group=True)
+widget.Wlan(decorations=[pill])  # Wlan, Volume and Clock share one pill
+widget.Volume(decorations=[pill])
+widget.Clock(decorations=[pill])
+
+arrow = Powerline(shape="arrow")  # from this widget's background
+widget.Clock(background="#61afef", decorations=[arrow])  # to the next's
+
+widget.Battery(decorations=[Underline(color="#8bd5ca", width=2)])
+bar.Bar([...], 30, background="#00000000")
+```
+
+| Decoration | Draws | Options |
+| --- | --- | --- |
+| `Pill` | a rounded box behind the widget | `color`, `radius` (at most half its height: round ends), `margin_x`, `margin_y` (points in from the widget and the bar's edges), `border`, `border_width` |
+| `Powerline` | a separator at the widget's `side` (`"right"`, `"left"`), from its background into its neighbour's | `shape` (`"arrow"`, `"slant"`, `"round"`), `side`, `size` (points; half the bar's height), `color` (the widget's background) |
+| `Underline` | a line under the widget, over it with `position="top"` | `color`, `width`, `margin_x`, `position` |
+| `Border` | an outline around the widget | `color`, `width`, `radius`, `margin_x`, `margin_y` |
+
+Each takes `group=True`: neighbouring widgets that have the same
+decoration object share one (one pill around all of them). Only widgets
+that show something are decorated, so a Spacer or an empty WindowName
+isn't. `Pill` and `Powerline` are drawn under the widget's own
+`background`, `Underline` and `Border` over it. Like styles, decorations
+are frozen (`.replace(...)`).
+
+A new decoration subclasses `macintile.decoration.Decoration` and fills
+in `draw(canvas, ctx)` (and `room(height)`, the points it needs beside
+the widget, as a powerline arrow does), drawing on the same `Canvas` as
+the popup styles.
+
 On a display with a bar, the screen indicator shows nothing (the bar
 shows its groups); its menu (Retile / Reload / Quit) stays. Set
 `screen_indicator = None` to drop it altogether.
@@ -629,8 +669,9 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
 | `bar`, `barlayout`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets: pure, no OS |
 | `popup`, `popupstyle/` | what a widget's popup menu holds; how it looks: the styles, and the behaviour all drawn ones share (`Controller`): pure, no OS |
+| `decoration`, `canvas`, `options` | the bar's decorations; the drawing API popups and decorations share (and `Recording`, which keeps drawing as data); the option checks of styles and decorations: pure, no OS |
 | `wm`, `bars` | `WindowManager`: joins the native layer to the core, runs commands; `Bars`: the bars at run time (windows, timers, clicks) |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the `Canvas` drawn with AppKit (`canvas.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
