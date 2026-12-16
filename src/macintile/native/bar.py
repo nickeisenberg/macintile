@@ -36,8 +36,10 @@ from AppKit import (
     NSWindowStyleMaskNonactivatingPanel,
 )
 
+from macintile.canvas import Op, replay
 from macintile.color import RGBA
 from macintile.geometry import Rect
+from macintile.native.canvas import NativeCanvas
 
 log = logging.getLogger(__name__)
 
@@ -106,6 +108,7 @@ class _BarView(NSView):
         if self is None:
             return None
         self.background: RGBA = (0, 0, 0, 1)
+        self.shapes: list[Op] = []  # decorations: under the rest
         self.fills: list[Fill] = []
         self.texts: list[Text] = []
         self.on_click: Callable[[float, int], None] | None = None
@@ -120,6 +123,8 @@ class _BarView(NSView):
     def drawRect_(self, rect: Any) -> None:
         h = self.bounds().size.height
         _fill(self.background, 0, 0, self.bounds().size.width, h)
+        if self.shapes:
+            replay(self.shapes, NativeCanvas())
         for f in self.fills:
             fh = h * f.height
             _fill(f.color, f.x, (h - fh) / 2, f.w, fh)
@@ -211,13 +216,21 @@ class BarWindow:
             self.panel.orderFrontRegardless()
 
     def draw(
-        self, background: RGBA, fills: Sequence[Fill], texts: Sequence[Text]
+        self,
+        background: RGBA,
+        fills: Sequence[Fill],
+        texts: Sequence[Text],
+        shapes: Sequence[Op] = (),
     ) -> None:
-        drawing = (background, tuple(fills), tuple(texts))
+        """Draw the bar: ``background``, then ``shapes`` (recorded on a
+        ``macintile.canvas.Recording``: decorations), then ``fills``, then
+        ``texts``; only when that changed."""
+        drawing = (background, tuple(fills), tuple(texts), tuple(shapes))
         if drawing == self._drawn:
             return
         self._drawn = drawing
         self.view.background = background
+        self.view.shapes = list(shapes)
         self.view.fills = list(fills)
         self.view.texts = list(texts)
         self.view.setNeedsDisplay_(True)

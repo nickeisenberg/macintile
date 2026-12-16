@@ -14,6 +14,8 @@ from typing import Any
 
 from macintile.bar import Bar
 from macintile.barlayout import Block, Layout, hit, layout
+from macintile.canvas import Op
+from macintile.decoration import Slot, draw_all
 from macintile.geometry import Rect
 from macintile.native import battery, displays, runloop, volume, vpn, wifi
 from macintile.native.bar import BarWindow, Fill, Text, measure
@@ -148,9 +150,14 @@ class Bars:
                 Block(i, w, w.safe_pieces(ctx))
                 for i, w in enumerate(drawn.bar.widgets)
             ]
-            drawn.layout = layout(blocks, screen.bar.spans, _measure)
-            fills, texts = _drawing(drawn.bar.widgets, drawn.layout)
-            drawn.window.draw(drawn.bar.background, fills, texts)
+            height = screen.bar.rect.h
+            drawn.layout = layout(blocks, screen.bar.spans, _measure, height)
+            widgets = drawn.bar.widgets
+            fills, texts = _drawing(widgets, drawn.layout)
+            shapes = _decorations(
+                widgets, drawn.layout, height, drawn.bar.background
+            )
+            drawn.window.draw(drawn.bar.background, fills, texts, shapes)
 
     # -- timers -------------------------------------------------------------
 
@@ -247,6 +254,30 @@ class Bars:
         self.wm.after_command()
 
 
+def _decorations(
+    widgets: Sequence[Widget], lay: Layout, height: float, background: Any
+) -> list[Op]:
+    """The widgets' decorations, as recorded drawing."""
+    slots = [
+        Slot(
+            box.x,
+            box.w,
+            box.left,
+            box.right,
+            widgets[box.slot].decorations,
+            widgets[box.slot].background,
+        )
+        for box in lay.boxes
+    ]
+    if not any(s.decorations for s in slots):
+        return []
+    try:
+        return draw_all(slots, height, background)
+    except Exception:
+        log.exception("drawing the bar's decorations failed")
+        return []
+
+
 def _drawing(
     widgets: Sequence[Widget], lay: Layout
 ) -> tuple[list[Fill], list[Text]]:
@@ -256,8 +287,9 @@ def _drawing(
     texts: list[Text] = []
     for box in lay.boxes:
         bg = widgets[box.slot].background
-        if bg is not None:
-            fills.append(Fill(box.x, box.w, bg))
+        if bg is not None:  # the widget's own, not its decorations' room
+            w = box.w - box.left - box.right
+            fills.append(Fill(box.x + box.left, w, bg))
     for p in lay.placed:
         w = widgets[p.slot]
         if isinstance(w, Sep):

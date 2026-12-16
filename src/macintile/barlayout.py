@@ -100,11 +100,14 @@ class Placed(NamedTuple):
 
 
 class Box(NamedTuple):
-    """A widget's place in the bar."""
+    """A widget's place in the bar: ``x``, ``w`` with its decorations'
+    room, ``left`` and ``right`` of the widget itself."""
 
     slot: int
     x: float
     w: float
+    left: float = 0.0
+    right: float = 0.0
 
 
 class Layout(NamedTuple):
@@ -136,15 +139,24 @@ def _piece_width(p: Piece, w: Widget, measure: Measure) -> float:
     return measure(p.text, w) + 2 * p.pad
 
 
-def _natural(b: Block, measure: Measure) -> float:
-    """A widget's own width: its pieces and its padding; a fixed Spacer's
-    length."""
+def room(w: Widget, height: float) -> tuple[float, float]:
+    """The room a widget's decorations take left and right of it."""
+    left = right = 0.0
+    for d in w.decorations:
+        dl, dr = d.room(height)
+        left, right = left + dl, right + dr
+    return left, right
+
+
+def _natural(b: Block, measure: Measure, height: float) -> float:
+    """A widget's own width: its pieces, its padding and its decorations'
+    room; a fixed Spacer's length."""
     if isinstance(b.widget, Spacer) and b.widget.length is not None:
         return float(b.widget.length)
     if not b.pieces:
         return 0.0
     content = sum(_piece_width(p, b.widget, measure) for p in b.pieces)
-    return content + 2 * b.widget.padding
+    return content + 2 * b.widget.padding + sum(room(b.widget, height))
 
 
 def _is_notch_spacer(b: Block) -> bool:
@@ -171,9 +183,10 @@ def _place_span(
     measure: Measure,
     align_right: bool,
     out: Layout,
+    height: float,
 ) -> None:
     avail = end - start
-    widths = {b.slot: _natural(b, measure) for b in blocks}
+    widths = {b.slot: _natural(b, measure, height) for b in blocks}
     stretchy = [b for b in blocks if b.widget.stretch]
     fixed = sum(widths[b.slot] for b in blocks if not b.widget.stretch)
     free = avail - fixed
@@ -189,8 +202,9 @@ def _place_span(
             if b.widget.stretch or x >= end:
                 break
             w = end - x  # cut the last widget short
-        out.boxes.append(Box(b.slot, x, w))
-        _place_pieces(b, x, w, measure, out)
+        left, right = room(b.widget, height) if b.pieces else (0.0, 0.0)
+        out.boxes.append(Box(b.slot, x, w, left, right))
+        _place_pieces(b, x + left, w - left - right, measure, out)
         x += w
 
 
@@ -217,15 +231,17 @@ def layout(
     blocks: Sequence[Block],
     spans: Sequence[tuple[float, float]],
     measure: Measure,
+    height: float = 0.0,
 ) -> Layout:
     """Place the widgets in the bar's spans, left to right. Stretching
     widgets (WindowName, Spacer) share the free room. With no stretching
     widget, the span right of a notch puts its widgets at its right end.
-    What doesn't fit is cut short ("…") or left out."""
+    What doesn't fit is cut short ("…") or left out. ``height``: the
+    bar's, which decorations' room may depend on."""
     out = Layout([], [])
     groups = split_for_notch(blocks, len(spans))
     for i, (span, group) in enumerate(zip(spans, groups, strict=False)):
-        _place_span(group, span[0], span[1], measure, i > 0, out)
+        _place_span(group, span[0], span[1], measure, i > 0, out, height)
     return out
 
 
