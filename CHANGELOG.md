@@ -31,6 +31,10 @@ macintile master branch:
         it and outlines it; windows tile below it and its margin; beside
         a notch it is two pieces, one each side
     * bugfixes
+      - an app's panel opened from a bar widget
+        (`lazy.open_menu_bar_item`) stays under the widget while it is
+        open; it jumped away when the app moved its menu bar item (the
+        VPN client's, on connecting)
       - menus copied from other apps leave out Command alternates too
         (the Apple menu's Recent Items showed each item twice, with
         "Show … in Finder", which macOS shows only while Command is
