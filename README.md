@@ -467,6 +467,13 @@ down. With the menu bar showing, the bar sits just below it. Either way
 windows tile below the bar. macintile notices the setting change within
 a second.
 
+**Wallpaper.** `Screen(wallpaper="~/Pictures/pic.jpg")` sets the
+display's desktop picture as the config loads (and reloads), so a config
+can switch it along with the bar; `wallpaper_mode` is how it fills the
+display, as in System Settings: `"fill"` (the default: cropped to cover
+it), `"fit"`, `"stretch"` or `"center"`. macOS keeps a picture per
+Space: it is set on the Space each display shows.
+
 **At the bottom.** `Screen(bottom=bar.Bar(...))` puts a bar along the
 bottom of the display instead, just above the Dock (as wide as the room
 the Dock leaves), with windows tiling above it; a screen can have both

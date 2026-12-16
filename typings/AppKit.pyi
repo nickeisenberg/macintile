@@ -32,6 +32,10 @@ class NSObject:
 class NSNumber(NSObject):
     @classmethod
     def numberWithUnsignedInt_(cls, value: int) -> NSNumber: ...
+    @classmethod
+    def numberWithInteger_(cls, value: int) -> NSNumber: ...
+    @classmethod
+    def numberWithBool_(cls, value: bool) -> NSNumber: ...
 
 class NSArray(NSObject):
     @classmethod
@@ -51,6 +55,8 @@ class NSNotificationCenter(NSObject):
     ) -> None: ...
 
 class NSURL(NSObject):
+    @classmethod
+    def fileURLWithPath_(cls, path: str) -> NSURL: ...
     def lastPathComponent(self) -> str | None: ...
 
 class NSRunningApplication(NSObject):
@@ -72,6 +78,19 @@ class NSWorkspace(NSObject):
     def frontmostApplication(self) -> NSRunningApplication | None: ...
     def runningApplications(self) -> list[NSRunningApplication]: ...
     def notificationCenter(self) -> NSNotificationCenter: ...
+    def setDesktopImageURL_forScreen_options_error_(
+        self,
+        url: NSURL,
+        screen: NSScreen,
+        options: dict[str, Any],
+        error: None,
+    ) -> tuple[bool, Any]: ...
+
+NSWorkspaceDesktopImageScalingKey: str
+NSWorkspaceDesktopImageAllowClippingKey: str
+NSImageScaleProportionallyUpOrDown: int
+NSImageScaleAxesIndependently: int
+NSImageScaleNone: int
 
 class NSEdgeInsets:
     top: float

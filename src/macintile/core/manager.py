@@ -30,6 +30,7 @@ from macintile.native import (
     runloop,
     settings,
     skylight,
+    wallpaper,
 )
 from macintile.native import popup as native_popup
 from macintile.native.apps import AppTracker
@@ -296,6 +297,7 @@ class WindowManager:
             self._sync_status_bar()
             self._update_screen_geometry()  # the bars may have changed
             self._bars.sync()
+            self._set_wallpapers()
         self.replace_groups(groups)
         try:
             self.sync_focus(follow=False)
@@ -369,6 +371,7 @@ class WindowManager:
     def start(self) -> None:
         self._setup_screens()
         self._bars.sync()
+        self._set_wallpapers()
         self._started = True
         self._saved = state.load(paths.saved_groups_file())
         self._sync_status_bar()
@@ -452,6 +455,20 @@ class WindowManager:
             out.append((rect, d.frame, geos))
         return out
 
+    def _set_wallpapers(self) -> None:
+        """Each display's ``Screen(wallpaper=...)``, if it has one."""
+        specs = self.config.screens  # a display without one: none
+        ns_screens = displays.ordered_screens()
+        for spec, ns_screen in zip(specs, ns_screens, strict=False):
+            if spec.wallpaper is None:
+                continue
+            try:
+                wallpaper.set_wallpaper(
+                    ns_screen, spec.wallpaper, spec.wallpaper_mode
+                )
+            except Exception:
+                log.exception("could not set the wallpaper %s", spec.wallpaper)
+
     def _update_screen_geometry(self) -> None:
         """Re-measure the screens in place (a reloaded config's bars); if
         the displays themselves changed, set them up afresh."""
@@ -480,6 +497,7 @@ class WindowManager:
         log.info("display configuration changed")
         self._setup_screens()
         self._bars.sync()
+        self._set_wallpapers()
         for g in self.groups:
             if (
                 g.screen is None

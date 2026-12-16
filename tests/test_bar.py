@@ -567,6 +567,29 @@ def test_config_with_a_bottom_bar(tmp_path):
         ScreenSpec(bottom=cast(Any, "bar"))
 
 
+def test_screen_wallpaper(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    pic = tmp_path / "pic.png"
+    pic.write_bytes(b"")
+    screen = ScreenSpec(wallpaper="~/pic.png")
+    assert screen.wallpaper == str(pic) and screen.wallpaper_mode == "fill"
+    assert ScreenSpec().wallpaper is None
+    with pytest.raises(ValueError, match="wallpaper_mode must be one of"):
+        ScreenSpec(wallpaper=str(pic), wallpaper_mode="tile")
+    with pytest.raises(ValueError, match="wallpaper must be a path"):
+        ScreenSpec(wallpaper=cast(Any, 3))
+
+
+def test_config_with_a_missing_wallpaper(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile.config import Screen\n"
+        f"screens = [Screen(wallpaper={str(tmp_path / 'nope.png')!r})]\n"
+    )
+    with pytest.raises(ConfigError, match="no wallpaper at"):
+        confreader.load(path)
+
+
 def test_config_bad_widget_defaults(tmp_path):
     path = tmp_path / "config.py"
     path.write_text(
