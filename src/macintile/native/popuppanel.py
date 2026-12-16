@@ -237,12 +237,16 @@ class _Popup:
         else:
             mouse = NSEvent.mouseLocation()
             pointer = (mouse.x, _primary_h() - mouse.y)
-            at = (anchor.x, anchor.bottom) if anchor is not None else pointer
+            # the display the widget is on: its middle, as its bottom edge
+            # is the display's bottom edge on a bottom bar (outside it)
+            at = anchor.center if anchor is not None else pointer
             screen = _screen_at(*at)
             if screen is not None:
                 room = screen.h - 2 * EDGE_ROOM
-                if anchor is not None:  # it opens down from the widget
-                    room = screen.bottom - anchor.bottom - EDGE_ROOM
+                if anchor is not None:  # down from the widget, or up
+                    below = screen.bottom - anchor.bottom
+                    above = anchor.y - screen.y
+                    room = max(below, above) - EDGE_ROOM
                 h = min(h, room)
             x, y = place((w, h), anchor, pointer, screen)
         self.frame = Rect(x, y, w, h)

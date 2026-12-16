@@ -1,4 +1,8 @@
 macintile master branch:
+    * features
+      - a bar can go at the bottom of a display: `Screen(bottom=...)`,
+        alone or with `top`. It sits above the Dock, windows tile above
+        it, and its menus and popups open upward
     * bugfixes
       - AppMenu with a drawn popup style: a click on another title while
         a menu is open opens that title's menu; it only closed the open

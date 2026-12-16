@@ -139,11 +139,12 @@ def validate(cfg: Config) -> None:
     for i, screen in enumerate(cfg.screens):
         if not isinstance(screen, Screen):
             problems.append(f"screens[{i}]: not a Screen: {screen!r}")
-        elif screen.top is not None:
-            try:
-                screen.top.configure(cfg.widget_defaults)
-            except ValueError as e:
-                problems.append(f"screens[{i}]: {e}")
+        else:
+            for bar in screen.bars.values():
+                try:
+                    bar.configure(cfg.widget_defaults)
+                except ValueError as e:
+                    problems.append(f"screens[{i}]: {e}")
     try:
         build_keymap(cfg.keys)
     except ConfigError as e:

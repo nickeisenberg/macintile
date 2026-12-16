@@ -1,5 +1,5 @@
 """A widget's popup menu (``macintile.popup``), drawn as a standard menu
-under the widget."""
+under the widget (over it, on a bottom bar)."""
 
 from __future__ import annotations
 
@@ -23,6 +23,7 @@ from AppKit import (
 
 from macintile.geometry import Rect
 from macintile.popup import Entry, Item, Separator, Slider, Submenu
+from macintile.popupstyle.base import opens_up
 
 log = logging.getLogger(__name__)
 
@@ -56,17 +57,39 @@ class _Target(NSObject):
 
 def show(entries: list[Entry], anchor: Rect | None) -> None:
     """Show the menu with its top-left at the widget's bottom-left (at the
-    pointer without one); returns once it closes."""
+    pointer without one; over the widget if it doesn't fit under it);
+    returns once it closes."""
     actions: list[Callable[..., Any]] = []
     target = _Target.alloc().initWithActions_(actions)
     menu = _menu(entries, target, actions)
     if anchor is not None:
-        primary_h = NSScreen.screens()[0].frame().size.height
-        point = (anchor.x, primary_h - anchor.bottom)
+        point = menu_point(menu, anchor)
     else:
         mouse = NSEvent.mouseLocation()
         point = (mouse.x, mouse.y)
     menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
+
+
+def menu_point(menu: Any, anchor: Rect) -> tuple[float, float]:
+    """Where an NSMenu's top-left goes (Cocoa coordinates, y up): at the
+    widget's bottom-left, or its top-left with the menu over it when it
+    doesn't fit below (a bottom bar)."""
+    primary_h = NSScreen.screens()[0].frame().size.height
+    h = menu.size().height
+    cx, cy = anchor.center  # the display the widget is on
+    for screen in NSScreen.screens():
+        f, v = screen.frame(), screen.visibleFrame()
+        top = primary_h - (f.origin.y + f.size.height)  # y down
+        if not (f.origin.x <= cx < f.origin.x + f.size.width):
+            continue
+        if not (top <= cy < top + f.size.height):
+            continue
+        bottom = primary_h - v.origin.y  # the usable area's, y down
+        room = Rect(v.origin.x, top, v.size.width, bottom - top)
+        if opens_up(h, anchor, room):
+            return anchor.x, primary_h - (anchor.y - h)
+        break
+    return anchor.x, primary_h - anchor.bottom
 
 
 def _menu(

@@ -43,13 +43,14 @@ from AppKit import (
     NSMenuItem,
     NSObject,
     NSRunningApplication,
-    NSScreen,
     NSWorkspace,
 )
 
 from macintile import popup
 from macintile.geometry import Rect
 from macintile.native import ax, runloop
+from macintile.native.popup import menu_point
+from macintile.popupstyle.base import opens_up
 
 log = logging.getLogger(__name__)
 
@@ -382,13 +383,13 @@ def _ns_menu(entries: list[Entry], target: Any, flat: list[Entry]) -> Any:
 
 
 def _popup(entries: list[Entry], anchor: Rect) -> None:
-    """Show the menu with its top-left at the widget's bottom-left; the
-    picked item is pressed (this returns once the menu closes)."""
+    """Show the menu with its top-left at the widget's bottom-left (over
+    the widget if it doesn't fit under it); the picked item is pressed
+    (this returns once the menu closes)."""
     flat: list[Entry] = []
     target = _MenuBarItemTarget.alloc().initWithEntries_(flat)
     menu = _ns_menu(entries, target, flat)
-    primary_h = NSScreen.screens()[0].frame().size.height
-    point = (anchor.x, primary_h - anchor.bottom)
+    point = menu_point(menu, anchor)
     menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
 
 
@@ -424,12 +425,15 @@ def _on_screen(wid: int) -> bool:
 def panel_position(
     panel: Rect, anchor: Rect, frame: Rect | None
 ) -> tuple[float, float]:
-    """Where a panel goes: its top-left under the widget's bottom-left,
-    moved left if it would leave the display."""
-    x = anchor.x
+    """Where a panel goes: its top-left under the widget's bottom-left
+    (over the widget if it doesn't fit under it: a bottom bar), moved
+    left if it would leave the display."""
+    x, y = anchor.x, anchor.bottom
     if frame is not None:
         x = max(frame.x, min(x, frame.right - panel.w))
-    return x, anchor.bottom
+        if opens_up(panel.h, anchor, frame):
+            y = anchor.y - panel.h
+    return x, y
 
 
 def closing_click(

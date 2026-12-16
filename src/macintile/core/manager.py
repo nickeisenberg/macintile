@@ -417,8 +417,8 @@ class WindowManager:
     def _setup_screens(self) -> None:
         previous = [s.group for s in self.screens]
         self.screens = [
-            Screen(self, i, rect, frame, bar)
-            for i, (rect, frame, bar) in enumerate(self._screen_geometry())
+            Screen(self, i, rect, frame, bars)
+            for i, (rect, frame, bars) in enumerate(self._screen_geometry())
         ]
         assign_groups(self.screens, self.groups, previous)
         self._current_screen = min(self._current_screen, len(self.screens) - 1)
@@ -426,28 +426,30 @@ class WindowManager:
         self._sticky_screen = None
         self._desktop_click = None
 
-    def _screen_geometry(self) -> list[tuple[Rect, Rect, Any]]:
-        """(usable rect, frame, bar geometry or None) per display: a
-        display's bar takes its room from the rect its windows get."""
-        bars = [s.top for s in self.config.screens]
-        self.menu_bar_hidden = any(bars) and displays.menu_bar_hidden()
+    def _screen_geometry(self) -> list[tuple[Rect, Rect, dict[str, Any]]]:
+        """(usable rect, frame, bar geometries by position) per display: a
+        display's bars take their room from the rect its windows get."""
+        configured = [s.bars for s in self.config.screens]
+        self.menu_bar_hidden = any(configured) and displays.menu_bar_hidden()
         menu_bar = displays.menu_bar_height() if self.menu_bar_hidden else 0
-        out: list[tuple[Rect, Rect, Any]] = []
+        out: list[tuple[Rect, Rect, dict[str, Any]]] = []
         for i, d in enumerate(displays.screen_rects()):
-            bar = bars[i] if i < len(bars) else None
-            if bar is None:
-                out.append((d.rect, d.frame, None))
-                continue
-            geo = bar_geometry(
-                d.frame,
-                d.rect,
-                bar.size,
-                self.menu_bar_hidden,
-                d.notch,
-                menu_bar,
-                bar.margin,
-            )
-            out.append((reserve(d.rect, geo.rect), d.frame, geo))
+            bars = configured[i] if i < len(configured) else {}
+            rect, geos = d.rect, {}
+            for position, bar in bars.items():
+                geo = bar_geometry(
+                    d.frame,
+                    d.rect,
+                    bar.size,
+                    self.menu_bar_hidden,
+                    d.notch,
+                    menu_bar,
+                    bar.margin,
+                    position,
+                )
+                rect = reserve(rect, geo.rect, position)
+                geos[position] = geo
+            out.append((rect, d.frame, geos))
         return out
 
     def _update_screen_geometry(self) -> None:
@@ -457,8 +459,10 @@ class WindowManager:
         if len(dims) != len(self.screens):
             self._setup_screens()
             return
-        for screen, (rect, frame, bar) in zip(self.screens, dims, strict=True):
-            screen.rect, screen.frame, screen.bar = rect, frame, bar
+        for screen, (rect, frame, bars) in zip(
+            self.screens, dims, strict=True
+        ):
+            screen.rect, screen.frame, screen.bars = rect, frame, bars
 
     def screens_changed(self) -> None:
         """The displays, or the room on them, changed."""
@@ -1084,7 +1088,7 @@ class WindowManager:
                 (
                     s.frame,
                     []
-                    if s.bar is not None
+                    if s.bars
                     else screen_status(
                         s, self.screens, self.groups, ind, focused
                     ),

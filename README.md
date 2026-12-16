@@ -167,7 +167,7 @@ What a config sets:
 | `layouts` | `[Columns()]` | each group gets its own copy of every layout |
 | `float_rules` | none | a list of `Match`; matching windows start floating |
 | `screen_indicator` | `ScreenIndicator()` | how the [screen indicator](#the-screen-indicator) looks; `None`: none |
-| `screens` | none | a list of `Screen(top=bar.Bar(...))`, one per display: [the bar](#the-bar) |
+| `screens` | none | a list of `Screen(top=bar.Bar(...))` (or `bottom=`), one per display: [the bar](#the-bar) |
 | `widget_defaults` | none | options every widget takes unless it sets its own: `font`, `fontsize`, `foreground`, `background`, `padding` |
 | `click_desktop_on_empty_group` | `False` | switching to an empty group clicks its desktop, so Finder takes focus there and new windows open on that display; needs desktop items shown (Desktop & Dock → Show Items: On Desktop). `False`: macintile takes the keyboard (typing goes nowhere) and the last app stays in front, as on an empty Space |
 
@@ -424,8 +424,8 @@ shows no indicator: use [the bar](#the-bar) instead.
 1 [2] 3 4 5  columns  Terminal: ~/src      ▐notch▌      Sun 13 Dec 20:23
 ```
 
-A bar along the top of a display, drawn by macintile, with widgets, as
-in qtile. It is off unless the config sets `screens`:
+A bar along the top (or bottom) of a display, drawn by macintile, with
+widgets, as in qtile. It is off unless the config sets `screens`:
 
 ```python
 from macintile import bar, widget
@@ -466,6 +466,12 @@ until pressed again, and the pointer at the top brings the menu bar
 down. With the menu bar showing, the bar sits just below it. Either way
 windows tile below the bar. macintile notices the setting change within
 a second.
+
+**At the bottom.** `Screen(bottom=bar.Bar(...))` puts a bar along the
+bottom of the display instead, just above the Dock (as wide as the room
+the Dock leaves), with windows tiling above it; a screen can have both
+`top` and `bottom`. The menu bar and the notch don't affect a bottom
+bar. Its menus and popups open above it.
 
 **The camera notch.** On a MacBook display with a notch, and the menu bar
 hidden, the bar fills the strip beside the notch, at its height (not the

@@ -1,5 +1,5 @@
-"""The bar, like qtile's ``libqtile.bar``: a strip along the top of a
-display, drawn by macintile, holding widgets.
+"""The bar, like qtile's ``libqtile.bar``: a strip along the top or the
+bottom of a display, drawn by macintile, holding widgets.
 
     from macintile import bar, widget
     from macintile.config import Screen
@@ -13,7 +13,8 @@ hide, the bar takes the menu bar's place at the very top of each display;
 with the menu bar showing, it sits just below it. On a display with a
 camera notch and the menu bar hidden, the bar fills the strip beside the
 notch (its height, not ``size``) and its widgets split around it at the
-first ``Spacer``.
+first ``Spacer``. A bottom bar (``Screen(bottom=...)``) sits on the
+display's usable bottom edge, above the Dock.
 
 With a ``margin``, the bar floats: it keeps that many points from the
 display's edges (and the notch), and windows tile below it and its
@@ -28,6 +29,8 @@ from typing import Any
 
 from macintile.options import check_colour, check_number, optional_colour
 from macintile.widget.base import Widget
+
+POSITIONS = ("top", "bottom")  # where a Screen's bars go
 
 
 class Bar:
