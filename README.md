@@ -596,7 +596,14 @@ bar.Bar(
 ```
 
 Widgets keep half the radius in from the ends, clear of the curve; their
-backgrounds and decorations are cut to the bar's shape.
+backgrounds and decorations are cut to the bar's shape. A `border`
+alone is a 1pt outline. Clicks in the margin don't reach the widgets.
+
+The margin is see-through, as is a transparent bar between pills: with
+the menu bar set to hide, it shows there when the pointer brings it
+down. Set it to never show (System Settings > Control Center >
+"Automatically hide and show the menu bar": Never) if that bothers you;
+the bar then goes below it.
 
 ### Decorations
 

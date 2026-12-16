@@ -35,7 +35,7 @@ class Bar:
     ``background``: its colour (``"#rrggbb"``, ``"#rgb"`` or
     ``"#rrggbbaa"``); ``margin``: points it floats off the display's
     edges; ``radius``: its corners' rounding; ``border``,
-    ``border_width``: its outline."""
+    ``border_width`` (1 with a ``border``): its outline."""
 
     def __init__(
         self,
@@ -46,13 +46,15 @@ class Bar:
         margin: float = 0,
         radius: float = 0,
         border: str | None = None,
-        border_width: float = 0,
+        border_width: float | None = None,
     ) -> None:
         self.widgets = list(widgets)
         if not isinstance(size, (int, float)) or size <= 0:
             raise ValueError(f"Bar: size must be a positive number: {size!r}")
         self.size = size
         self.background = check_colour("Bar", "background", background)
+        if border_width is None:  # a border alone: a 1pt outline
+            border_width = 1 if border is not None else 0
         for option, value in (
             ("margin", margin),
             ("radius", radius),

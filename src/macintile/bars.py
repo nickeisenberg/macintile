@@ -153,7 +153,7 @@ class Bars:
             geo, bar = screen.bar, drawn.bar
             height = geo.height
             drawn.layout = layout(
-                blocks, _inner(geo.spans, bar.radius), _measure, height
+                blocks, _inner(geo.spans, bar.radius, height), _measure, height
             )
             widgets = bar.widgets
             fills, texts = _drawing(widgets, drawn.layout)
@@ -253,7 +253,9 @@ class Bars:
         box = next(b for b in drawn.layout.boxes if b.slot == slot)
         if screen.bar is not None:
             r = screen.bar.rect
-            ctx.anchor = Rect(r.x + box.x, r.y, box.w, r.h)
+            # under the drawn bar, not its margin
+            top = r.y + screen.bar.inset
+            ctx.anchor = Rect(r.x + box.x, top, box.w, screen.bar.height)
         # a command the click runs (lazy.open_menu_bar_item) opens there,
         # in the widget's popup style
         self.wm.click_anchor = ctx.anchor
@@ -267,11 +269,12 @@ class Bars:
 
 
 def _inner(
-    spans: Sequence[tuple[float, float]], radius: float
+    spans: Sequence[tuple[float, float]], radius: float, height: float
 ) -> list[tuple[float, float]]:
     """The spans the widgets get: in from a rounded bar's ends by half
-    its radius, clear of the curve."""
-    pad = radius / 2
+    its radius as drawn (at most half its ``height``), clear of the
+    curve."""
+    pad = min(radius, height / 2) / 2
     return [(a + pad, max(a + pad, b - pad)) for a, b in spans]
 
 

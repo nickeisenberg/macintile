@@ -114,10 +114,41 @@ def test_bar_shape_options_are_checked():
             Bar([], 24, **bad)
 
 
+def test_a_floating_bar_stays_its_size_under_a_tall_menu_bar():
+    frame = Rect(0, 0, 1920, 1080)
+    geo = bar_geometry(frame, frame, 16, True, None, 24, margin=2)
+    assert geo.rect.h == 24
+    assert (geo.inset, geo.height) == (4, 16)  # centred, not stretched
+    plain = bar_geometry(frame, frame, 16, True, None, 24)
+    assert (plain.inset, plain.height) == (0, 24)  # as before
+
+
+def test_a_margin_too_big_is_cut_to_fit(caplog):
+    usable = Rect(0, 30, 1500, 970)
+    narrow = Notch(left=40, right=1460, height=30)
+    geo = bar_geometry(LAPTOP, usable, 24, True, narrow, margin=25)
+    assert all(a < b for a, b in geo.spans)
+    assert geo.spans[0] == (10, 30)
+    assert "too big" in caplog.text
+
+
+def test_a_border_alone_is_a_one_point_outline():
+    b = Bar([], 24, border="#ffffff")
+    assert (b.border_width, b.shaped) == (1, True)
+    assert Bar([], 24).border_width == 0
+
+
+def test_numbers_must_be_finite():
+    for bad in (float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="margin"):
+            Bar([], 24, margin=bad)
+
+
 def test_widgets_keep_clear_of_a_rounded_bars_ends():
-    assert _inner([(6, 100)], 0) == [(6, 100)]
-    assert _inner([(6, 100), (120, 200)], 10) == [(11, 95), (125, 195)]
-    assert _inner([(0, 4)], 10) == [(5, 5)]  # too short: empty, not inverted
+    assert _inner([(6, 100)], 0, 24) == [(6, 100)]
+    assert _inner([(6, 100), (120, 200)], 10, 24) == [(11, 95), (125, 195)]
+    assert _inner([(0, 4)], 10, 24) == [(5, 5)]  # empty, not inverted
+    assert _inner([(0, 200)], 100, 24) == [(6, 194)]  # the curve: 12pt
 
 
 # -- laying out widgets ------------------------------------------------------

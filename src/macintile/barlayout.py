@@ -8,12 +8,15 @@ Coordinates are Accessibility ones (origin top-left, y down), as in
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 from typing import Any, NamedTuple
 
 from macintile.geometry import Rect
 from macintile.widget.base import Piece, Widget
 from macintile.widget.text import Spacer
+
+log = logging.getLogger(__name__)
 
 ELLIPSIS = "…"
 
@@ -63,14 +66,19 @@ def bar_geometry(
     showing, the bar goes just below it.
 
     A ``margin`` keeps the bar that far from the display's edges and the
-    notch: its window grows by it above and below (beside a notch, the
-    strip's height stays, and the bar is thinner)."""
-    m = margin
+    notch: its window grows by it above and below, the bar ``size`` tall
+    in the middle (beside a notch, the strip's height stays, and the bar
+    is thinner). The window's margin is see-through: a menu bar set to
+    hide shows there when it comes down. A margin too big for the room
+    is cut down to fit."""
+    if notch is not None and not 0 < notch.left < notch.right < frame.w:
+        notch = None
+    m = _fit_margin(margin, frame.w, notch)
     whole = ((m, frame.w - m),)
     if not menu_bar_hidden:
         rect = Rect(frame.x, usable.y, frame.w, size + 2 * m)
         return BarGeometry(rect, whole, m)
-    if notch is not None and 0 < notch.left < notch.right < frame.w:
+    if notch is not None:
         h = max(notch.height, menu_bar_height)
         inset = min(m, max(0.0, (h - 1) / 2))
         return BarGeometry(
@@ -78,8 +86,21 @@ def bar_geometry(
             ((m, notch.left - m), (notch.right + m, frame.w - m)),
             inset,
         )
-    rect = Rect(frame.x, frame.y, frame.w, max(size + 2 * m, menu_bar_height))
-    return BarGeometry(rect, whole, m)
+    h = max(size + 2 * m, menu_bar_height)
+    inset = (h - size) / 2 if m > 0 else 0.0  # a floating bar: size tall
+    return BarGeometry(Rect(frame.x, frame.y, frame.w, h), whole, inset)
+
+
+def _fit_margin(margin: float, width: float, notch: Notch | None) -> float:
+    """``margin``, cut down so each piece of the bar keeps some room."""
+    room = width / 2 if notch is None else min(notch.left, width - notch.right)
+    fit = max(0.0, room / 4)
+    if margin > fit:
+        log.warning(
+            "bar: margin %s is too big for the display; using %s", margin, fit
+        )
+        return fit
+    return margin
 
 
 def reserve(usable: Rect, bar: Rect) -> Rect:
