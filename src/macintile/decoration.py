@@ -1,0 +1,324 @@
+"""Decorations: what is drawn behind a bar widget, given with its
+``decorations`` option.
+
+```python
+from macintile.decoration import Pill, Powerline
+
+pill = Pill(color="#2a2a38", group=True)
+widget.Clock(decorations=[pill])
+widget.Volume(decorations=[Powerline(shape="arrow")])
+```
+
+A decoration is a frozen dataclass with two methods to fill in:
+
+- ``room(height)``: points it needs beside the widget, (left, right):
+  the bar lays the widget out wider by that much (a powerline's arrow);
+  (0, 0) for one drawn behind the widget (a pill).
+- ``draw(canvas, ctx)``: draw it, on a ``macintile.canvas.Canvas`` in the
+  bar's points (y down from the bar's top), with what ``ctx`` gives:
+  the widget's box, the bar's height, the neighbours' colours.
+
+With ``group=True``, neighbouring widgets that have the same decoration
+(the same object) share one: one pill around all of them.
+
+Nothing here imports AppKit: the bar records the drawing
+(``Recording``) and replays it in its window.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+from macintile.canvas import Canvas, Op, Recording
+from macintile.color import RGBA
+from macintile.geometry import Rect
+from macintile.options import (
+    check_choice,
+    check_colour,
+    check_number,
+    optional_colour,
+)
+
+
+@dataclass(frozen=True)
+class Context:
+    """What a decoration draws from. ``box``: the widget (or the widgets
+    of a group), less the decorations' room; ``outer``: with it; both in
+    the bar's points, the full height of the bar. ``background``: the
+    widget's own background colour (the first of a group's), ``before``
+    and ``after``: its neighbours' (None: none, the bar's shows), and
+    ``bar_background``."""
+
+    box: Rect
+    outer: Rect
+    height: float
+    background: RGBA | None
+    before: RGBA | None
+    after: RGBA | None
+    bar_background: RGBA
+
+
+@dataclass(frozen=True)
+class Decoration:
+    """What every decoration is; see the module's docstring."""
+
+    group: bool = False
+
+    @property
+    def name(self) -> str:
+        return type(self).__name__
+
+    def room(self, height: float) -> tuple[float, float]:
+        """Points it needs left and right of the widget."""
+        return 0.0, 0.0
+
+    def draw(self, canvas: Canvas, ctx: Context) -> None:
+        raise NotImplementedError
+
+    def replace(self, **changes: Any) -> Any:
+        """A copy with ``changes`` (checked like the original)."""
+        return dataclasses.replace(self, **changes)
+
+
+def _inset(box: Rect, x: float, y: float) -> Rect:
+    return Rect(box.x + x, box.y + y, box.w - 2 * x, box.h - 2 * y)
+
+
+@dataclass(frozen=True)
+class Pill(Decoration):
+    """A rounded box behind the widget: ``color``, ``radius`` (at most
+    half its height: round ends), ``margin_x`` and ``margin_y`` (points
+    between it and the widget's edges and the bar's), ``border`` and
+    ``border_width`` (none by default). With a transparent bar
+    (``background="#00000000"``), pills float."""
+
+    color: str = "#2a2a38"
+    radius: float = 8
+    margin_x: float = 2
+    margin_y: float = 3
+    border: str | None = None
+    border_width: float = 0
+
+    def __post_init__(self) -> None:
+        check_colour(self.name, "color", self.color)
+        optional_colour(self.name, "border", self.border)
+        for option in ("radius", "margin_x", "margin_y", "border_width"):
+            check_number(self.name, option, getattr(self, option))
+
+    def draw(self, canvas: Canvas, ctx: Context) -> None:
+        r = _inset(ctx.box, self.margin_x, self.margin_y)
+        if r.w <= 0 or r.h <= 0:
+            return
+        radius = min(self.radius, r.h / 2, r.w / 2)
+        colour = check_colour(self.name, "color", self.color)
+        canvas.rect(r.x, r.y, r.w, r.h, colour, radius)
+        border = optional_colour(self.name, "border", self.border)
+        if border is not None and self.border_width > 0:
+            canvas.frame(r.x, r.y, r.w, r.h, border, self.border_width, radius)
+
+
+@dataclass(frozen=True)
+class Border(Decoration):
+    """An outline around the widget: ``color``, ``width``, ``radius``,
+    ``margin_x``, ``margin_y``."""
+
+    color: str = "#7e98e8"
+    width: float = 1
+    radius: float = 0
+    margin_x: float = 2
+    margin_y: float = 3
+
+    def __post_init__(self) -> None:
+        check_colour(self.name, "color", self.color)
+        for option in ("width", "radius", "margin_x", "margin_y"):
+            check_number(self.name, option, getattr(self, option))
+
+    def draw(self, canvas: Canvas, ctx: Context) -> None:
+        r = _inset(ctx.box, self.margin_x, self.margin_y)
+        if r.w <= 0 or r.h <= 0 or self.width <= 0:
+            return
+        colour = check_colour(self.name, "color", self.color)
+        radius = min(self.radius, r.h / 2, r.w / 2)
+        canvas.frame(r.x, r.y, r.w, r.h, colour, self.width, radius)
+
+
+SIDES = ("bottom", "top")
+
+
+@dataclass(frozen=True)
+class Underline(Decoration):
+    """A line under the widget (``position="top"``: over it): ``color``,
+    ``width``, ``margin_x`` (points in from the widget's ends)."""
+
+    color: str = "#7e98e8"
+    width: float = 2
+    margin_x: float = 0
+    position: str = "bottom"
+
+    def __post_init__(self) -> None:
+        check_colour(self.name, "color", self.color)
+        check_number(self.name, "width", self.width)
+        check_number(self.name, "margin_x", self.margin_x)
+        check_choice(self.name, "position", self.position, SIDES)
+
+    def draw(self, canvas: Canvas, ctx: Context) -> None:
+        b = ctx.box
+        x0, x1 = b.x + self.margin_x, b.right - self.margin_x
+        if x1 <= x0 or self.width <= 0:
+            return
+        half = self.width / 2
+        y = b.y + half if self.position == "top" else b.bottom - half
+        colour = check_colour(self.name, "color", self.color)
+        canvas.line(x0, y, x1, y, colour, self.width)
+
+
+SHAPES = ("arrow", "slant", "round")
+ENDS = ("right", "left")
+
+
+@dataclass(frozen=True)
+class Powerline(Decoration):
+    """A powerline separator at the widget's ``side`` ("right" or
+    "left"): ``shape`` "arrow", "slant" or "round", ``size`` points wide
+    (None: half the bar's height), in ``color`` (None: the widget's
+    background) over its neighbour's background. Give the widgets
+    backgrounds for it to join them."""
+
+    shape: str = "arrow"
+    side: str = "right"
+    size: float | None = None
+    color: str | None = None
+
+    def __post_init__(self) -> None:
+        check_choice(self.name, "shape", self.shape, SHAPES)
+        check_choice(self.name, "side", self.side, ENDS)
+        if self.size is not None:
+            check_number(self.name, "size", self.size)
+        optional_colour(self.name, "color", self.color)
+
+    def _size(self, height: float) -> float:
+        return height / 2 if self.size is None else float(self.size)
+
+    def room(self, height: float) -> tuple[float, float]:
+        size = self._size(height)
+        return (size, 0.0) if self.side == "left" else (0.0, size)
+
+    def draw(self, canvas: Canvas, ctx: Context) -> None:
+        colour = optional_colour(self.name, "color", self.color)
+        colour = colour or ctx.background
+        if colour is None:
+            return
+        size = self._size(ctx.height)
+        b = ctx.box
+        if self.side == "right":
+            edge, neighbour, sign = b.right, ctx.after, 1.0
+            region = Rect(b.right, b.y, size, b.h)
+        else:
+            edge, neighbour, sign = b.x, ctx.before, -1.0
+            region = Rect(b.x - size, b.y, size, b.h)
+        if neighbour is not None:
+            canvas.rect(region.x, region.y, region.w, region.h, neighbour)
+        points = shape_points(self.shape, edge, b.y, size, b.h, sign)
+        canvas.polygon(points, colour)
+
+
+def shape_points(
+    shape: str, edge: float, top: float, size: float, h: float, sign: float
+) -> list[tuple[float, float]]:
+    """A powerline shape's outline from ``edge`` out ``size`` points
+    (``sign`` 1: to the right, -1: to the left), ``h`` tall."""
+    tip = edge + sign * size
+    bottom = top + h
+    if shape == "arrow":
+        return [(edge, top), (tip, top + h / 2), (edge, bottom)]
+    if shape == "slant":
+        return [(edge, top), (tip, top), (edge, bottom)]
+    steps = 12  # round: half an ellipse
+    return [
+        (
+            edge + sign * size * math.sin(math.pi * i / steps),
+            top + h / 2 - (h / 2) * math.cos(math.pi * i / steps),
+        )
+        for i in range(steps + 1)
+    ]
+
+
+# -- drawing a bar's decorations ---------------------------------------------
+
+
+@dataclass(frozen=True)
+class Slot:
+    """A laid-out widget, for ``draw_all``: its box (``x``, ``w``, with the
+    decorations' room, ``left`` and ``right`` of it), its decorations,
+    and its background."""
+
+    x: float
+    w: float
+    left: float
+    right: float
+    decorations: tuple[Decoration, ...]
+    background: RGBA | None
+
+
+def _touching(a: Slot, b: Slot) -> bool:
+    return abs(a.x + a.w - b.x) < 0.5
+
+
+def draw_all(
+    slots: Sequence[Slot], height: float, bar_background: RGBA
+) -> list[Op]:
+    """The decorations of a bar's widgets (``slots``, left to right), as
+    recorded drawing. A grouped decoration is drawn once over the run of
+    touching widgets that share it."""
+    rec = Recording()
+    for i, slot in enumerate(slots):
+        for deco in slot.decorations:
+            if deco.group and i > 0:
+                prev = slots[i - 1]
+                if _touching(prev, slot) and _has(prev, deco):
+                    continue  # drawn with the group's first
+            j = i
+            while (
+                deco.group
+                and j + 1 < len(slots)
+                and _touching(slots[j], slots[j + 1])
+                and _has(slots[j + 1], deco)
+            ):
+                j += 1
+            last = slots[j]
+            outer = Rect(slot.x, 0, last.x + last.w - slot.x, height)
+            box = Rect(
+                outer.x + slot.left,
+                0,
+                outer.w - slot.left - last.right,
+                height,
+            )
+            before = (
+                slots[i - 1].background
+                if i > 0 and _touching(slots[i - 1], slot)
+                else None
+            )
+            after = (
+                slots[j + 1].background
+                if j + 1 < len(slots) and _touching(last, slots[j + 1])
+                else None
+            )
+            ctx = Context(
+                box,
+                outer,
+                height,
+                slot.background,
+                before,
+                after,
+                bar_background,
+            )
+            deco.draw(rec, ctx)
+    return rec.ops
+
+
+def _has(slot: Slot, deco: Decoration) -> bool:
+    return any(d is deco for d in slot.decorations)
