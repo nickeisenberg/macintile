@@ -950,9 +950,19 @@ class WindowManager:
         macintile takes the keyboard: typing goes nowhere, and the last
         app stays in front, as on an empty macOS Space."""
         if self.config.click_desktop_on_empty_group:
-            desktop.focus(screen.frame)
+            desktop.focus(screen.frame, lambda: self._desktop_wanted(screen))
         else:
             skylight.focus_self()
+
+    def _desktop_wanted(self, screen: Screen) -> bool:
+        """Whether an empty group on ``screen`` still has focus: no window
+        took it, and the screen still shows an empty group."""
+        group = screen.group
+        return (
+            self.focused is None
+            and self._current_screen == screen.index
+            and (group is None or not group.windows)
+        )
 
     def show_group(
         self, group: Group, screen: Screen | None = None, focus: bool = True
