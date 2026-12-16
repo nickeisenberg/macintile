@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -9,6 +10,8 @@ from typing import Any
 
 from macintile import color
 from macintile.bar.config import Bar
+
+log = logging.getLogger(__name__)
 
 
 class Key:
@@ -54,8 +57,9 @@ class Group:
 @dataclass
 class Match:
     """Matches windows, e.g. for ``float_rules``. Strings match exactly,
-    compiled regexes with ``search``, ``func`` is called with the window.
-    All given fields must match.
+    compiled regexes with ``search``, ``func`` is called with the window
+    (one that raises doesn't match; the error is logged once). All given
+    fields must match.
 
     ``center``: in ``float_rules``, a new window this rule floats is
     centred on its screen, keeping its own size. Not used for matching."""
@@ -65,6 +69,9 @@ class Match:
     title: str | re.Pattern[str] | None = None
     func: Callable[[Any], bool] | None = field(default=None, repr=False)
     center: bool = False
+    _func_failed: bool = field(
+        default=False, init=False, repr=False, compare=False
+    )
 
     @staticmethod
     def _cmp(pattern: str | re.Pattern[str] | None, value: str | None) -> bool:
@@ -82,8 +89,18 @@ class Match:
             self._cmp(self.app, win.app_name)
             and self._cmp(self.bundle_id, win.bundle_id)
             and self._cmp(self.title, win.title)
-            and (self.func is None or bool(self.func(win)))
+            and (self.func is None or self._call_func(win))
         )
+
+    def _call_func(self, win: Any) -> bool:
+        assert self.func is not None
+        try:
+            return bool(self.func(win))
+        except Exception:
+            if not self._func_failed:  # once: it is asked about every window
+                self._func_failed = True
+                log.exception("%r: func raised; taken as no match", self)
+            return False
 
 
 class Screen:

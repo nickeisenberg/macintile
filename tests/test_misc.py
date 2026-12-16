@@ -60,6 +60,16 @@ def test_match_func_is_anded_not_a_catch_all():
     )
 
 
+def test_a_match_func_that_raises_is_no_match(caplog):
+    broken = Match(func=lambda w: w.title.startswith("x"))
+    untitled = FakeAXWindow("A", None)  # a window with no title yet
+    assert not broken.compare(untitled)
+    assert not broken.compare(untitled)
+    assert len(caplog.records) == 1  # logged once, not per window
+    assert broken.compare(FakeAXWindow("A", "xterm"))
+    assert broken == Match(func=broken.func)  # not part of equality
+
+
 # --- lazy + group against a fake window manager ---------------------------
 
 
