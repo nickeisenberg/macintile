@@ -704,14 +704,15 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | `bar/config.py`, `bar/layout.py`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets (one module each, as in qtile): pure, no OS |
 | `popup`, `popupstyle/` | what a widget's popup menu holds; how it looks: the styles, and the behaviour all drawn ones share (`Controller`): pure, no OS |
 | `decoration`, `canvas`, `options` | the bar's decorations; the drawing API popups and decorations share (and `Recording`, which keeps drawing as data); the option checks of styles and decorations: pure, no OS |
-| `wm`, `bar/manager.py` | `WindowManager`: joins the native layer to the core, runs commands; `BarManager`: the bars at run time (windows, timers, clicks) |
+| `core/manager.py`, `bar/manager.py` | `WindowManager` (as qtile's `core/manager.py`): joins the native layer to the pure modules, runs commands; `BarManager`: the bars at run time (windows, timers, clicks) |
+| `core/state.py` | which group each window was in, kept across a restart (as qtile's `core/state.py`) |
 | `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the `Canvas` drawn with AppKit (`canvas.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `log_utils` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |
 
-Only `wm` and `bar/manager.py` join the two: the core never imports `native/`, so
-it can be tested without a window server.
+Only `core/manager.py` and `bar/manager.py` join the two: the pure modules
+never import `native/`, so they can be tested without a window server.
 
 ### Tests and type checking
 

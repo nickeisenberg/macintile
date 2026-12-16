@@ -7,12 +7,12 @@ from typing import Any, cast
 
 from macintile.bar.manager import BarManager
 from macintile.config import Group as GroupSpec
+from macintile.core.manager import WindowManager
 from macintile.geometry import Rect
 from macintile.group import Group
 from macintile.layout import Columns
 from macintile.native import desktop
 from macintile.screen import Screen
-from macintile.wm import WindowManager
 
 
 class AX:
@@ -270,8 +270,9 @@ def test_matches_win_over_the_screen_at_startup():
 
 
 def test_restart_puts_windows_back_in_their_groups(tmp_path, monkeypatch):
-    from macintile import paths, saved_groups
+    from macintile import paths
     from macintile.config import Match
+    from macintile.core import state as saved_groups
 
     monkeypatch.setattr(
         paths, "saved_groups_file", lambda: tmp_path / "groups.json"
@@ -315,7 +316,7 @@ def test_restart_puts_windows_back_in_their_groups(tmp_path, monkeypatch):
 
 
 def test_saved_groups_file_missing_or_broken(tmp_path):
-    from macintile import saved_groups
+    from macintile.core import state as saved_groups
 
     path = tmp_path / "groups.json"
     assert saved_groups.load(path) == {}
@@ -335,7 +336,8 @@ def _empty_group_focus(monkeypatch, click):
     took: list[str] = []
     monkeypatch.setattr(desktop, "focus", lambda frame: took.append("click"))
     monkeypatch.setattr(
-        "macintile.wm.skylight.focus_self", lambda: took.append("self")
+        "macintile.core.manager.skylight.focus_self",
+        lambda: took.append("self"),
     )
     wm = WM()
     wm.config = SimpleNamespace(
