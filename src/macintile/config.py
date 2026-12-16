@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from macintile import color
-from macintile.bar.config import Bar
+from macintile.bar.config import POSITIONS, Bar
 
 log = logging.getLogger(__name__)
 
@@ -105,16 +105,28 @@ class Match:
 
 class Screen:
     """A display's bar, like qtile's ``Screen``: ``screens[0]`` is the
-    main display, the others follow left to right. ``top``: its bar, or
-    None for none. Displays without an entry in ``screens`` get no bar."""
+    main display, the others follow left to right. ``top``, ``bottom``:
+    its bars, or None for none. Displays without an entry in ``screens``
+    get no bar."""
 
-    def __init__(self, top: Bar | None = None) -> None:
-        if top is not None and not isinstance(top, Bar):
-            raise ValueError(f"Screen: top is not a Bar: {top!r}")
+    def __init__(
+        self,
+        top: Bar | None = None,
+        bottom: Bar | None = None,
+    ) -> None:
+        for name, bar in (("top", top), ("bottom", bottom)):
+            if bar is not None and not isinstance(bar, Bar):
+                raise ValueError(f"Screen: {name} is not a Bar: {bar!r}")
         self.top = top
+        self.bottom = bottom
+
+    @property
+    def bars(self) -> dict[str, Bar]:
+        """Its bars, by position ("top", "bottom")."""
+        return {p: b for p in POSITIONS if (b := getattr(self, p)) is not None}
 
     def __repr__(self) -> str:
-        return f"<Screen top={self.top!r}>"
+        return f"<Screen top={self.top!r} bottom={self.bottom!r}>"
 
 
 class ScreenIndicator:

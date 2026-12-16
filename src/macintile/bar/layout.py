@@ -55,9 +55,15 @@ def bar_geometry(
     notch: Notch | None,
     menu_bar_height: float = 0,
     margin: float = 0,
+    position: str = "top",
 ) -> BarGeometry:
     """Where a ``size`` tall bar goes on a display with full ``frame`` and
-    ``usable`` area (no menu bar, no Dock).
+    ``usable`` area (no menu bar, no Dock), at its ``position``: "top" or
+    "bottom".
+
+    At the bottom, it sits on the usable area's bottom edge (above the
+    Dock), as wide as the usable area; the menu bar and the notch don't
+    matter there.
 
     The menu bar hidden, the bar takes the top of the display; beside a
     notch it fills the strip there, at the strip's height, split around
@@ -71,6 +77,11 @@ def bar_geometry(
     is thinner). The window's margin is see-through: a menu bar set to
     hide shows there when it comes down. A margin too big for the room
     is cut down to fit."""
+    if position == "bottom":
+        m = _fit_margin(margin, usable.w, None)
+        h = size + 2 * m
+        rect = Rect(usable.x, usable.bottom - h, usable.w, h)
+        return BarGeometry(rect, ((m, usable.w - m),), m)
     if notch is not None and not 0 < notch.left < notch.right < frame.w:
         notch = None
     m = _fit_margin(margin, frame.w, notch)
@@ -103,8 +114,14 @@ def _fit_margin(margin: float, width: float, notch: Notch | None) -> float:
     return margin
 
 
-def reserve(usable: Rect, bar: Rect) -> Rect:
-    """``usable`` less the room a bar at its top takes."""
+def reserve(usable: Rect, bar: Rect, position: str = "top") -> Rect:
+    """``usable`` less the room a bar at its top (or ``position``
+    "bottom": its bottom) takes."""
+    if position == "bottom":
+        bottom = min(usable.bottom, bar.y)
+        if bottom >= usable.bottom:
+            return usable
+        return Rect(usable.x, usable.y, usable.w, max(1, bottom - usable.y))
     top = max(usable.y, bar.bottom)
     if top <= usable.y:
         return usable

@@ -404,6 +404,11 @@ def test_place_puts_the_popup_under_the_widget_on_its_display():
     assert place((200, 100), Rect(950, 0, 40, 26), (0, 0), screen) == (800, 26)
     # no widget: at the pointer
     assert place((200, 100), None, (500, 400), screen) == (500, 400)
+    # on a bottom bar: over the widget
+    assert place((200, 100), Rect(300, 774, 60, 26), (0, 0), screen) == (
+        300,
+        674,
+    )
 
 
 def test_native_style_is_the_default_and_takes_no_options():

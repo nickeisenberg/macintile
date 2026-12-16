@@ -19,13 +19,14 @@ class Screen:
         index: int,
         rect: Rect,
         frame: Rect,
-        bar: BarGeometry | None = None,
+        bars: dict[str, BarGeometry] | None = None,
     ) -> None:
         self.wm = wm
         self.index = index
         self.rect = rect  # usable area (no menu bar / Dock / bar)
         self.frame = frame  # whole display
-        self.bar = bar  # where its bar is, if it has one
+        # where its bars are, by position ("top", "bottom")
+        self.bars: dict[str, BarGeometry] = bars or {}
         self.group: Group | None = None
 
     # -- commands (lazy.screen...) ------------------------------------------

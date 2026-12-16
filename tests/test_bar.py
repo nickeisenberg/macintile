@@ -57,6 +57,33 @@ def test_hidden_menu_bar_without_a_notch_takes_the_top():
     assert reserve(frame, geo.rect) == Rect(100, -1056, 1920, 1056)
 
 
+def test_bottom_bar_sits_above_the_dock():
+    usable = Rect(0, 30, 1500, 900)  # menu bar above, Dock below
+    geo = bar_geometry(LAPTOP, usable, 24, True, NOTCH, 31, position="bottom")
+    assert geo.rect == Rect(0, 906, 1500, 24)  # no notch, no menu bar
+    assert geo.spans == ((0, 1500),) and geo.inset == 0
+    assert reserve(usable, geo.rect, "bottom") == Rect(0, 30, 1500, 876)
+
+
+def test_floating_bottom_bar():
+    usable = Rect(80, 0, 1420, 1000)  # a Dock on the left
+    geo = bar_geometry(
+        LAPTOP, usable, 24, False, None, margin=6, position="bottom"
+    )
+    assert geo.rect == Rect(80, 964, 1420, 36)
+    assert geo.spans == ((6, 1414),) and geo.inset == 6 and geo.height == 24
+    # windows stop above it and its margin
+    assert reserve(usable, geo.rect, "bottom").bottom == 964
+
+
+def test_top_and_bottom_bars_both_take_room():
+    frame = Rect(0, 0, 1920, 1080)
+    top = bar_geometry(frame, frame, 24, True, None)
+    bottom = bar_geometry(frame, frame, 30, True, None, position="bottom")
+    rect = reserve(reserve(frame, top.rect), bottom.rect, "bottom")
+    assert rect == Rect(0, 24, 1920, 1026)
+
+
 def test_hidden_menu_bar_never_shows_below_the_bar():
     frame = Rect(100, -1080, 1920, 1080)
     assert bar_geometry(frame, frame, 24, True, None, 28).rect.h == 28
@@ -520,6 +547,26 @@ def test_config_with_bars(tmp_path):
     assert top.widgets[0].fontsize == 11
 
 
+def test_config_with_a_bottom_bar(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile import bar, widget\n"
+        "from macintile.config import Screen\n"
+        "widget_defaults = dict(fontsize=11)\n"
+        "screens = [Screen(\n"
+        "    top=bar.Bar([widget.GroupBox()]),\n"
+        "    bottom=bar.Bar([widget.Clock()], 20),\n"
+        ")]\n"
+    )
+    screen = confreader.load(path).screens[0]
+    assert list(screen.bars) == ["top", "bottom"]
+    assert screen.bottom is not None and screen.bottom.size == 20
+    assert screen.bottom.widgets[0].fontsize == 11
+    assert list(ScreenSpec(bottom=Bar([])).bars) == ["bottom"]
+    with pytest.raises(ValueError, match="bottom is not a Bar"):
+        ScreenSpec(bottom=cast(Any, "bar"))
+
+
 def test_config_bad_widget_defaults(tmp_path):
     path = tmp_path / "config.py"
     path.write_text(
@@ -546,6 +593,8 @@ def test_panel_goes_under_the_widget_inside_the_display():
     assert panel_position(panel, Rect(300, 0, 80, 30), frame) == (300, 30)
     # near the right edge: moved left to stay on the display
     assert panel_position(panel, Rect(1400, 0, 80, 30), frame) == (1240, 30)
+    # on a bottom bar: over the widget
+    assert panel_position(panel, Rect(300, 970, 80, 30), frame) == (300, 610)
 
 
 class SettingsWM:
@@ -848,7 +897,7 @@ def test_toggle_menu_bar_hides_and_shows_the_bars():
     bars = BarManager(SimpleNamespace())
     windows = [Window(), Window()]
     for i, w in enumerate(windows):
-        bars._drawn[i] = _Drawn(Bar([]), cast(Any, w))
+        bars._drawn[(i, "top")] = _Drawn(Bar([]), cast(Any, w))
     bars.toggle()
     assert bars.hidden and all(w.hidden for w in windows)
     assert not bars.contains(0, 0)  # clicks there go to the menu bar

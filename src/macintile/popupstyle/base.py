@@ -350,14 +350,25 @@ def place(
     screen: Rect | None,
 ) -> tuple[float, float]:
     """Where a popup of ``size`` goes (its top-left, screen coordinates,
-    y down): under the widget's bottom-left, else at the pointer, kept on
-    ``screen`` (the display's usable area)."""
+    y down): under the widget's bottom-left (over its top-left if it
+    doesn't fit under it and there's more room above: a bottom bar),
+    else at the pointer, kept on ``screen`` (the display's usable
+    area)."""
     w, h = size
     x, y = (anchor.x, anchor.bottom) if anchor is not None else pointer
+    if anchor and screen and opens_up(h, anchor, screen):
+        y = anchor.y - h
     if screen is not None:
         x = max(screen.x, min(x, screen.right - w))
         y = max(screen.y, min(y, screen.bottom - h))
     return x, y
+
+
+def opens_up(h: float, anchor: Rect, screen: Rect) -> bool:
+    """Whether a popup ``h`` tall opens up from ``anchor`` (a widget, on
+    ``screen``): it doesn't fit below it, and there's more room above."""
+    below = screen.bottom - anchor.bottom
+    return h > below and anchor.y - screen.y > below
 
 
 def has_checks(entries: Sequence[Entry]) -> bool:

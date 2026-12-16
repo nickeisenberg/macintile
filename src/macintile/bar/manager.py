@@ -3,7 +3,7 @@ config's ``screens``, redrawn when macintile's state changes and on the
 widgets' timers, and the clicks on them.
 
 Where each bar goes is worked out with the screens (``wm``), since a bar
-takes room the screen's windows then leave free (``Screen.bar``)."""
+takes room the screen's windows then leave free (``Screen.bars``)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from macintile.bar.config import Bar
-from macintile.bar.layout import Block, Layout, hit, layout
+from macintile.bar.layout import BarGeometry, Block, Layout, hit, layout
 from macintile.canvas import Op
 from macintile.decoration import Slot, draw_all
 from macintile.geometry import Rect
@@ -64,39 +64,43 @@ class BarManager:
     def __init__(self, wm: Any) -> None:
         self.wm = wm
         self.hidden = False  # toggle(): off screen, the menu bar let through
-        self._drawn: dict[int, _Drawn] = {}  # by screen index
+        # by (screen index, position)
+        self._drawn: dict[tuple[int, str], _Drawn] = {}
         self._scheduled = False
         self._generation = 0  # a new config stops the old timers
         self._last_poll: dict[int, float] = {}  # by id(widget)
 
     # -- set up -------------------------------------------------------------
 
-    def bar_for(self, index: int) -> Bar | None:
-        """The configured bar of the display at ``index``."""
+    def bars_for(self, index: int) -> dict[str, Bar]:
+        """The configured bars of the display at ``index``, by position."""
         screens = self.wm.config.screens
-        return screens[index].top if index < len(screens) else None
+        return screens[index].bars if index < len(screens) else {}
 
     def sync(self) -> None:
-        """Match the windows to the screens and the config: one per
-        screen with a bar. Call after the screens or the config change."""
+        """Match the windows to the screens and the config: one per bar
+        of each screen. Call after the screens or the config change."""
         screens = self.wm.screens
-        for index in list(self._drawn):
-            bar = self.bar_for(index)
+        for key in list(self._drawn):
+            index, position = key
+            bar = self.bars_for(index).get(position)
             screen = screens[index] if index < len(screens) else None
-            drawn = self._drawn[index]
+            drawn = self._drawn[key]
             if bar is None or screen is None or drawn.bar is not bar:
                 drawn.window.close()
-                del self._drawn[index]
+                del self._drawn[key]
         for screen in screens:
-            bar = self.bar_for(screen.index)
-            if bar is None or screen.bar is None:
-                continue
-            if screen.index not in self._drawn:
-                window = BarWindow(self._click_handler(screen.index))
-                self._drawn[screen.index] = _Drawn(bar, window)
-            window = self._drawn[screen.index].window
-            window.set_hidden(self.hidden)
-            window.show(screen.bar.rect)
+            for position, bar in self.bars_for(screen.index).items():
+                geo = screen.bars.get(position)
+                if geo is None:
+                    continue
+                key = (screen.index, position)
+                if key not in self._drawn:
+                    window = BarWindow(self._click_handler(key))
+                    self._drawn[key] = _Drawn(bar, window)
+                window = self._drawn[key].window
+                window.set_hidden(self.hidden)
+                window.show(geo.rect)
         self._generation += 1
         self._last_poll.clear()
         self._poll_all(force=True)
@@ -119,10 +123,10 @@ class BarManager:
     def contains(self, x: float, y: float) -> bool:
         """Whether a bar is at the point (Accessibility coordinates)."""
         return not self.hidden and any(
-            s.bar is not None
-            and s.index in self._drawn
-            and s.bar.rect.contains_point(x, y)
+            (s.index, position) in self._drawn
+            and geo.rect.contains_point(x, y)
             for s in self.wm.screens
+            for position, geo in s.bars.items()
         )
 
     # -- drawing ------------------------------------------------------------
@@ -152,34 +156,37 @@ class BarManager:
 
     def redraw(self) -> None:
         for screen in self.wm.screens:
-            drawn = self._drawn.get(screen.index)
-            if drawn is None or screen.bar is None:
-                continue
-            ctx = self._context(screen)
-            blocks = [
-                Block(i, w, w.safe_pieces(ctx))
-                for i, w in enumerate(drawn.bar.widgets)
-            ]
-            geo, bar = screen.bar, drawn.bar
-            height = geo.height
-            drawn.layout = layout(
-                blocks, _inner(geo.spans, bar.radius, height), _measure, height
+            for position, geo in screen.bars.items():
+                drawn = self._drawn.get((screen.index, position))
+                if drawn is not None:
+                    self._redraw(screen, geo, drawn)
+
+    def _redraw(self, screen: Any, geo: BarGeometry, drawn: _Drawn) -> None:
+        ctx = self._context(screen)
+        blocks = [
+            Block(i, w, w.safe_pieces(ctx))
+            for i, w in enumerate(drawn.bar.widgets)
+        ]
+        bar = drawn.bar
+        height = geo.height
+        drawn.layout = layout(
+            blocks, _inner(geo.spans, bar.radius, height), _measure, height
+        )
+        widgets = bar.widgets
+        fills, texts = _drawing(widgets, drawn.layout)
+        under, over = _decorations(
+            widgets, drawn.layout, height, bar.background, geo.inset
+        )
+        shape = None
+        if bar.shaped:
+            shape = Shape(
+                geo.spans,
+                geo.inset,
+                bar.radius,
+                bar.border,
+                bar.border_width,
             )
-            widgets = bar.widgets
-            fills, texts = _drawing(widgets, drawn.layout)
-            under, over = _decorations(
-                widgets, drawn.layout, height, bar.background, geo.inset
-            )
-            shape = None
-            if bar.shaped:
-                shape = Shape(
-                    geo.spans,
-                    geo.inset,
-                    bar.radius,
-                    bar.border,
-                    bar.border_width,
-                )
-            drawn.window.draw(bar.background, fills, texts, under, over, shape)
+        drawn.window.draw(bar.background, fills, texts, under, over, shape)
 
     # -- timers -------------------------------------------------------------
 
@@ -242,14 +249,15 @@ class BarManager:
 
     # -- clicks -------------------------------------------------------------
 
-    def _click_handler(self, index: int) -> Any:
+    def _click_handler(self, key: tuple[int, str]) -> Any:
         def on_click(x: float, button: int) -> None:
-            self._click(index, x, button)
+            self._click(key, x, button)
 
         return on_click
 
-    def _click(self, index: int, x: float, button: int) -> None:
-        drawn = self._drawn.get(index)
+    def _click(self, key: tuple[int, str], x: float, button: int) -> None:
+        index, position = key
+        drawn = self._drawn.get(key)
         if drawn is None or index >= len(self.wm.screens):
             return
         found = hit(drawn.layout, x)
@@ -273,11 +281,13 @@ class BarManager:
             )
             if piece is not None:
                 x0, w0 = piece.x, piece.w
-        if screen.bar is not None:
-            r = screen.bar.rect
-            # under the drawn bar, not its margin
-            top = r.y + screen.bar.inset
-            ctx.anchor = Rect(r.x + x0, top, w0, screen.bar.height)
+        geo = screen.bars.get(position)
+        if geo is not None:
+            r = geo.rect
+            # on the drawn bar, not its margin: popups open below it (above
+            # a bottom bar)
+            top = r.y + geo.inset
+            ctx.anchor = Rect(r.x + x0, top, w0, geo.height)
         # a command the click runs (lazy.open_menu_bar_item) opens there,
         # in the widget's popup style
         self.wm.click_anchor = ctx.anchor
