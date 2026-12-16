@@ -136,6 +136,11 @@ Two settings help:
   log out) with two monitors: hidden windows are parked at a screen's
   corner, which is more reliable when displays share one Space.
 
+With `click_desktop_on_empty_group = True`, also keep **desktop items
+shown** (Desktop & Dock → Show Items: On Desktop). With them hidden,
+clicking the desktop doesn't activate Finder, yours or macintile's
+click alike, and an empty group keeps the last app in front.
+
 ## Configuration
 
 `~/.config/macintile/config.py` (or `$XDG_CONFIG_HOME/macintile/`) is
@@ -534,6 +539,45 @@ Every widget also takes `font`, `fontsize`, `foreground`, `background`,
 `padding` and `popup`, falling back to `widget_defaults`. A misspelled
 option or a bad colour fails the config when it loads.
 
+### The app's menus
+
+`AppMenu` puts the front app's menus in the bar, as the macOS menu bar
+shows them, so with the menu bar hidden they are still a click away.
+After `AppleLogo`, it reads like the classic Mac bar:
+
+```python
+from macintile.popupstyle import RetroStyle
+
+widget_defaults = dict(foreground="#000000")  # black on the white bar
+mac = RetroStyle(theme="mac")
+
+bar.Bar(
+    [
+        widget.AppleLogo(popup=mac),
+        widget.AppMenu(popup=mac),  # Finder  File  Edit  View  Go  Window  Help
+        widget.GroupBox(  # the current group inverted, white on black
+            active="#000000",
+            this_current_screen_border="#000000",
+            block_highlight_text_color="#ffffff",
+        ),
+        widget.Spacer(),
+        widget.Clock(format="%a %-I:%M %p"),
+    ],
+    24,
+    background="#ffffff",
+)
+```
+
+It follows the app in front, whichever it is: every app publishes its
+menus the same way. A click on a title opens that menu under it, in the
+widget's popup style, and the item picked does what it does in the app.
+
+Its width changes with the app, so widgets after it (here `GroupBox`)
+shift when you switch apps; put them after the `Spacer` to keep them
+still. Beside a camera notch, everything before the first `Spacer` must
+fit left of the notch, so an app with many menus runs out of room
+sooner there.
+
 ### Popup styles
 
 A widget's `popup` option sets how its popup menu looks: its own
@@ -660,6 +704,10 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 - A window's own corner radius comes from a private SkyLight call; if a
   future macOS drops it, borders fall back to a radius of 10.
 - Key codes assume a US keyboard layout.
+- `AppMenu` shows as many menus as fit: an app with more menus than the
+  room left pushes the widgets after it off the bar. It shows what an
+  app publishes to Accessibility, which for a few apps may be less than
+  their menu bar shows.
 - The private SkyLight calls could change in a future macOS; focusing
   then falls back to the public API, which works less well across
   monitors.
