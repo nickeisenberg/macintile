@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import os
 import shutil
 import sys
 from dataclasses import dataclass, field
@@ -140,6 +141,9 @@ def validate(cfg: Config) -> None:
         if not isinstance(screen, Screen):
             problems.append(f"screens[{i}]: not a Screen: {screen!r}")
         else:
+            pic = screen.wallpaper
+            if pic is not None and not os.path.isfile(pic):
+                problems.append(f"screens[{i}]: no wallpaper at {pic}")
             for bar in screen.bars.values():
                 try:
                     bar.configure(cfg.widget_defaults)

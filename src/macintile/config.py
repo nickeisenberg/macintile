@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -10,8 +11,11 @@ from typing import Any
 
 from macintile import color
 from macintile.bar.config import POSITIONS, Bar
+from macintile.options import check_choice
 
 log = logging.getLogger(__name__)
+
+WALLPAPER_MODES = ("fill", "fit", "stretch", "center")
 
 
 class Key:
@@ -107,18 +111,37 @@ class Screen:
     """A display's bar, like qtile's ``Screen``: ``screens[0]`` is the
     main display, the others follow left to right. ``top``, ``bottom``:
     its bars, or None for none. Displays without an entry in ``screens``
-    get no bar."""
+    get no bar.
+
+    ``wallpaper``: a picture's path (``~`` allowed) for the display's
+    desktop, set as the config loads (None: left as it is);
+    ``wallpaper_mode``: how it fills the display, as System Settings
+    offers: "fill" (cropped to cover it), "fit", "stretch" or
+    "center"."""
 
     def __init__(
         self,
         top: Bar | None = None,
         bottom: Bar | None = None,
+        wallpaper: str | None = None,
+        wallpaper_mode: str = "fill",
     ) -> None:
         for name, bar in (("top", top), ("bottom", bottom)):
             if bar is not None and not isinstance(bar, Bar):
                 raise ValueError(f"Screen: {name} is not a Bar: {bar!r}")
         self.top = top
         self.bottom = bottom
+        if wallpaper is not None:
+            if not isinstance(wallpaper, (str, os.PathLike)):
+                raise ValueError(
+                    f"Screen: wallpaper must be a path: {wallpaper!r}"
+                )
+            wallpaper = os.path.abspath(os.path.expanduser(wallpaper))
+        self.wallpaper = wallpaper
+        check_choice(
+            "Screen", "wallpaper_mode", wallpaper_mode, WALLPAPER_MODES
+        )
+        self.wallpaper_mode = wallpaper_mode
 
     @property
     def bars(self) -> dict[str, Bar]:

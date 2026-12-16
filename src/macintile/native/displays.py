@@ -37,10 +37,23 @@ def _notch(screen: Any) -> Notch | None:
     return Notch(left.size.width, right.origin.x - x0, height)
 
 
-def screen_rects() -> list[Display]:
-    """Each display. The primary display (with the menu bar) comes
-    first, then the others left to right."""
+def ordered_screens() -> list[NSScreen]:
+    """The NSScreens in macintile's order: the primary display (with the
+    menu bar) first, then the others left to right."""
     screens = list(NSScreen.screens())
+    if not screens:
+        return []
+
+    def key(s: NSScreen) -> tuple[float, float]:
+        f = s.frame()  # y up: higher first, as y down sorts it
+        return (f.origin.x, -(f.origin.y + f.size.height))
+
+    return screens[:1] + sorted(screens[1:], key=key)
+
+
+def screen_rects() -> list[Display]:
+    """Each display, in ``ordered_screens``' order."""
+    screens = ordered_screens()
     if not screens:
         return []
     primary_h = screens[0].frame().size.height
@@ -53,11 +66,10 @@ def screen_rects() -> list[Display]:
             r.size.height,
         )
 
-    out = [
+    return [
         Display(flip(s.visibleFrame()), flip(s.frame()), _notch(s))
         for s in screens
     ]
-    return out[:1] + sorted(out[1:], key=lambda d: (d.frame.x, d.frame.y))
 
 
 def menu_bar_height() -> float:
