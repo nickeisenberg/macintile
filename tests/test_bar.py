@@ -684,6 +684,35 @@ def test_app_menu_reads_titles_only_on_a_switch_or_when_stale(monkeypatch):
     assert backend.reads == 2
 
 
+def test_app_menu_leaves_a_slow_app_alone_for_a_while(monkeypatch):
+    from macintile.widget import appmenu
+
+    now = [100.0]
+    monkeypatch.setattr(appmenu, "_clock", lambda: now[0])
+    backend = FakeMenuBar(10, {10: [], 20: FINDER})
+    slow = backend.menu_titles
+
+    def hung(pid):  # waits out the timeout, then gives up
+        now[0] += 0.2 if pid == 10 else 0.0
+        return slow(pid)
+
+    backend.menu_titles = hung
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    m = widget.AppMenu()
+    assert m.pieces(NO_CTX) == []  # a hung app: no menus
+    assert backend.reads == 1
+    now[0] += appmenu.REFRESH  # due again, and away and back
+    m.poll()
+    backend.front = 20
+    assert [p.text for p in m.pieces(NO_CTX)] == FINDER[1:]
+    backend.front = 10
+    assert m.pieces(NO_CTX) == []
+    assert backend.reads == 2  # only Finder read: the hung app left alone
+    now[0] += appmenu.BACKOFF
+    m.poll()
+    assert backend.reads == 3  # tried again after a while
+
+
 def test_app_menu_shows_nothing_while_macintile_is_in_front(monkeypatch):
     import os
 
