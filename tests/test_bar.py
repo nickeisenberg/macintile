@@ -761,3 +761,24 @@ def test_a_second_click_closes_a_panel():
     # another item of the same app (sound, while battery's was open): open
     assert closing_click(battery, "sound", False, now=10.1) is None
     assert closing_click(None, "battery", False) is None
+
+
+def test_a_panel_stays_under_the_widget_while_open():
+    from macintile.native.menubaritem import _Panel, follow
+
+    frame = Rect(0, 0, 1500, 1000)
+    widget = Rect(300, 0, 80, 30)
+    vpn = _Panel("vpn", 7, (900, 30), (300, 30), 10.0, 10.0, widget, frame)
+    # where it should be: left alone
+    assert follow(vpn, Rect(300, 30, 260, 360), now=20.0) is None
+    # the app still placing it just after it appeared: back under the
+    # widget, and the app's place stays the one it first had
+    assert follow(vpn, Rect(905, 30, 260, 360), now=10.3) == (300, 30)
+    assert vpn.origin == (900, 30)
+    # long after (the app changed it, as on connecting): back under the
+    # widget, and the app's new place is the one to close it from
+    assert follow(vpn, Rect(700, 30, 260, 360), now=20.0) == (300, 30)
+    assert vpn.origin == (700, 30)
+    # it grew wider near the display's edge: moved left to stay on it
+    vpn.anchor = Rect(1400, 0, 80, 30)
+    assert follow(vpn, Rect(1400, 30, 400, 360), now=21.0) == (1100, 30)

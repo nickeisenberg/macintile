@@ -65,7 +65,7 @@ PANEL_POLL = 0.03
 MENU_DEPTH = 4  # submenus deeper than this are left out
 
 PANEL_WATCH = 0.05  # seconds between looks at a moved panel
-PANEL_SETTLE = 0.6  # seconds an app may still move its new panel itself
+PANEL_SETTLE = 0.6  # seconds an app may still be placing its new panel
 JUST_CLOSED = 0.3  # seconds: a panel closed this recently, the click did it
 CLOSE_DELAY = 0.15  # seconds the app gets to close its panel on a click
 
@@ -73,7 +73,8 @@ CLOSE_DELAY = 0.15  # seconds the app gets to close its panel on a click
 @dataclass
 class _Panel:
     """A panel moved under a widget: which item opened it, its window,
-    where the app had it, where it goes, when it was last seen open."""
+    where the app had it, where it goes, when it was last seen open, and
+    the widget and display it goes under."""
 
     item: Any  # the item's identifier
     wid: int  # its window
@@ -81,6 +82,8 @@ class _Panel:
     target: tuple[float, float]
     seen: float
     placed: float = 0.0  # when it was moved there
+    anchor: Rect | None = None
+    frame: Rect | None = None
 
 
 _moved: dict[int, _Panel] = {}  # by pid
@@ -374,6 +377,8 @@ def _move_new_panel(
             (x, y),
             now,
             now,
+            anchor,
+            frame,
         )
         _moved[pid] = panel
         win.move(x, y)
@@ -393,17 +398,36 @@ def _move_new_panel(
         )
 
 
+def follow(
+    panel: _Panel, rect: Rect, now: float
+) -> tuple[float, float] | None:
+    """Where a moved panel, now at ``rect``, goes back to; None: it is
+    where it should be. An app puts its panel back under its menu bar
+    item whenever it changes it (a VPN client's, on connecting), long
+    after it appeared: that place is the app's own now (``origin``, for
+    closing it), and the panel goes under the widget again, placed for
+    its new width. Just after the panel appeared the app may still be
+    placing it: that is not its place."""
+    if panel.anchor is not None:
+        panel.target = panel_position(rect, panel.anchor, panel.frame)
+    if (rect.x, rect.y) == panel.target:
+        return None
+    if now - panel.placed >= PANEL_SETTLE:
+        panel.origin = (rect.x, rect.y)
+    return panel.target
+
+
 def _watch(pid: int, panel: _Panel, win: ax.AXWindow) -> None:
-    """Note when a moved panel was last open, until it closes; while it
-    is new, keep it under the widget (an app may still place it itself
-    just after it appears)."""
+    """Note when a moved panel was last open, and keep it under the
+    widget, until it closes."""
     if _moved.get(pid) is not panel or not _on_screen(panel.wid):
         return
     panel.seen = time.monotonic()
-    if panel.seen - panel.placed < PANEL_SETTLE:
-        rect = win.frame()
-        if rect is not None and (rect.x, rect.y) != panel.target:
-            win.move(*panel.target)
+    rect = win.frame()
+    target = follow(panel, rect, panel.seen) if rect is not None else None
+    if target is not None:
+        win.move(*target)
+        log.debug("menu bar item: moved its panel back to %s, %s", *target)
     runloop.call_later(PANEL_WATCH, _watch, pid, panel, win)
 
 
