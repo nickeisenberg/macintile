@@ -6,7 +6,7 @@ from collections.abc import Collection
 from typing import Any
 
 from macintile.widget.base import Text, colour_option
-from macintile.widget.text import GenPollText
+from macintile.widget.generic_poll_text import GenPollText
 
 # What checks the VPN: ``macintile.native.vpn``, which the bar (``bars``)
 # hands in, so widgets stay free of macOS.
