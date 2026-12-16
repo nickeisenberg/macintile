@@ -13,10 +13,11 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from macintile import confreader, geometry, paths, popup, saved_groups
+from macintile import confreader, geometry, paths, popup
 from macintile.bar.layout import bar_geometry, reserve
 from macintile.bar.manager import BarManager
 from macintile.confreader import Config, ConfigError
+from macintile.core import state
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
 from macintile.layout import Layout
@@ -89,7 +90,7 @@ class WindowManager:
         self._move_check_scheduled = False
         self._started = False  # start() ran: the menu bar item may exist
         # groups from the macintile before this one, by window
-        self._saved: dict[str, saved_groups.Saved] = {}
+        self._saved: dict[str, state.Saved] = {}
         self._stopped = False
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
@@ -365,7 +366,7 @@ class WindowManager:
         self._setup_screens()
         self._bars.sync()
         self._started = True
-        self._saved = saved_groups.load(paths.saved_groups_file())
+        self._saved = state.load(paths.saved_groups_file())
         self._sync_status_bar()
         self._border = Border()
         self._screen_observer = observe_screens(self._on_screens_changed)
@@ -511,16 +512,16 @@ class WindowManager:
         """Write down each window's group, for the next macintile."""
         windows = {}
         for key, win in self.windows.items():
-            k = saved_groups.key_of(key)
+            k = state.key_of(key)
             if k is not None and win.group is not None:
-                windows[k] = saved_groups.Saved(win.group.name, win.floating)
-        saved_groups.save(paths.saved_groups_file(), windows)
+                windows[k] = state.Saved(win.group.name, win.floating)
+        state.save(paths.saved_groups_file(), windows)
         log.info("saved the groups of %d window(s)", len(windows))
 
     def _manage(self, axw: ax.AXWindow, kind: Kind, initial: bool) -> Group:
         win = Window(axw, self)
         self.windows[axw.key] = win
-        k = saved_groups.key_of(axw.key)
+        k = state.key_of(axw.key)
         saved = self._saved.pop(k, None) if k is not None else None
         if saved is not None and saved.group in self.groups_map:
             # the group the macintile before this one had it in

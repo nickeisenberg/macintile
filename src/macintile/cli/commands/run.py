@@ -68,6 +68,6 @@ def run(args: argparse.Namespace) -> None:
     log.info("config: %s", config.path or "(built-in default)")
     log.info("log file: %s", log_file)
 
-    from macintile.wm import WindowManager
+    from macintile.core.manager import WindowManager
 
     WindowManager(config).run()

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from macintile import wm as wm_module
+from macintile.core import manager as wm_module
+from macintile.core.manager import WindowManager
 from macintile.geometry import Rect
 from macintile.window import Window
-from macintile.wm import WindowManager
 
 TILE = Rect(-90, -1045, 1916, 1043)
 
