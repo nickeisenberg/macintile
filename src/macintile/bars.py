@@ -15,10 +15,11 @@ from typing import Any
 from macintile.bar import Bar
 from macintile.barlayout import Block, Layout, hit, layout
 from macintile.geometry import Rect
-from macintile.native import battery, displays, runloop, volume, wifi
+from macintile.native import battery, displays, runloop, volume, vpn, wifi
 from macintile.native.bar import BarWindow, Fill, Text, measure
 from macintile.widget import battery as battery_widget
 from macintile.widget import volume as volume_widget
+from macintile.widget import vpn as vpn_widget
 from macintile.widget import wlan
 from macintile.widget.base import Context, Widget
 from macintile.widget.text import Sep
@@ -28,6 +29,7 @@ log = logging.getLogger(__name__)
 wlan.use_backend(wifi)
 battery_widget.use_backend(battery)
 volume_widget.use_backend(volume)
+vpn_widget.use_backend(vpn)
 
 TICK = 0.5  # seconds: how often the widgets' timers are checked
 MIN_INTERVAL = 0.5  # the shortest update_interval honoured

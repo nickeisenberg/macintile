@@ -504,6 +504,13 @@ def tunnel():
 widget.GenPollText(tunnel, update_interval=5)
 ```
 
+For a VPN, `VPN` does that check for you, and a click can open the VPN
+client's menu bar item:
+
+```python
+widget.VPN(mouse_callbacks={"Button1": lazy.open_menu_bar_item("SomeVPN")})
+```
+
 | Widget | |
 | --- | --- |
 | `GroupBox` | the groups; groups with windows in `active`, empty ones in `inactive`; the shown one highlighted in `this_current_screen_border` (its screen has focus) or `this_screen_border`, one shown on another screen in `other_screen_border`; `highlight_method="block"` (fill) or `"text"`; `block_highlight_text_color`; `visible_groups` (names; default: the groups that belong on this display); `hide_unused`; `spacing` |
@@ -519,6 +526,7 @@ widget.GenPollText(tunnel, update_interval=5)
 | `Volume` | the output volume: `format` with `{percent}` (0..1), `mute_message` while muted; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
 | `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{hour}` and `{min}` (to empty, or to full while charging); below `low_percentage` on battery, in `low_foreground`; a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
 | `ControlCenter` | `text` (default `☰`); a click opens a menu of System Settings pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control Center |
+| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (`"VPN"`) in `connected_foreground` when it is, `disconnected_text` (default: `text`) in `disconnected_foreground` when not. Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
 
 Every widget also takes `font`, `fontsize`, `foreground`, `background`
 and `padding`, falling back to `widget_defaults`. A misspelled option or
@@ -577,7 +585,7 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
 | `bar`, `barlayout`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets: pure, no OS |
 | `wm`, `bars` | `WindowManager`: joins the native layer to the core, runs commands; `Bars`: the bars at run time (windows, timers, clicks) |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery and Volume read and set (`wifi.py`, `battery.py`, `volume.py`), widgets' popup menus (`popup.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |

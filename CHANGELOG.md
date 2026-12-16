@@ -1,5 +1,12 @@
 macintile master branch:
     * features
+      - widget VPN: "VPN" in green while a VPN is connected, red when
+        not (`text`, `disconnected_text`, `connected_foreground`,
+        `disconnected_foreground`); it asks the system about the VPNs
+        registered with it, and otherwise looks for a `utun` tunnel that
+        is up, has an IPv4 address and has traffic routed through it, so
+        a tunnel a client left behind on disconnecting shows as off;
+        `service`, `interface` and `exclude` pick which VPN counts
     * bugfixes
 
 macintile 0.5.0, released 2026-12-14:

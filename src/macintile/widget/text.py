@@ -239,7 +239,7 @@ class GenPollText(Widget):
             return
         self._running = True
         threading.Thread(
-            target=self._run, name="GenPollText", daemon=True
+            target=self._run, name=type(self).__name__, daemon=True
         ).start()
 
     def _run(self) -> None:
@@ -247,7 +247,7 @@ class GenPollText(Widget):
             value = self.func()
             to_pieces(value)  # a wrong type is the function's error
         except Exception:
-            log.exception("GenPollText: %r failed", self.func)
+            log.exception("%s: %r failed", type(self).__name__, self.func)
             value = "!"
         self.value = value
         self._running = False
