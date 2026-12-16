@@ -4,6 +4,7 @@ there with the object's and the option's name."""
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from macintile import color
@@ -41,7 +42,12 @@ def check_number(
     """A number option, at least ``low``; ``whole``: a count (of cells),
     not a fraction."""
     kinds = (int,) if whole else (int, float)
-    if not isinstance(value, kinds) or isinstance(value, bool) or value < low:
+    if (
+        not isinstance(value, kinds)
+        or isinstance(value, bool)
+        or not math.isfinite(value)
+        or value < low
+    ):
         what = "a whole number" if whole else "a number"
         raise ValueError(
             f"{owner}: {option} must be {what} of at least {low}, "

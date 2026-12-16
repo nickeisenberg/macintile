@@ -175,6 +175,10 @@ class _BarView(NSView):
     @objc.python_method
     def _click(self, event: Any, button: int) -> None:
         point = self.convertPoint_fromView_(event.locationInWindow(), None)
+        inset = self.shape.inset if self.shape is not None else 0.0
+        h = self.bounds().size.height
+        if not inset <= point.y <= h - inset:
+            return  # the floating bar's margin: not on a widget
         if self.on_click is not None:
             try:
                 self.on_click(point.x, button)
