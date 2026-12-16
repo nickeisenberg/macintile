@@ -328,3 +328,69 @@ def test_saved_groups_file_missing_or_broken(tmp_path):
     assert saved_groups.load(path) == {"1:2": saved_groups.Saved("3", True)}
     assert saved_groups.key_of((1, 2)) == "1:2"
     assert saved_groups.key_of(("el", object())) is None
+
+# -- focus on an empty screen ------------------------------------------------
+
+
+def _fake_desktop(monkeypatch, covered):
+    """``covered``: whether a window covers the centre, one look after
+    another (the last one from then on). Returns the calls made and the
+    pending retries."""
+    answers = list(covered)
+    calls: list[str] = []
+    later: list = []
+
+    def covering(x, y):
+        covered = answers.pop(0) if len(answers) > 1 else answers[0]
+        return ["Alacritty"] if covered else []
+
+    monkeypatch.setattr(desktop, "_covering", covering)
+    monkeypatch.setattr(desktop, "_click", lambda x, y: calls.append("click"))
+    monkeypatch.setattr(
+        desktop.skylight, "focus_self", lambda: calls.append("self")
+    )
+    monkeypatch.setattr(
+        desktop.runloop,
+        "call_later",
+        lambda delay, fn, *args: later.append((fn, args)),
+    )
+    return calls, later
+
+
+def _run(later):
+    while later:
+        fn, args = later.pop(0)
+        fn(*args)
+
+
+def test_empty_screen_focus_clicks_the_desktop(monkeypatch):
+    calls, later = _fake_desktop(monkeypatch, [False])
+    desktop.focus(Rect(0, 0, 100, 100))
+    assert calls == ["click"] and not later
+
+
+def test_empty_screen_focus_waits_for_hidden_windows_to_go(monkeypatch):
+    # the group just hidden still shows there for a moment
+    calls, later = _fake_desktop(monkeypatch, [True, True, False])
+    desktop.focus(Rect(0, 0, 100, 100))
+    assert calls == ["self"]  # keystrokes off the old window at once
+    _run(later)
+    assert calls == ["self", "click"]  # Finder takes focus there
+
+
+def test_empty_screen_focus_gives_up_on_a_window_that_stays(monkeypatch):
+    calls, later = _fake_desktop(monkeypatch, [True])
+    desktop.focus(Rect(0, 0, 100, 100))
+    _run(later)
+    assert calls == ["self"]
+
+
+def test_a_newer_focus_cancels_the_retries(monkeypatch):
+    calls, later = _fake_desktop(monkeypatch, [True, False])
+    desktop.focus(Rect(0, 0, 100, 100))
+    pending = list(later)
+    later.clear()
+    desktop.focus(Rect(200, 0, 100, 100))  # focus moved on: clear there
+    assert calls == ["self", "click"]
+    _run(pending)
+    assert calls == ["self", "click"]  # no late click on the first screen

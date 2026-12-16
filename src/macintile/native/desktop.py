@@ -13,29 +13,66 @@ does not count as the user's click (``input.user_switched_focus``).
 
 from __future__ import annotations
 
+import logging
+
 import Quartz
 
 from macintile.geometry import Rect
-from macintile.native import skylight
+from macintile.native import runloop, skylight
+
+log = logging.getLogger(__name__)
 
 # Windows at these layers under the point would take the click: normal
 # windows (0) up to floating panels (3). The desktop's layer is negative.
 _CLICKABLE_LAYERS = range(4)
 
+# A window macintile just moved away (the group it hid) still shows where
+# it was for a moment: look again this often, this many times.
+RETRY = 0.05  # seconds
+TRIES = 6
+
 _source = None
+_asked = 0  # bumped by each focus(): a newer one cancels older retries
 
 
 def focus(frame: Rect) -> None:
     """Take focus onto the display whose full frame is ``frame``."""
+    global _asked
+    _asked += 1
+    _try_focus(frame, _asked, TRIES)
+
+
+def _try_focus(frame: Rect, asked: int, tries: int) -> None:
+    if asked != _asked:
+        log.debug("desktop focus: dropped (a newer one came)")
+        return  # focus went somewhere else since
     x, y = frame.center
-    if window_at(x, y):
-        skylight.focus_self()  # keystrokes go nowhere; menu bar stays
+    covered = _covering(x, y)
+    if not covered:
+        log.debug("desktop focus: clicking the desktop at %.0f,%.0f", x, y)
+        _click(x, y)
         return
-    _click(x, y)
+    log.debug(
+        "desktop focus: %.0f,%.0f covered by %s; %d tries left",
+        x,
+        y,
+        covered,
+        tries,
+    )
+    if tries == TRIES:
+        skylight.focus_self()  # keystrokes go nowhere; menu bar stays
+    if tries > 0:
+        runloop.call_later(RETRY, _try_focus, frame, asked, tries - 1)
 
 
 def window_at(x: float, y: float) -> bool:
     """Whether another app's (or our) window covers the point."""
+    return bool(_covering(x, y))
+
+
+def _covering(x: float, y: float) -> list[str]:
+    """The owners of the windows ``window_at`` counts at the point."""
+    found = []
     infos = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionOnScreenOnly
         | Quartz.kCGWindowListExcludeDesktopElements,
@@ -52,8 +89,8 @@ def window_at(x: float, y: float) -> bool:
         )
         # parked windows leave a 1px sliver; ignore anything that thin
         if r.w > 1 and r.h > 1 and r.contains_point(x, y):
-            return True
-    return False
+            found.append(str(info.get("kCGWindowOwnerName")))
+    return found
 
 
 def _click(x: float, y: float) -> None:
