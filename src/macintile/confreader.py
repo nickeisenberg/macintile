@@ -108,16 +108,26 @@ def load(path: str | Path | None = None) -> Config:
 
 def validate(cfg: Config) -> None:
     problems = []
-    names = [g.name for g in cfg.groups]
+    for g in cfg.groups:
+        if not isinstance(g, Group):
+            problems.append(f"not a Group: {g!r}")
+    groups = [g for g in cfg.groups if isinstance(g, Group)]
+    names = [g.name for g in groups]
     if len(names) != len(set(names)):
         problems.append(f"duplicate group names: {names}")
-    for g in cfg.groups:
-        for m in g.matches:
-            if not isinstance(m, Match):
-                problems.append(f"group {g.name!r}: not a Match: {m!r}")
     for layout in cfg.layouts:
         if not isinstance(layout, Layout):
             problems.append(f"not a layout: {layout!r}")
+    layouts = [lay.name for lay in cfg.layouts if isinstance(lay, Layout)]
+    for g in groups:
+        for m in g.matches:
+            if not isinstance(m, Match):
+                problems.append(f"group {g.name!r}: not a Match: {m!r}")
+        if g.layout is not None and g.layout.lower() not in layouts:
+            problems.append(
+                f"group {g.name!r}: no layout named {g.layout!r}"
+                f" in layouts ({', '.join(layouts)})"
+            )
     ind = cfg.screen_indicator
     if ind is not None and not isinstance(ind, ScreenIndicator):
         problems.append(f"screen_indicator: not a ScreenIndicator: {ind!r}")

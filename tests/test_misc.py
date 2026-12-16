@@ -191,3 +191,27 @@ def test_group_matches_must_be_matches(tmp_path):
     )
     with pytest.raises(confreader.ConfigError, match="not a Match"):
         confreader.load(path)
+
+
+def test_a_group_layout_must_be_in_layouts(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile.config import Group\n"
+        "from macintile.layout import Columns, MonadTall\n"
+        "layouts = [Columns(), MonadTall()]\n"
+        "groups = [Group('1', layout='MonadTall')]\n"
+    )
+    assert confreader.load(path).groups[0].layout == "MonadTall"
+    path.write_text(
+        "from macintile.config import Group\n"
+        "groups = [Group('1', layout='monadtall')]\n"  # only Columns
+    )
+    with pytest.raises(confreader.ConfigError, match="no layout named"):
+        confreader.load(path)
+
+
+def test_groups_must_be_groups(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text("groups = ['1', '2']\n")
+    with pytest.raises(confreader.ConfigError, match="not a Group"):
+        confreader.load(path)

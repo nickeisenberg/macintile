@@ -17,6 +17,9 @@ macintile master branch:
       - after a restart, a floating window of a group not shown stays
         hidden; it came onto the current screen, over its group's
         windows, and its own group no longer brought it back
+      - `macintile check` reports a group whose `layout` isn't in
+        `layouts`, and a group that isn't a `Group`; it said OK, and
+        macintile then failed to start
 
 macintile 0.6.1, released 2026-12-15:
     * features
