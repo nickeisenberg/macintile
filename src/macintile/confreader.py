@@ -39,6 +39,9 @@ class Config:
     screen_indicator: ScreenIndicator | None
     screens: list[Screen] = field(default_factory=list)
     widget_defaults: dict[str, Any] = field(default_factory=dict)
+    # an empty group's focus clicks its desktop (Finder takes focus there);
+    # False: macintile takes the keyboard, the last app stays in front
+    click_desktop_on_empty_group: bool = False
 
 
 def _load_module(path: Path | None) -> ModuleType:
@@ -95,6 +98,9 @@ def load(path: str | Path | None = None) -> Config:
         ),
         screens=list(getattr(module, "screens", None) or []),
         widget_defaults=dict(getattr(module, "widget_defaults", None) or {}),
+        click_desktop_on_empty_group=getattr(
+            module, "click_desktop_on_empty_group", False
+        ),
     )
     validate(cfg)
     return cfg
@@ -115,6 +121,11 @@ def validate(cfg: Config) -> None:
     ind = cfg.screen_indicator
     if ind is not None and not isinstance(ind, ScreenIndicator):
         problems.append(f"screen_indicator: not a ScreenIndicator: {ind!r}")
+    if not isinstance(cfg.click_desktop_on_empty_group, bool):
+        problems.append(
+            "click_desktop_on_empty_group: True or False, not "
+            f"{cfg.click_desktop_on_empty_group!r}"
+        )
     for i, screen in enumerate(cfg.screens):
         if not isinstance(screen, Screen):
             problems.append(f"screens[{i}]: not a Screen: {screen!r}")

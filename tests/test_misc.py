@@ -166,6 +166,17 @@ def test_screen_indicator_in_config(tmp_path):
             confreader.load(path)
 
 
+def test_click_desktop_on_empty_group_in_config(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text("")
+    assert confreader.load(path).click_desktop_on_empty_group is False
+    path.write_text("click_desktop_on_empty_group = True\n")
+    assert confreader.load(path).click_desktop_on_empty_group is True
+    path.write_text("click_desktop_on_empty_group = 'yes'\n")
+    with pytest.raises(confreader.ConfigError, match="True or False"):
+        confreader.load(path)
+
+
 def test_group_matches_must_be_matches(tmp_path):
     path = tmp_path / "config.py"
     path.write_text(

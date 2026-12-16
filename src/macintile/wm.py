@@ -776,7 +776,7 @@ class WindowManager:
             log.debug(
                 "focus: ignoring OS focus on %r; empty screen keeps it", win
             )
-            desktop.focus(self.screens[sticky].frame)
+            self._focus_desktop(self.screens[sticky])
         return True
 
     def _follow_into_hidden_group(self, win: Window, follow: bool) -> bool:
@@ -934,8 +934,20 @@ class WindowManager:
         self._current_screen = screen.index
         self._sticky_screen = screen.index
         self._sticky_since = time.monotonic()
-        desktop.focus(screen.frame)
+        self._focus_desktop(screen)
         self.update_status()
+
+    def _focus_desktop(self, screen: Screen) -> None:
+        """Take keyboard focus off the windows of other groups, for an
+        empty group on ``screen``. With ``click_desktop_on_empty_group``,
+        by clicking its desktop: Finder takes focus there, and the active
+        menu bar (where new windows open) moves to that display. Else
+        macintile takes the keyboard: typing goes nowhere, and the last
+        app stays in front, as on an empty macOS Space."""
+        if self.config.click_desktop_on_empty_group:
+            desktop.focus(screen.frame)
+        else:
+            skylight.focus_self()
 
     def show_group(
         self, group: Group, screen: Screen | None = None, focus: bool = True

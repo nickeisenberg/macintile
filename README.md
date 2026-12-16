@@ -164,6 +164,7 @@ What a config sets:
 | `screen_indicator` | `ScreenIndicator()` | how the [screen indicator](#the-screen-indicator) looks; `None`: none |
 | `screens` | none | a list of `Screen(top=bar.Bar(...))`, one per display: [the bar](#the-bar) |
 | `widget_defaults` | none | options every widget takes unless it sets its own: `font`, `fontsize`, `foreground`, `background`, `padding` |
+| `click_desktop_on_empty_group` | `False` | switching to an empty group clicks its desktop, so Finder takes focus there and new windows open on that display; needs desktop items shown (Desktop & Dock → Show Items: On Desktop). `False`: macintile takes the keyboard (typing goes nowhere) and the last app stays in front, as on an empty Space |
 
 ### Default keys
 
@@ -679,10 +680,14 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 - **Focus.** Focusing a window goes through private SkyLight calls, as
   yabai and AeroSpace do, because macOS often ignores Accessibility
   focus requests from a background process; it falls back to the public
-  API. An empty group takes focus the way clicking its empty desktop
-  does: macintile posts that click at the screen's centre (unless a
-  window is there) and puts the cursor back, so the active menu bar moves
-  to that display.
+  API. An empty group takes the keyboard off other groups' windows:
+  macintile makes itself the front app. With
+  `click_desktop_on_empty_group = True` it instead clicks the empty
+  desktop at the screen's centre and puts the cursor back, so Finder
+  takes focus and the active menu bar moves to that display. The windows
+  of the group just hidden still show there for a moment, so it looks
+  again every 50ms (up to 300ms) before clicking. With desktop items
+  hidden, a desktop click doesn't activate Finder.
 - **Apps** are followed through NSWorkspace and per-app AX observers. An
   app that never announces its launch (a bare executable such as a
   non-bundled `alacritty`) is picked up when it comes to the front, or
