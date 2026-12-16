@@ -1008,6 +1008,10 @@ class WindowManager:
         target.add(win, floating=floating)
         if target.screen is None:
             self.hide_window(win, self.home_screen(target))
+        elif floating and (win.hidden or target.screen is not src.screen):
+            # layouts don't place floating windows: take it to the screen
+            # its group is on, or a later move puts it back in ``src``
+            self._float_onto(win, target.screen)
         if switch_group:
             self.show_group(target, focus=False)
             self.focus_window(win)
@@ -1015,6 +1019,16 @@ class WindowManager:
             self.focus_group(src)
         self.relayout()
         self.update_status()
+
+    def _float_onto(self, win: Window, screen: Screen) -> None:
+        """Bring a floating window onto ``screen``: back where it was if it
+        is parked there, else centred, its size kept."""
+        frame = win.ax.frame()
+        if win.hidden or frame is None:
+            self.restore_window(win, screen)
+        elif not screen.rect.contains_point(*frame.center):
+            r = screen.rect.centered_size(frame.w, frame.h)
+            win.ax.move(r.x, r.y)
 
     def toggle_floating(self, win: Window) -> None:
         group = win.group

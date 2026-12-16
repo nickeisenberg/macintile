@@ -23,6 +23,9 @@ macintile master branch:
       - unplugging a display just after a click on its desktop, or while
         its empty group had focus, no longer breaks focus tracking until
         the next click
+      - a floating window sent to a group shown on another display moves
+        there; it stayed where it was, and its next move put it back in
+        its old group
 
 macintile 0.6.1, released 2026-12-15:
     * features

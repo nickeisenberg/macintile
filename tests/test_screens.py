@@ -25,6 +25,9 @@ class AX:
     def set_frame(self, r):
         self._frame = r
 
+    def move(self, x, y):
+        self._frame = Rect(x, y, self._frame.w, self._frame.h)
+
 
 class Win:
     def __init__(self, frame):
@@ -517,3 +520,22 @@ def test_unplugging_a_display_forgets_its_screen_index():
     assert len(wm.screens) == 1 and wm.current_screen is wm.screens[0]
     assert wm._sticky_screen is None and wm._desktop_click is None
     assert not wm._held_by_desktop_click(None)  # no IndexError later
+
+
+def test_a_floating_window_sent_to_the_other_screens_group_goes_there():
+    wm = WM()
+    big, laptop = wm.groups
+    cast(Any, wm).focus_group = lambda group: None
+    cast(Any, wm).focus_window = lambda win: None
+    wm.groups_map = {g.name: g for g in wm.groups}
+    win = Win(Rect(100, -900, 600, 400))  # on the big display
+    wm.manage(big, win, floating=True)
+
+    wm.move_window_to_group(cast(Any, win), "2")
+
+    assert win.group is laptop and win in laptop.floating
+    frame = win.ax.frame()
+    assert (frame.w, frame.h) == (600, 400)  # its size kept
+    assert wm.screens[1].rect.contains_point(*frame.center)
+    wm.adopt_moved_windows()  # the next settle doesn't take it back
+    assert win.group is laptop
