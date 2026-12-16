@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.6.1, released 2026-12-15:
     * features
       - widget AppMenu: the front app's menus in the bar, as the macOS
         menu bar shows them: its name in bold, then File, Edit, View,
