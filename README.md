@@ -528,9 +528,40 @@ widget.VPN(mouse_callbacks={"Button1": lazy.open_menu_bar_item("SomeVPN")})
 | `ControlCenter` | `text` (default `☰`); a click opens a menu of System Settings pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control Center |
 | `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (`"VPN"`) in `connected_foreground` when it is, `disconnected_text` (default: `text`) in `disconnected_foreground` when not. Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
 
-Every widget also takes `font`, `fontsize`, `foreground`, `background`
-and `padding`, falling back to `widget_defaults`. A misspelled option or
-a bad colour fails the config when it loads.
+Every widget also takes `font`, `fontsize`, `foreground`, `background`,
+`padding` and `popup`, falling back to `widget_defaults`. A misspelled
+option or a bad colour fails the config when it loads.
+
+### Popup styles
+
+A widget's `popup` option sets how its popup menu looks (Volume, Wlan,
+Battery, ControlCenter). Without one it is the standard macOS menu.
+The others are drawn by macintile:
+
+```python
+from macintile.popupstyle import FlatStyle, RetroStyle, TerminalStyle
+
+hacker = TerminalStyle(foreground="#33ff66", border_style="double")
+
+widget.Volume(popup=hacker)
+widget.Battery(popup=hacker.replace(foreground="#ffb000"))  # amber
+widget.Wlan(popup=RetroStyle(theme="mac"))
+widget.ControlCenter()  # the macOS menu
+```
+
+To give every widget one look, put it in `widget_defaults`
+(`popup=hacker`); a widget's own `popup` wins.
+
+| Style | Looks like | Options |
+| --- | --- | --- |
+| `NativeStyle` | the standard macOS menu (the default) | none |
+| `TerminalStyle` | a terminal program: a box-drawn border, a block cursor, `[████░░]` sliders | `foreground`, `background`, `dim` (headings), `highlight` (the cursor), `cursor` (`"block"`, `"arrow"`, `"underline"`), `border` (its colour), `border_style` (`"single"`, `"double"`, `"rounded"`, `"heavy"`, `"ascii"`, `"none"`), `check` (the mark of a checked item, `"✓"`), `bar` (a slider's filled and empty characters, `"█░"`), `slider_width` (16 cells), `padding` (cells, 1), `font` (monospaced, `"Menlo"`), `fontsize` |
+| `FlatStyle` | a plain list, like dmenu or rofi: no border, the selected line filled | as `TerminalStyle` |
+| `RetroStyle` | an old desktop's menus: `theme="mac"` (classic Mac OS: white, a black border and hard shadow, the selection inverted) or `theme="win95"` (grey bevels, the selection in navy) | `theme`, and to change the theme's: `foreground`, `background`, `dim`, `highlight`, `highlight_text`, `border`, `font`, `fontsize` |
+
+Styles are frozen: `style.replace(option=...)` makes a changed copy. A
+drawn popup closes on Escape, a click outside it, or a second click on
+its widget; the arrow keys move and adjust sliders, Return picks.
 
 On a display with a bar, the screen indicator shows nothing (the bar
 shows its groups); its menu (Retile / Reload / Quit) stays. Set
@@ -584,8 +615,9 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
 | `bar`, `barlayout`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets: pure, no OS |
+| `popup`, `popupstyle/` | what a widget's popup menu holds; how it looks: the styles, and the behaviour all drawn ones share (`Controller`): pure, no OS |
 | `wm`, `bars` | `WindowManager`: joins the native layer to the core, runs commands; `Bars`: the bars at run time (windows, timers, clicks) |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `logs` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |

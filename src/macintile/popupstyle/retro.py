@@ -1,0 +1,262 @@
+"""A popup style drawn in points like an old desktop's menus.
+
+``theme="mac"``: classic Mac OS, a white menu with a 1-point black border,
+a hard black shadow, the selected line inverted and dotted separators.
+``theme="win95"``: Windows 95, a grey menu with a raised bevel, the
+selected line in navy and etched separators.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from macintile.color import RGBA
+from macintile.geometry import Rect
+from macintile.popup import Entry, Item, Separator, Slider
+from macintile.popupstyle.base import (
+    Canvas,
+    DrawnStyle,
+    Layout,
+    Measure,
+    Row,
+    State,
+    check_choice,
+    check_colour,
+    check_font,
+    has_checks,
+)
+
+THEMES: dict[str, dict[str, str]] = {
+    "mac": {
+        "font": "Geneva",
+        "foreground": "#000000",
+        "background": "#ffffff",
+        "dim": "#808080",
+        "highlight": "#000000",
+        "highlight_text": "#ffffff",
+        "border": "#000000",
+        "light": "#ffffff",
+        "dark": "#000000",
+    },
+    "win95": {
+        "font": "Tahoma",
+        "foreground": "#000000",
+        "background": "#c0c0c0",
+        "dim": "#808080",
+        "highlight": "#000080",
+        "highlight_text": "#ffffff",
+        "border": "#404040",  # the bevel's outer dark edge
+        "light": "#ffffff",
+        "dark": "#808080",  # the bevel's inner dark edge
+    },
+}
+
+SHADOW = 2.0  # points of the classic Mac menu's hard shadow
+EDGE = 3.0  # points of frame (border, bevel) on each side
+PAD_X = 14.0  # points left and right of a line's text
+CHECK_W = 14.0  # points for the check mark, when an item has one
+SLIDER_W = 150.0  # points of a slider's track
+SEPARATOR_H = 8.0
+
+
+@dataclass(frozen=True)
+class RetroStyle(DrawnStyle):
+    """Menus like an old desktop's: ``theme`` "mac" (classic Mac OS) or
+    "win95". Each colour, and the font, defaults to the theme's; set one
+    to change it: ``foreground``, ``background``, ``dim`` (headings),
+    ``highlight`` (the selected line), ``highlight_text`` (its text),
+    ``border``, ``font``, ``fontsize``."""
+
+    theme: str = "mac"
+    font: str | None = None
+    fontsize: float = 13
+    foreground: str | None = None
+    background: str | None = None
+    dim: str | None = None
+    highlight: str | None = None
+    highlight_text: str | None = None
+    border: str | None = None
+
+    def __post_init__(self) -> None:
+        name = type(self).__name__
+        check_choice(name, "theme", self.theme, tuple(THEMES))
+        check_font(name, self.font, self.fontsize)
+        for option in (
+            "foreground",
+            "background",
+            "dim",
+            "highlight",
+            "highlight_text",
+            "border",
+        ):
+            value = getattr(self, option)
+            if value is not None:
+                check_colour(name, option, value)
+
+    def colour(self, option: str) -> RGBA:
+        value = getattr(self, option, None) or THEMES[self.theme][option]
+        return check_colour(type(self).__name__, option, value)
+
+    @property
+    def face(self) -> str | None:
+        return self.font or THEMES[self.theme]["font"]
+
+    @property
+    def shadow(self) -> float:
+        return SHADOW if self.theme == "mac" else 0.0
+
+    # -- layout ---------------------------------------------------------------
+
+    def layout(self, entries: Sequence[Entry], measure: Measure) -> Layout:
+        line_h = measure("Mg", self.face, self.fontsize)[1]
+        item_h = round(line_h + 4)
+        lead = CHECK_W if has_checks(entries) else 0.0
+        text_w = 0.0
+        for e in entries:
+            if isinstance(e, Item):
+                text_w = max(
+                    text_w, measure(e.title, self.face, self.fontsize)[0]
+                )
+            elif isinstance(e, Slider):
+                text_w = max(text_w, SLIDER_W)
+        inner_w = lead + text_w + 2 * PAD_X
+        w = inner_w + 2 * EDGE
+        y = EDGE
+        rows = []
+        for i, e in enumerate(entries):
+            h = SEPARATOR_H if isinstance(e, Separator) else item_h
+            if isinstance(e, Slider):
+                h = item_h + 6
+            rect = Rect(EDGE, y, inner_w, h)
+            track = None
+            if isinstance(e, Slider):
+                track = Rect(EDGE + PAD_X + lead, y, SLIDER_W, h)
+            rows.append(Row(i, rect, track))
+            y += h
+        h = y + EDGE
+        return Layout(
+            w + self.shadow, h + self.shadow, tuple(rows), (w, h, lead, line_h)
+        )
+
+    # -- drawing --------------------------------------------------------------
+
+    def draw(
+        self,
+        canvas: Canvas,
+        entries: Sequence[Entry],
+        layout: Layout,
+        state: State,
+    ) -> None:
+        w, h, lead, line_h = layout.data
+        self._frame(canvas, w, h)
+        for row in layout.rows:
+            entry = entries[row.index]
+            selected = state.selected == row.index
+            if isinstance(entry, Separator):
+                self._separator(canvas, row.rect)
+            elif isinstance(entry, Slider):
+                self._slider(
+                    canvas, row, state.value(entries, row.index), selected
+                )
+            elif isinstance(entry, Item):
+                self._item(canvas, row.rect, entry, lead, line_h, selected)
+
+    def _frame(self, c: Canvas, w: float, h: float) -> None:
+        if self.theme == "mac":
+            c.rect(SHADOW, SHADOW, w, h, self.colour("border"))  # shadow
+            c.rect(0, 0, w, h, self.colour("background"))
+            c.frame(0, 0, w, h, self.colour("border"))
+            return
+        # win95: a raised bevel, two lines deep
+        c.rect(0, 0, w, h, self.colour("background"))
+        self._bevel(
+            c,
+            Rect(0, 0, w, h),
+            self.colour("background"),
+            self.colour("border"),
+        )
+        self._bevel(
+            c,
+            Rect(1, 1, w - 2, h - 2),
+            self.colour("light"),
+            self.colour("dark"),
+        )
+
+    @staticmethod
+    def _bevel(c: Canvas, r: Rect, light: RGBA, dark: RGBA) -> None:
+        """Lines along a rectangle's inside edges: ``light`` top and left,
+        ``dark`` bottom and right."""
+        x0, y0 = r.x + 0.5, r.y + 0.5
+        x1, y1 = r.right - 0.5, r.bottom - 0.5
+        c.line(x0, y0, x1, y0, light)
+        c.line(x0, y0, x0, y1, light)
+        c.line(x0, y1, x1, y1, dark)
+        c.line(x1, y0, x1, y1, dark)
+
+    def _item(
+        self,
+        c: Canvas,
+        r: Rect,
+        item: Item,
+        lead: float,
+        line_h: float,
+        selected: bool,
+    ) -> None:
+        if item.action is None:
+            fg = self.colour("dim")
+        elif selected:
+            c.rect(r.x, r.y, r.w, r.h, self.colour("highlight"))
+            fg = self.colour("highlight_text")
+        else:
+            fg = self.colour("foreground")
+        y = r.y + (r.h - line_h) / 2
+        if item.checked:
+            c.text(r.x + 4, y, "✓", fg, self.face, self.fontsize)
+        c.text(r.x + PAD_X + lead, y, item.title, fg, self.face, self.fontsize)
+
+    def _separator(self, c: Canvas, r: Rect) -> None:
+        y = r.y + r.h / 2
+        if self.theme == "mac":
+            x = r.x
+            while x < r.right:  # dotted
+                c.rect(x, y, 1, 1, self.colour("dim"))
+                x += 2
+            return
+        # win95: etched, a dark line over a light one
+        c.line(r.x + 2, y - 0.5, r.right - 2, y - 0.5, self.colour("dark"))
+        c.line(r.x + 2, y + 0.5, r.right - 2, y + 0.5, self.colour("light"))
+
+    def _slider(
+        self, c: Canvas, row: Row, value: float, selected: bool
+    ) -> None:
+        assert row.track is not None
+        t = row.track
+        track = Rect(t.x, t.y + t.h / 2 - 5, t.w, 10)
+        fill = self.colour("highlight")
+        if self.theme == "mac":
+            c.rect(
+                track.x, track.y, track.w, track.h, self.colour("background")
+            )
+            c.rect(track.x, track.y, track.w * value, track.h, fill)
+            c.frame(
+                track.x,
+                track.y,
+                track.w,
+                track.h,
+                self.colour("border"),
+                2 if selected else 1,
+            )
+            return
+        # win95: a sunken well, filled in navy
+        c.rect(track.x, track.y, track.w, track.h, self.colour("light"))
+        c.rect(track.x, track.y, track.w * value, track.h, fill)
+        self._bevel(c, track, self.colour("dark"), self.colour("light"))
+        if selected:
+            c.frame(
+                track.x - 2,
+                track.y - 2,
+                track.w + 4,
+                track.h + 4,
+                self.colour("foreground"),
+            )

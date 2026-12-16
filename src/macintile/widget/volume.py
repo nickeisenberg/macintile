@@ -51,7 +51,7 @@ class Volume(Widget):
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1 and _backend is not None:
-            ctx.wm.show_popup(self.menu(ctx.wm))
+            ctx.wm.show_popup(self.menu(ctx.wm), self.popup)
 
     def menu(self, wm: Any) -> list[Entry]:
         b = _backend

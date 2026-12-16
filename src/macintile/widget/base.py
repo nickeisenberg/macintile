@@ -21,6 +21,7 @@ from typing import Any, NamedTuple
 
 from macintile import color
 from macintile.color import RGBA
+from macintile.popupstyle import PopupStyle
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +32,7 @@ STYLE_DEFAULTS: dict[str, Any] = {
     "foreground": "#ffffff",
     "background": None,  # None: the bar's
     "padding": 6,  # points left and right of the widget's text
+    "popup": None,  # how its popup menu looks; None: the macOS menu
 }
 
 
@@ -117,10 +119,14 @@ Callback = Callable[[Any], Any]  # a lazy command, or fn(wm)
 
 class Widget:
     """Options every widget takes: ``font``, ``fontsize``, ``foreground``,
-    ``background``, ``padding`` (unset ones come from ``widget_defaults``)
-    and ``mouse_callbacks``, e.g. ``{"Button1": lazy.spawn("...")}``
-    (Button1 left, Button2 middle, Button3 right), which run in place of
-    the widget's own click."""
+    ``background``, ``padding``, ``popup`` (unset ones come from
+    ``widget_defaults``) and ``mouse_callbacks``, e.g. ``{"Button1":
+    lazy.spawn("...")}`` (Button1 left, Button2 middle, Button3 right),
+    which run in place of the widget's own click.
+
+    ``popup``: how the widget's popup menu looks, a style from
+    ``macintile.popupstyle`` (``TerminalStyle(...)``, ...); None: the
+    standard macOS menu."""
 
     stretch = False  # takes the bar's free room (WindowName, Spacer)
     update_interval: float | None = None  # seconds between polls
@@ -134,6 +140,7 @@ class Widget:
         foreground: str | None = None,
         background: str | None = None,
         padding: float | None = None,
+        popup: PopupStyle | None = None,
         mouse_callbacks: dict[str, Callback] | None = None,
     ) -> None:
         self._given: dict[str, Any] = {
@@ -144,6 +151,7 @@ class Widget:
                 ("foreground", foreground),
                 ("background", background),
                 ("padding", padding),
+                ("popup", popup),
             )
             if v is not None
         }
@@ -164,13 +172,21 @@ class Widget:
             raise ValueError(
                 "widget_defaults: unknown option(s) "
                 + ", ".join(sorted(unknown))
-                + " (font, fontsize, foreground, background, padding)"
+                + " (font, fontsize, foreground, background, padding, popup)"
             )
         opts = {**STYLE_DEFAULTS, **defaults, **self._given}
         name = type(self).__name__
         self.font: str | None = opts["font"]
         self.fontsize: float = opts["fontsize"]
         self.padding: float = opts["padding"]
+        if opts["popup"] is not None and not isinstance(
+            opts["popup"], PopupStyle
+        ):
+            raise ValueError(
+                f"{name}: popup must be a style from macintile.popupstyle "
+                f"(TerminalStyle(), ...), not {opts['popup']!r}"
+            )
+        self.popup: PopupStyle | None = opts["popup"]
         self.foreground: RGBA = colour_option(
             name, "foreground", opts["foreground"]
         )

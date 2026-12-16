@@ -7,6 +7,16 @@ macintile master branch:
         is up, has an IPv4 address and has traffic routed through it, so
         a tunnel a client left behind on disconnecting shows as off;
         `service`, `interface` and `exclude` pick which VPN counts
+      - popup styles: a widget's `popup` option sets how its popup menu
+        looks; without one it stays the macOS menu. `TerminalStyle` (a
+        box-drawn border, a block cursor, `[████░░]` sliders; colours,
+        cursor, border style, check mark, slider characters, font),
+        `FlatStyle` (a plain list, like dmenu or rofi) and `RetroStyle`
+        (`theme="mac"` classic Mac OS, `theme="win95"` Windows 95) are
+        drawn by macintile: they close on Escape, a click outside or a
+        second click on the widget; the arrow keys move and adjust
+        sliders, Return picks. `widget_defaults` can set one for every
+        widget
     * bugfixes
 
 macintile 0.5.0, released 2026-12-14:
