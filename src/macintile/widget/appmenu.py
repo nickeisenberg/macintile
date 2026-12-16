@@ -32,10 +32,10 @@ class AppMenu(Widget):
     ``show_app_name``: False leaves the app's own menu (its name) out.
     ``spacing``: room around each title, in points.
 
-    Any app works: every app publishes its menu bar the same way. While
-    macintile itself is in front (one of its popups, an empty group), the
-    last app's menus stay; with ``click_desktop_on_empty_group`` in the
-    config, an empty group shows Finder's."""
+    Any app works: every app publishes its menu bar the same way. On an
+    empty group macintile itself is in front, and it shows nothing (the
+    last app's menus would act on windows hidden in another group); with
+    ``click_desktop_on_empty_group`` in the config, it shows Finder's."""
 
     anchor_piece = True
     update_interval = 0.5  # the front app's menus change without telling us
@@ -81,7 +81,12 @@ class AppMenu(Widget):
         if _backend is None:
             return
         pid = _backend.front_pid()
-        if pid is None or pid == os.getpid():
+        if pid is None:
+            return  # none for a moment: keep what is shown
+        if pid == os.getpid():
+            # macintile in front: an empty group. Its last app's menus
+            # would act on that app, its windows hidden in another group
+            self._pid, self._titles = None, []
             return
         now = time.monotonic()
         stale = again_after is not None and now - self._read >= again_after
