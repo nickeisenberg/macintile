@@ -1,4 +1,31 @@
 macintile master branch:
+    * features
+      - widget AppMenu: the front app's menus in the bar, as the macOS
+        menu bar shows them: its name in bold, then File, Edit, View,
+        ...; any app works. A click on a title opens that menu under it,
+        in the widget's popup style, and the item picked is pressed in
+        the app (`show_app_name`, `spacing`)
+      - `click_desktop_on_empty_group` in the config (default False):
+        switching to an empty group clicks its desktop, so Finder takes
+        focus there and new windows open on that display (needs desktop
+        items shown: Desktop & Dock > Show Items: On Desktop). Without
+        it, macintile takes the keyboard (typing goes nowhere) and the
+        last app stays in front, as on an empty macOS Space
+      - a widget's piece can be bold (`Piece(..., bold=True)`), in the
+        bold version of the widget's font
+    * bugfixes
+      - an empty group's desktop click was skipped when switching from
+        a group with windows: macintile looked at the screen before the
+        hidden windows had left it. It now looks again for up to 300ms
+    * changes
+      - modules moved to follow qtile's layout: one module per widget
+        (widget/text.py split up), layout/xmonad.py (was monadtall.py),
+        log_utils.py (was logs.py), a bar/ package (bar/config.py,
+        bar/layout.py, bar/manager.py; was bar.py, barlayout.py,
+        bars.py; `Bars` is `BarManager`) and a core/ package
+        (core/manager.py, core/state.py; was wm.py, saved_groups.py).
+        Configs are unaffected: `bar.Bar`, `widget.X`, `layout.X` and
+        `lazy` are where they were
 
 macintile 0.6.0, released 2026-12-15:
     * features
