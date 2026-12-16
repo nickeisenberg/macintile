@@ -20,6 +20,12 @@ macintile master branch:
         to another app's standard menu a widget's click opens
         (`lazy.open_menu_bar_item`); submenus open beside their line,
         and a popup taller than its display scrolls
+      - bar decorations: a widget's `decorations` option draws `Pill` (a
+        rounded box behind it; floating, with a transparent bar),
+        `Powerline` (an arrow, slant or round separator from its
+        background into its neighbour's), `Underline` and `Border`;
+        `group=True` gives neighbouring widgets one shared decoration.
+        A new decoration is a subclass filling in `draw` (and `room`)
     * bugfixes
       - menus copied from other apps leave out Command alternates too
         (the Apple menu's Recent Items showed each item twice, with
