@@ -14,6 +14,9 @@ macintile master branch:
         an app that answers slowly (hung) alone for 30 seconds: it
         stalled macintile for half a second every 5 seconds while a
         hung app was in front
+      - after a restart, a floating window of a group not shown stays
+        hidden; it came onto the current screen, over its group's
+        windows, and its own group no longer brought it back
 
 macintile 0.6.1, released 2026-12-15:
     * features

@@ -22,6 +22,9 @@ class AX:
     def frame(self):
         return self._frame
 
+    def set_frame(self, r):
+        self._frame = r
+
 
 class Win:
     def __init__(self, frame):
@@ -313,6 +316,54 @@ def test_restart_puts_windows_back_in_their_groups(tmp_path, monkeypatch):
     assert new.windows[(11, 3)].hidden  # group 9 isn't shown
     assert unknown.name == "2"  # not saved: the current group
     assert new._saved == {}
+
+
+class ParkingWM(WM):
+    """Parks hidden windows off every screen, as macOS sees them."""
+
+    def hide_window(self, win, screen, force=False):
+        if not win.hidden:
+            win.saved_rect = win.ax.frame()
+        win.ax.set_frame(Rect(5000, 5000, 800, 600))
+        super().hide_window(win, screen, force)
+
+
+def test_a_floating_window_of_a_hidden_group_stays_hidden_at_startup():
+    wm = ParkingWM()
+    wm.groups.append(Group(wm, GroupSpec("9"), [Columns()]))
+    wm.groups_map = {g.name: g for g in wm.groups}
+    # restarted: the window was floating in group 9, which isn't shown
+    from macintile.core.state import Saved
+
+    wm._saved = {"10:7": Saved("9", True)}
+    a: Any = AppAX("App", Rect(100, 100, 800, 600))  # on the laptop
+    a.key = (10, 7)
+    group = wm._manage(cast(Any, a), "float", True)
+
+    (win,) = group.windows
+    assert group.name == "9" and win in group.floating
+    # parked, not brought onto the current screen over group 1
+    assert win.hidden and a.frame() == Rect(5000, 5000, 800, 600)
+    assert win.saved_rect == Rect(100, 100, 800, 600)  # back there later
+
+
+def test_a_floating_window_left_parked_comes_back_to_its_hidden_group():
+    wm = ParkingWM()
+    wm.groups.append(Group(wm, GroupSpec("9"), [Columns()]))
+    wm.groups_map = {g.name: g for g in wm.groups}
+    from macintile.config import Match
+
+    wm.groups[2].matches = [Match(app="App")]
+    a = AppAX("App", Rect(9000, 9000, 800, 600))  # a crash left it there
+    group = wm._manage(cast(Any, a), "float", True)
+
+    (win,) = group.windows
+    assert group.name == "9" and win.hidden
+    # it comes back on screen when group 9 is shown
+    assert win.saved_rect is not None
+    assert any(
+        s.rect.contains_point(*win.saved_rect.center) for s in wm.screens
+    )
 
 
 def test_saved_groups_file_missing_or_broken(tmp_path):
