@@ -24,76 +24,17 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
-from macintile import color
-from macintile.color import RGBA
+from macintile.canvas import Canvas
 from macintile.geometry import Rect
 from macintile.popup import Entry, Item, Slider, Submenu
+
+__all__ = ["Canvas"]  # popup styles draw on it
 
 Measure = Callable[[str, "str | None", float], tuple[float, float]]
 """The size (width, line height) of a text in a font (None: the
 system's) and size."""
-
-
-class Canvas(Protocol):
-    """What a drawn style draws on: points, the origin at the popup's
-    top-left, y down."""
-
-    def text(
-        self,
-        x: float,
-        y: float,
-        s: str,
-        color: RGBA,
-        font: str | None,
-        size: float,
-    ) -> None:
-        """``s`` with its line's top-left at (x, y)."""
-        ...
-
-    def rect(
-        self,
-        x: float,
-        y: float,
-        w: float,
-        h: float,
-        color: RGBA,
-        radius: float = 0,
-    ) -> None:
-        """A filled rectangle, its corners rounded by ``radius``."""
-        ...
-
-    def frame(
-        self,
-        x: float,
-        y: float,
-        w: float,
-        h: float,
-        color: RGBA,
-        width: float = 1,
-        radius: float = 0,
-    ) -> None:
-        """A rectangle's outline, ``width`` thick, inside the rectangle."""
-        ...
-
-    def line(
-        self,
-        x1: float,
-        y1: float,
-        x2: float,
-        y2: float,
-        color: RGBA,
-        width: float = 1,
-    ) -> None:
-        """A straight line."""
-        ...
-
-    def measure(
-        self, s: str, font: str | None, size: float
-    ) -> tuple[float, float]:
-        """Like ``Measure``."""
-        ...
 
 
 @dataclass(frozen=True)
@@ -140,51 +81,6 @@ def selectable(entry: Entry) -> bool:
     if isinstance(entry, Item):
         return entry.action is not None
     return isinstance(entry, (Slider, Submenu))
-
-
-def check_colour(style: str, option: str, value: object) -> RGBA:
-    """A style's colour option, checked as the config loads."""
-    if not isinstance(value, str):
-        raise ValueError(
-            f'{style}: {option} must be a colour like "#ff8800", not {value!r}'
-        )
-    try:
-        return color.parse(value)
-    except ValueError as e:
-        raise ValueError(f"{style}: {option}: {e}") from None
-
-
-def check_choice(style: str, option: str, value: object, choices: Any) -> None:
-    if value not in choices:
-        raise ValueError(
-            f"{style}: {option} must be one of "
-            + ", ".join(repr(c) for c in choices)
-            + f", not {value!r}"
-        )
-
-
-def check_number(
-    style: str,
-    option: str,
-    value: object,
-    low: float = 0,
-    whole: bool = False,
-) -> None:
-    """A number option, at least ``low``; ``whole``: a count (of cells),
-    not a fraction."""
-    kinds = (int,) if whole else (int, float)
-    if not isinstance(value, kinds) or isinstance(value, bool) or value < low:
-        what = "a whole number" if whole else "a number"
-        raise ValueError(
-            f"{style}: {option} must be {what} of at least {low}, "
-            f"not {value!r}"
-        )
-
-
-def check_font(style: str, font: object, fontsize: object) -> None:
-    if font is not None and not isinstance(font, str):
-        raise ValueError(f"{style}: font must be a name or None: {font!r}")
-    check_number(style, "fontsize", fontsize, 1)
 
 
 @dataclass(frozen=True)

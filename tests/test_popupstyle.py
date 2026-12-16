@@ -3,6 +3,7 @@ and the behaviour every drawn style shares (``Controller``)."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -81,6 +82,11 @@ class Recorder:
         width: float = 1,
     ) -> None:
         self.calls.append(("line", x1, y1, x2, y2, color))
+
+    def polygon(
+        self, points: Sequence[tuple[float, float]], color: RGBA
+    ) -> None:
+        self.calls.append(("polygon", tuple(points), color))
 
     def measure(
         self, s: str, font: str | None, size: float

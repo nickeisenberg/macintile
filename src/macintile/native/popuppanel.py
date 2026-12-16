@@ -22,17 +22,12 @@ from typing import Any
 import objc
 from AppKit import (
     NSBackingStoreBuffered,
-    NSBezierPath,
     NSColor,
     NSEvent,
     NSEventMaskLeftMouseDown,
     NSEventMaskOtherMouseDown,
     NSEventMaskRightMouseDown,
-    NSFont,
-    NSFontAttributeName,
-    NSForegroundColorAttributeName,
     NSMakeRect,
-    NSMutableAttributedString,
     NSPanel,
     NSPopUpMenuWindowLevel,
     NSScreen,
@@ -48,9 +43,9 @@ from AppKit import (
     NSWindowStyleMaskNonactivatingPanel,
 )
 
-from macintile.color import RGBA
 from macintile.geometry import Rect
 from macintile.native import runloop
+from macintile.native.canvas import NativeCanvas, measure
 from macintile.popup import Entry, Submenu
 from macintile.popupstyle.base import (
     Controller,
@@ -81,126 +76,6 @@ CLICKS = (
     | NSEventMaskRightMouseDown
     | NSEventMaskOtherMouseDown
 )
-
-# -- drawing ---------------------------------------------------------------
-
-_fonts: dict[tuple[str | None, float], Any] = {}
-
-
-def _font(name: str | None, size: float) -> Any:
-    key = (name, size)
-    font = _fonts.get(key)
-    if font is None:
-        if name is not None:
-            font = NSFont.fontWithName_size_(name, size)
-            if font is None:
-                log.warning(
-                    "popup: no font named %r; using the system's", name
-                )
-        if font is None:
-            font = NSFont.systemFontOfSize_(size)
-        _fonts[key] = font
-    return font
-
-
-def _string(text: str, rgba: RGBA, font: str | None, size: float) -> Any:
-    return NSMutableAttributedString.alloc().initWithString_attributes_(
-        text,
-        {
-            NSFontAttributeName: _font(font, size),
-            NSForegroundColorAttributeName: _colour(rgba),
-        },
-    )
-
-
-def _colour(rgba: RGBA) -> Any:
-    return NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba)
-
-
-def measure(text: str, font: str | None, size: float) -> tuple[float, float]:
-    s = _string(text or " ", (0, 0, 0, 1), font, size).size()
-    return (s.width if text else 0.0), s.height
-
-
-class _Canvas:
-    """``popupstyle.Canvas`` on the view being drawn (y down), shifted up
-    by ``scroll`` points (a popup taller than its display)."""
-
-    def __init__(self, scroll: float = 0.0) -> None:
-        self.dy = -scroll
-
-    def text(
-        self,
-        x: float,
-        y: float,
-        s: str,
-        color: RGBA,
-        font: str | None,
-        size: float,
-    ) -> None:
-        _string(s, color, font, size).drawAtPoint_((x, y + self.dy))
-
-    def rect(
-        self,
-        x: float,
-        y: float,
-        w: float,
-        h: float,
-        color: RGBA,
-        radius: float = 0,
-    ) -> None:
-        _colour(color).set()
-        r = NSMakeRect(x, y + self.dy, w, h)
-        if radius > 0:
-            NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
-                r, radius, radius
-            ).fill()
-        else:
-            NSBezierPath.fillRect_(r)
-
-    def frame(
-        self,
-        x: float,
-        y: float,
-        w: float,
-        h: float,
-        color: RGBA,
-        width: float = 1,
-        radius: float = 0,
-    ) -> None:
-        _colour(color).set()
-        half = width / 2
-        r = NSMakeRect(x + half, y + self.dy + half, w - width, h - width)
-        if radius > 0:
-            path = NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
-                r, radius, radius
-            )
-        else:
-            path = NSBezierPath.bezierPathWithRect_(r)
-        path.setLineWidth_(width)
-        path.stroke()
-
-    def line(
-        self,
-        x1: float,
-        y1: float,
-        x2: float,
-        y2: float,
-        color: RGBA,
-        width: float = 1,
-    ) -> None:
-        _colour(color).set()
-        path = NSBezierPath.bezierPath()
-        path.moveToPoint_((x1, y1 + self.dy))
-        path.lineToPoint_((x2, y2 + self.dy))
-        path.setLineWidth_(width)
-        path.stroke()
-
-    def measure(
-        self, s: str, font: str | None, size: float
-    ) -> tuple[float, float]:
-        return measure(s, font, size)
-
 
 # -- the window ------------------------------------------------------------
 
@@ -446,7 +321,7 @@ class _Popup:
         try:
             state = self.controller.state
             self.style.draw(
-                _Canvas(state.scroll), self.entries, self.layout, state
+                NativeCanvas(state.scroll), self.entries, self.layout, state
             )
         except Exception:
             log.exception("%s failed to draw", type(self.style).__name__)
