@@ -500,3 +500,20 @@ def test_the_empty_group_still_wants_the_desktop_until_focus_moves():
     win = Win(Rect(0, 0, 800, 600))
     wm.manage(laptop, win)  # a window opened in the group
     assert not wm._desktop_wanted(screen)
+
+
+def test_unplugging_a_display_forgets_its_screen_index():
+    import time
+
+    wm = WM()
+    wm._current_screen = 1
+    wm._sticky_screen = 1  # an empty group on the laptop had focus
+    wm._desktop_click = (time.monotonic(), 1)  # just clicked there
+    only = Rect(0, 0, 1920, 1080)
+    cast(Any, wm)._screen_geometry = lambda: [(only, only, None)]
+
+    wm._setup_screens()  # the laptop's display is gone
+
+    assert len(wm.screens) == 1 and wm.current_screen is wm.screens[0]
+    assert wm._sticky_screen is None and wm._desktop_click is None
+    assert not wm._held_by_desktop_click(None)  # no IndexError later

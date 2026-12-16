@@ -422,6 +422,9 @@ class WindowManager:
         ]
         assign_groups(self.screens, self.groups, previous)
         self._current_screen = min(self._current_screen, len(self.screens) - 1)
+        # screen indexes held from before: the displays changed under them
+        self._sticky_screen = None
+        self._desktop_click = None
 
     def _screen_geometry(self) -> list[tuple[Rect, Rect, Any]]:
         """(usable rect, frame, bar geometry or None) per display: a
