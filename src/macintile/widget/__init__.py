@@ -16,9 +16,11 @@ from macintile.widget.text import (
     WindowName,
 )
 from macintile.widget.volume import Volume
+from macintile.widget.vpn import VPN
 from macintile.widget.wlan import Wlan
 
 __all__ = [
+    "VPN",
     "AppleLogo",
     "Battery",
     "Clock",
