@@ -235,36 +235,51 @@ def alternate(previous: tuple[Any, ...], item: tuple[Any, ...]) -> bool:
     virtual key, modifiers).
 
     Command is the odd one: Accessibility sets ``NO_COMMAND`` on an item
-    whose modifiers leave it out, and an item without a shortcut has no
-    modifiers at all. So past Command, more modifiers (Option, Shift,
-    Control) make an alternate (Restart… / Restart); with the others the
-    same, only gaining Command does (Recent Items' "Alacritty" / "Show
-    'Alacritty' in Finder", 8 then 0); losing it doesn't (a heading
-    before an item)."""
+    whose modifiers leave it out, and reports an item without a shortcut
+    as having none (0). So more modifiers past Command (Option, Shift,
+    Control) make an alternate (Restart… / Restart). Command alone makes
+    one only in the case macOS uses it for: two items without a shortcut,
+    the first with exactly ``NO_COMMAND`` (8), the next with nothing (0),
+    as Recent Items' "Alacritty" / "Show 'Alacritty' in Finder". (An
+    item an app marks 8 for no reason, before an ordinary one, would
+    hide that one: Accessibility gives no other way to tell, as both
+    have no size or place while the menu is closed.)"""
     if previous[:2] != item[:2] or previous[2] == item[2]:
         return False
     before, now = previous[2], item[2]
+    if item[:2] == (None, None) and (before, now) == (NO_COMMAND, 0):
+        return True
     rest_before, rest_now = before & ~NO_COMMAND, now & ~NO_COMMAND
-    if rest_now == rest_before:
-        return bool(before & NO_COMMAND) and not now & NO_COMMAND
-    return rest_now & rest_before == rest_before
+    return rest_now != rest_before and rest_now & rest_before == rest_before
 
 
 def popup_entries(entries: list[Entry]) -> list[popup.Entry]:
     """An app's menu as a widget popup's entries, to show in a popup
-    style: picking an item presses it in the app's menu; a disabled item
-    is a greyed heading."""
+    style: picking an item presses it in the app's menu. A disabled item
+    is a greyed heading, and so is a submenu that couldn't be read (the
+    app fills it in only when it opens, or it is too deep): pressing its
+    line would open nothing."""
     out: list[popup.Entry] = []
     for e in entries:
         if e.element is None:
             out.append(popup.Separator())
+        elif not e.enabled:
+            out.append(popup.Item(e.title, None, e.checked))
         elif e.submenu:
             out.append(popup.Submenu(e.title, popup_entries(e.submenu)))
-        elif e.enabled:
-            out.append(popup.Item(e.title, _presser(e), e.checked))
-        else:
+        elif has_submenu(e.element):
             out.append(popup.Item(e.title, None, e.checked))
+        else:
+            out.append(popup.Item(e.title, _presser(e), e.checked))
     return out
+
+
+def has_submenu(element: Any) -> bool:
+    """Whether a menu item opens a submenu."""
+    return any(
+        ax.get(c, AS.kAXRoleAttribute) == "AXMenu"
+        for c in ax.get(element, AS.kAXChildrenAttribute) or []
+    )
 
 
 def _presser(entry: Entry) -> Any:

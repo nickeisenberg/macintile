@@ -164,15 +164,19 @@ def check_choice(style: str, option: str, value: object, choices: Any) -> None:
 
 
 def check_number(
-    style: str, option: str, value: object, low: float = 0
+    style: str,
+    option: str,
+    value: object,
+    low: float = 0,
+    whole: bool = False,
 ) -> None:
-    if (
-        not isinstance(value, (int, float))
-        or isinstance(value, bool)
-        or value < low
-    ):
+    """A number option, at least ``low``; ``whole``: a count (of cells),
+    not a fraction."""
+    kinds = (int,) if whole else (int, float)
+    if not isinstance(value, kinds) or isinstance(value, bool) or value < low:
+        what = "a whole number" if whole else "a number"
         raise ValueError(
-            f"{style}: {option} must be a number of at least {low}, "
+            f"{style}: {option} must be {what} of at least {low}, "
             f"not {value!r}"
         )
 
@@ -257,6 +261,8 @@ class Controller:
         self.entries = list(entries)
         self.layout = layout
         self.child = child  # a submenu: left and Escape go back
+        # whether a submenu of this menu is open (the panel says)
+        self.child_open = False
         # the height shown: less than the layout's when it doesn't fit
         # on the display, and then it scrolls
         self.visible_h = (
@@ -316,6 +322,13 @@ class Controller:
         if index is not None and not selectable(self.entries[index]):
             index = None
         if index == self.state.selected:
+            # back from its submenu (← or Escape), then on its line again
+            if (
+                index is not None
+                and isinstance(self.entries[index], Submenu)
+                and not self.child_open
+            ):
+                return Effect(open=index, delay=True)
             return Effect()
         self.state.selected = index
         if index is not None and isinstance(self.entries[index], Submenu):
