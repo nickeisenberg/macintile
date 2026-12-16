@@ -20,13 +20,9 @@ from AppKit import (
     NSBackingStoreBuffered,
     NSBezierPath,
     NSColor,
-    NSFont,
-    NSFontAttributeName,
-    NSForegroundColorAttributeName,
     NSGraphicsContext,
     NSMainMenuWindowLevel,
     NSMakeRect,
-    NSMutableAttributedString,
     NSPanel,
     NSScreen,
     NSView,
@@ -40,7 +36,7 @@ from AppKit import (
 from macintile.canvas import Op, replay
 from macintile.color import RGBA
 from macintile.geometry import Rect
-from macintile.native.canvas import NativeCanvas
+from macintile.native.canvas import NativeCanvas, colour, string
 
 log = logging.getLogger(__name__)
 
@@ -60,48 +56,15 @@ class Fill(NamedTuple):
     height: float = 1.0  # of the bar's height, centred
 
 
-_fonts: dict[tuple[str | None, float], Any] = {}
-
-
-def _font(name: str | None, size: float) -> Any:
-    key = (name, size)
-    font = _fonts.get(key)
-    if font is None:
-        if name is not None:
-            font = NSFont.fontWithName_size_(name, size)
-            if font is None:
-                log.warning("bar: no font named %r; using the system's", name)
-        if font is None:
-            font = NSFont.systemFontOfSize_(size)
-        _fonts[key] = font
-    return font
-
-
-def _string(text: str, rgba: RGBA, font: str | None, size: float) -> Any:
-    return NSMutableAttributedString.alloc().initWithString_attributes_(
-        text,
-        {
-            NSFontAttributeName: _font(font, size),
-            NSForegroundColorAttributeName: (
-                NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba)
-            ),
-        },
-    )
-
-
 def measure(text: str, font: str | None, size: float) -> float:
     """The width ``text`` takes, drawn in the bar."""
     if not text:
         return 0.0
-    return _string(text, (0, 0, 0, 1), font, size).size().width
-
-
-def _colour(rgba: RGBA) -> Any:
-    return NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba)
+    return string(text, (0, 0, 0, 1), font, size).size().width
 
 
 def _fill(rgba: RGBA, x: float, y: float, w: float, h: float) -> None:
-    _colour(rgba).set()
+    colour(rgba).set()
     NSBezierPath.fillRect_(NSMakeRect(x, y, w, h))
 
 
@@ -148,7 +111,7 @@ class _BarView(NSView):
         if pieces is None:
             _fill(self.background, 0, 0, self.bounds().size.width, full)
         else:
-            _colour(self.background).set()
+            colour(self.background).set()
             for p in pieces:
                 p.fill()
             NSGraphicsContext.saveGraphicsState()
@@ -162,7 +125,7 @@ class _BarView(NSView):
             _fill(f.color, f.x, top + (h - fh) / 2, f.w, fh)
         self._replay(self.overlays)
         for t in self.texts:
-            s = _string(t.text, t.color, t.font, t.size)
+            s = string(t.text, t.color, t.font, t.size)
             th = s.size().height
             s.drawAtPoint_((t.x, top + (h - th) / 2))
         if pieces is not None:
