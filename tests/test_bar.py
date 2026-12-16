@@ -477,10 +477,12 @@ class SettingsWM:
 
     def __init__(self):
         self.shown = []
+        self.styles = []
         self.pages = []
 
-    def show_popup(self, entries):
+    def show_popup(self, entries, style=None):
         self.shown.append(entries)
+        self.styles.append(style)
 
     def open_settings(self, page=""):
         self.pages.append(page)

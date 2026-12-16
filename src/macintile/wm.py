@@ -25,6 +25,7 @@ from macintile.native import (
     desktop,
     displays,
     menubaritem,
+    popuppanel,
     runloop,
     settings,
     skylight,
@@ -35,6 +36,7 @@ from macintile.native.border import Border
 from macintile.native.events import observe_screens
 from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
 from macintile.native.statusbar import StatusBar
+from macintile.popupstyle import DrawnStyle, PopupStyle
 from macintile.rules import Kind, classify, wants_center
 from macintile.screen import Screen, affine_screen, assign_groups
 from macintile.status import format_status, screen_status
@@ -184,11 +186,16 @@ class WindowManager:
             return
         self._open_menu_at_click(found)
 
-    def show_popup(self, entries: list[popup.Entry]) -> None:
-        """Show a widget's own menu (``macintile.popup``): under the
-        clicked widget while a click in the bar runs, else at the
-        pointer."""
-        native_popup.show(entries, self.click_anchor)
+    def show_popup(
+        self, entries: list[popup.Entry], style: PopupStyle | None = None
+    ) -> None:
+        """Show a widget's own menu (``macintile.popup``) in ``style``
+        (None: the standard macOS menu): under the clicked widget while a
+        click in the bar runs, else at the pointer."""
+        if isinstance(style, DrawnStyle):
+            popuppanel.show(style, entries, self.click_anchor)
+        else:
+            native_popup.show(entries, self.click_anchor)
 
     def open_settings(self, page: str = "") -> None:
         """Open System Settings at ``page``: "wifi", "bluetooth", "sound",
