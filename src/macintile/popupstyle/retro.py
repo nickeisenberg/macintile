@@ -11,19 +11,17 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from macintile.canvas import Canvas
 from macintile.color import RGBA
 from macintile.geometry import Rect
+from macintile.options import check_choice, check_colour, check_font
 from macintile.popup import Entry, Item, Separator, Slider, Submenu
 from macintile.popupstyle.base import (
-    Canvas,
     DrawnStyle,
     Layout,
     Measure,
     Row,
     State,
-    check_choice,
-    check_colour,
-    check_font,
     has_checks,
 )
 
