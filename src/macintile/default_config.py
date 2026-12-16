@@ -128,6 +128,12 @@ float_rules = [
     Match(app="Archive Utility"),
 ]
 
+# Switching to an empty group: True clicks its desktop, so Finder takes
+# focus there (and new windows open on that display); needs desktop items
+# shown (Desktop & Dock > Show Items: On Desktop). False: macintile takes
+# the keyboard and the last app stays in front, as on an empty Space.
+click_desktop_on_empty_group = False
+
 # The groups and layout in the menu bar: `1 (2) 3 4 5 6  columns`.
 # None leaves it out of the menu bar.
 screen_indicator = ScreenIndicator(

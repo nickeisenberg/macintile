@@ -329,6 +329,33 @@ def test_saved_groups_file_missing_or_broken(tmp_path):
     assert saved_groups.key_of((1, 2)) == "1:2"
     assert saved_groups.key_of(("el", object())) is None
 
+
+def _empty_group_focus(monkeypatch, click):
+    """Switch the laptop to an empty group; what took focus."""
+    took: list[str] = []
+    monkeypatch.setattr(desktop, "focus", lambda frame: took.append("click"))
+    monkeypatch.setattr(
+        "macintile.wm.skylight.focus_self", lambda: took.append("self")
+    )
+    wm = WM()
+    wm.config = SimpleNamespace(
+        float_rules=[], click_desktop_on_empty_group=click
+    )
+    wm.focus_group(wm.groups[1])  # nothing in it
+    assert wm.focused is None and wm._current_screen == 1
+    return took
+
+
+def test_empty_group_takes_the_keyboard_by_default(monkeypatch):
+    # the last app stays in front, as on an empty macOS Space
+    assert _empty_group_focus(monkeypatch, False) == ["self"]
+
+
+def test_empty_group_can_click_its_desktop(monkeypatch):
+    # Finder takes focus there
+    assert _empty_group_focus(monkeypatch, True) == ["click"]
+
+
 # -- focus on an empty screen ------------------------------------------------
 
 

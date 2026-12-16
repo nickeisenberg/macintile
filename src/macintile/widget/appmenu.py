@@ -33,8 +33,9 @@ class AppMenu(Widget):
     ``spacing``: room around each title, in points.
 
     Any app works: every app publishes its menu bar the same way. While
-    macintile itself is in front (one of its popups), the last app's
-    menus stay."""
+    macintile itself is in front (one of its popups, an empty group), the
+    last app's menus stay; with ``click_desktop_on_empty_group`` in the
+    config, an empty group shows Finder's."""
 
     anchor_piece = True
     update_interval = 0.5  # the front app's menus change without telling us
