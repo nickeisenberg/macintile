@@ -536,10 +536,11 @@ class WindowManager:
             group = self._group_for_new_window(win, initial)
         group.add(win, floating=kind == "float")
         log.debug("managing %r in group %s (%s)", win, group.name, kind)
+        if initial and kind == "float":
+            # before any parking: a parked window is off every screen too
+            self._rescue(win, group)
         if group.screen is None:  # matched to a group not shown
             self.hide_window(win, self.home_screen(group))
-        if initial and kind == "float":
-            self._rescue(win, group)
         elif (
             not initial
             and kind == "float"
@@ -562,7 +563,7 @@ class WindowManager:
         if frame is None or not geometry.stranded(frame, screens):
             return
         log.info("bringing back %r, left off-screen", win)
-        self.restore_window(win, group.screen or self.current_screen)
+        self.restore_window(win, group.screen or self.home_screen(group))
 
     def _forget(self, win: Window) -> None:
         log.debug("forgetting %r", win)
