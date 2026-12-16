@@ -543,6 +543,8 @@ def test_option_alternates_are_left_out_of_menu_copies():
     # a heading, then an app: losing Command is no alternate
     assert not alternate((None, None, 0), (None, None, 8))
     assert not alternate((None, None, 8), (None, None, 8))  # two apps
+    # only without a shortcut: with one, gaining Command alone is not
+    assert not alternate(("W", 13, 8), ("W", 13, 0))
 
 
 def test_apple_logo_opens_the_apple_menu():

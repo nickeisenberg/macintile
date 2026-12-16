@@ -126,6 +126,11 @@ def test_styles_check_their_options():
         RetroStyle(theme="amiga")
     with pytest.raises(ValueError, match="fontsize"):
         FlatStyle(fontsize=0)
+    # cell counts are whole numbers
+    with pytest.raises(ValueError, match="padding"):
+        TerminalStyle(padding=1.5)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="slider_width"):
+        TerminalStyle(slider_width=12.5)  # type: ignore[arg-type]
 
 
 def test_replace_makes_a_checked_copy():
@@ -184,7 +189,7 @@ def test_terminal_style_draws_a_box_with_its_entries():
     style.draw(canvas, entries, layout, State())
     assert canvas.lines(style, layout) == [
         "┌───────────────┐",
-        "│ Sound         │",
+        "│   Sound       │",  # a heading, over the items' text
         "│   [██░░]  50% │",
         "├───────────────┤",
         "│ ✓ Mute        │",
@@ -511,14 +516,23 @@ def test_an_apps_menu_becomes_popup_entries(monkeypatch):
 
     pressed = []
     monkeypatch.setattr(menubaritem, "press", pressed.append)
+    # "recent" opens a submenu the app fills in only when it opens
+    monkeypatch.setattr(menubaritem, "has_submenu", lambda e: e == "recent")
     E = menubaritem.Entry
+    help_entry = E("Help", True, False, "help", [])
     app_menu = [
         E("Signed in", False, False, "status", []),
         E("", False, False, None, []),
         E("Renew", True, True, "renew", []),
-        E("More", True, False, "more", [E("Help", True, False, "help", [])]),
+        E("More", True, False, "more", [help_entry]),
+        E("Recent", True, False, "recent", []),
+        E("Share", False, False, "share", [help_entry]),
     ]
-    status, sep, renew, more = menubaritem.popup_entries(app_menu)
+    entries = menubaritem.popup_entries(app_menu)
+    status, sep, renew, more, recent, share = entries
+    # a submenu not read, and a disabled one: headings, nothing to press
+    assert recent == Item("Recent")
+    assert share == Item("Share")
     assert status == Item("Signed in")  # disabled: a heading
     assert isinstance(sep, Separator)
     assert isinstance(renew, Item) and renew.title == "Renew"
@@ -535,11 +549,12 @@ def test_an_apps_menu_becomes_popup_entries(monkeypatch):
 def test_a_click_on_the_widget_that_just_closed_its_popup_does_nothing():
     from macintile.native.popuppanel import closing_click
 
-    widget_at = Rect(300, 0, 60, 26)
-    assert closing_click(widget_at, widget_at, 10.0, now=10.1)
-    assert not closing_click(widget_at, widget_at, 10.0, now=11.0)
-    assert not closing_click(widget_at, Rect(0, 0, 60, 26), 10.0, now=10.1)
-    assert not closing_click(widget_at, None, 10.0, now=10.1)
+    volume, battery = widget.Volume(), widget.Battery()
+    # by the widget itself: it may have moved (its text grew) meanwhile
+    assert closing_click(volume, volume, 10.0, now=10.1)
+    assert not closing_click(volume, volume, 10.0, now=11.0)  # long ago
+    assert not closing_click(battery, volume, 10.0, now=10.1)
+    assert not closing_click(None, None, 10.0, now=10.1)  # not a click
 
 
 # -- a popup taller than its display ------------------------------------------
@@ -583,3 +598,30 @@ def test_the_keyboard_scrolls_to_the_selection():
     assert c.state.scroll == 32 * 16 - 160
     c.key("down")
     assert (c.state.selected, c.state.scroll) == (0, 0)
+
+
+def test_wide_characters_take_two_cells():
+    from macintile.popupstyle.grid import cells
+
+    assert cells("cafe") == 4
+    assert cells("咖啡") == 4
+    assert cells("☕") == 2
+    assert cells("e\u0301") == 1  # e and a combining accent
+    style = TerminalStyle(padding=0, border_style="none")
+    entries = [Item("咖啡店", lambda: None), Item("abc", lambda: None)]
+    layout = style.layout(entries, measure)
+    assert layout.w == 6 * CELL[0]  # sized for the wide title
+    canvas = Recorder()
+    style.draw(canvas, entries, layout, State())
+    xs = [c[1] for c in canvas.calls if c[0] == "text"][:3]
+    assert xs == [0, 2 * CELL[0], 4 * CELL[0]]
+
+
+def test_back_from_a_submenu_then_hovering_its_line_reopens_it():
+    c = sub_controller()
+    c.hover(20, 2 * 16 + 4)  # "Recent Items": it opens
+    c.child_open = True
+    assert c.hover(20, 2 * 16 + 8) == Effect()  # open: nothing to do
+    c.child_open = False  # back with ← or Escape
+    effect = c.hover(20, 2 * 16 + 8)
+    assert (effect.open, effect.delay) == (1, True)

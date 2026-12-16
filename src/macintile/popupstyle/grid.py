@@ -15,6 +15,7 @@ one character of its (monospaced) font, and hands its subclasses a
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -45,6 +46,19 @@ BORDERS: dict[str, str] = {
     "ascii": "++++-|++",
 }
 BORDER_STYLES = (*BORDERS, "none")
+
+
+def cells(s: str) -> int:
+    """The cells ``s`` takes on a grid: two for a wide character (CJK,
+    most emoji), none for a combining one, one for the rest."""
+    n = 0
+    for ch in s:
+        if unicodedata.combining(ch):
+            continue
+        n += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+    return n
+
+
 CURSORS = ("block", "arrow", "underline")
 
 
@@ -91,21 +105,24 @@ class Grid:
         color: RGBA,
         background: RGBA | None = None,
     ) -> None:
-        """``s`` from (line, col), one character per cell (so box and
-        block characters line up whatever the font makes of them)."""
+        """``s`` from (line, col), each character in its own cell (two for
+        a wide one), so box and block characters line up whatever the
+        font makes of them."""
         if background is not None:
-            self.fill(line, col, len(s), 1, background)
+            self.fill(line, col, cells(s), 1, background)
         m = self.m
-        for i, ch in enumerate(s):
+        at = col
+        for ch in s:
             if ch != " ":
                 self.canvas.text(
-                    (col + i) * m.cell_w,
+                    at * m.cell_w,
                     line * m.cell_h,
                     ch,
                     color,
                     self.font,
                     self.fontsize,
                 )
+            at += cells(ch)
 
     def fill(self, line: int, col: int, w: int, h: int, color: RGBA) -> None:
         m = self.m
@@ -146,7 +163,7 @@ class GridStyle(DrawnStyle):
 
     def __post_init__(self) -> None:
         check_font(self.name, self.font, self.fontsize)
-        check_number(self.name, "padding", self.padding)
+        check_number(self.name, "padding", self.padding, whole=True)
 
     @property
     def name(self) -> str:
@@ -161,9 +178,9 @@ class GridStyle(DrawnStyle):
     def entry_width(self, entry: Entry, entries: Sequence[Entry]) -> int:
         """Cells an entry's content takes."""
         if isinstance(entry, Item):
-            return len(entry.title)
+            return cells(entry.title)
         if isinstance(entry, Submenu):
-            return len(entry.title) + 2
+            return cells(entry.title) + 2
         return 0
 
     def slider_track(
@@ -339,7 +356,9 @@ class TerminalStyle(GridStyle):
                 f"{self.name}: bar must be two characters, filled and "
                 f"empty, like '█░': {self.bar!r}"
             )
-        check_number(self.name, "slider_width", self.slider_width, 2)
+        check_number(
+            self.name, "slider_width", self.slider_width, 2, whole=True
+        )
 
     def colour(self, option: str) -> RGBA:
         return check_colour(self.name, option, getattr(self, option))
@@ -352,7 +371,7 @@ class TerminalStyle(GridStyle):
     def _lead(self, entries: Sequence[Entry]) -> int:
         """Cells before an entry's text: the cursor's, the check mark's."""
         arrow = 2 if self.cursor == "arrow" else 0
-        mark = len(self.check) + 1 if has_checks(entries) else 0
+        mark = cells(self.check) + 1 if has_checks(entries) else 0
         return arrow + mark
 
     def _slider_cells(self) -> int:
@@ -361,9 +380,9 @@ class TerminalStyle(GridStyle):
     def entry_width(self, entry: Entry, entries: Sequence[Entry]) -> int:
         lead = self._lead(entries)
         if isinstance(entry, Item):
-            return lead + len(entry.title)
+            return lead + cells(entry.title)
         if isinstance(entry, Submenu):
-            return lead + len(entry.title) + 1 + len(self.arrow)
+            return lead + cells(entry.title) + 1 + cells(self.arrow)
         if isinstance(entry, Slider):
             return lead + self._slider_cells()
         return 0
@@ -416,8 +435,9 @@ class TerminalStyle(GridStyle):
         entries: Sequence[Entry],
         selected: bool,
     ) -> None:
-        if item.action is None:  # a heading
-            grid.text(line, col, item.title, self.colour("dim"))
+        if item.action is None:  # a heading, over the items' text
+            at = col + self._lead(entries)
+            grid.text(line, at, item.title, self.colour("dim"))
             return
         self._line(
             grid, line, col, item.title, item.checked, entries, selected
@@ -436,7 +456,7 @@ class TerminalStyle(GridStyle):
         fg = self._line(
             grid, line, col, submenu.title, False, entries, selected
         )
-        grid.text(line, col + width - len(self.arrow), self.arrow, fg)
+        grid.text(line, col + width - cells(self.arrow), self.arrow, fg)
 
     def _line(
         self,
@@ -454,10 +474,10 @@ class TerminalStyle(GridStyle):
         if has_checks(entries):
             if checked:
                 grid.text(line, at, self.check, fg)
-            at += len(self.check) + 1
+            at += cells(self.check) + 1
         grid.text(line, at, title, fg)
         if selected and self.cursor == "underline":
-            grid.underline(line, at, len(title), fg)
+            grid.underline(line, at, cells(title), fg)
         return fg
 
     def draw_separator(
@@ -488,7 +508,7 @@ class TerminalStyle(GridStyle):
     ) -> None:
         fg, at = self._cursor(grid, line, col, selected)
         if has_checks(entries):  # line up with the items' text
-            at += len(self.check) + 1
+            at += cells(self.check) + 1
         n = self.slider_width
         filled = round(value * n)
         full, empty = self.bar

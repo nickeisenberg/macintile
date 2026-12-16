@@ -40,6 +40,7 @@ from macintile.popupstyle import DrawnStyle, PopupStyle
 from macintile.rules import Kind, classify, wants_center
 from macintile.screen import Screen, affine_screen, assign_groups
 from macintile.status import format_status, screen_status
+from macintile.widget.base import Widget
 from macintile.window import Window
 
 log = logging.getLogger(__name__)
@@ -95,9 +96,10 @@ class WindowManager:
         self._screen_observer: Any = None
         self._bars = Bars(self)
         # while a click in a bar runs: where the clicked widget is, and
-        # its popup style
+        # the widget (its popup style; a second click on it closes its
+        # popup)
         self.click_anchor: Rect | None = None
-        self.click_style: PopupStyle | None = None
+        self.click_widget: Widget | None = None
         # the menu bar was set to hide when the bars were placed
         self.menu_bar_hidden = False
 
@@ -195,7 +197,9 @@ class WindowManager:
         (None: the standard macOS menu): under the clicked widget while a
         click in the bar runs, else at the pointer."""
         if isinstance(style, DrawnStyle):
-            popuppanel.show(style, entries, self.click_anchor)
+            popuppanel.show(
+                style, entries, self.click_anchor, self.click_widget
+            )
         else:
             native_popup.show(entries, self.click_anchor)
 
@@ -225,13 +229,13 @@ class WindowManager:
         click in the bar runs, else where macOS puts it. A standard menu
         clicked from a widget with a drawn popup style is shown in that
         style (picking an item presses it in the app's menu)."""
-        anchor = self.click_anchor
-        style = self.click_style
+        anchor, clicked = self.click_anchor, self.click_widget
+        style = clicked.popup if clicked is not None else None
         if anchor is not None and isinstance(style, DrawnStyle):
             entries = menubaritem.read_menu(item)
             if entries:
                 popuppanel.show(
-                    style, menubaritem.popup_entries(entries), anchor
+                    style, menubaritem.popup_entries(entries), anchor, clicked
                 )
                 return
         screen = (

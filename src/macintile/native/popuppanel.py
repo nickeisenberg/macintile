@@ -297,19 +297,25 @@ def _primary_h() -> float:
     return NSScreen.screens()[0].frame().size.height
 
 
+def _y_down(r: Any, primary_h: float) -> Rect:
+    return Rect(
+        r.origin.x,
+        primary_h - (r.origin.y + r.size.height),
+        r.size.width,
+        r.size.height,
+    )
+
+
 def _screen_at(x: float, y: float) -> Rect | None:
-    """The display (screen coordinates, y down) holding a point."""
+    """Where a popup may go on the display holding a point (screen
+    coordinates, y down): clear of the Dock, but from the display's top
+    (the bar sits where the menu bar is)."""
     primary_h = _primary_h()
     for screen in NSScreen.screens():
-        f = screen.frame()
-        r = Rect(
-            f.origin.x,
-            primary_h - (f.origin.y + f.size.height),
-            f.size.width,
-            f.size.height,
-        )
-        if r.x <= x < r.right and r.y <= y < r.bottom:
-            return r
+        whole = _y_down(screen.frame(), primary_h)
+        if whole.x <= x < whole.right and whole.y <= y < whole.bottom:
+            usable = _y_down(screen.visibleFrame(), primary_h)
+            return Rect(usable.x, whole.y, usable.w, usable.bottom - whole.y)
     return None
 
 
@@ -325,10 +331,12 @@ class _Popup:
         anchor: Rect | None,
         parent: _Popup | None = None,
         index: int | None = None,
+        owner: object = None,
     ) -> None:
         self.style = style
         self.entries = list(entries)
         self.anchor = anchor
+        self.owner = owner  # the widget whose click opened it
         self.parent = parent
         self.index = index
         self.root: _Popup = parent.root if parent is not None else self
@@ -336,6 +344,7 @@ class _Popup:
         self.layout = style.layout(self.entries, measure)
         self.closed = False
         self._monitors: list[Any] = []
+        self._pending: int | None = None  # a submenu about to open
 
         # where it goes, and how much of it fits: a popup taller than its
         # display shows what fits and scrolls
@@ -398,7 +407,7 @@ class _Popup:
         if self.parent is None:
             self._monitors = [
                 NSEvent.addGlobalMonitorForEventsMatchingMask_handler_(
-                    CLICKS, lambda event: self.close()
+                    CLICKS, lambda event: self.close(by_click=True)
                 ),
                 NSEvent.addLocalMonitorForEventsMatchingMask_handler_(
                     CLICKS, self._local_click
@@ -422,7 +431,7 @@ class _Popup:
         """A click in one of macintile's windows: outside the popups (a
         bar), it closes them, and the click goes on to that window."""
         if not any(event.window() is p.panel for p in self.chain()):
-            self.close()
+            self.close(by_click=True)
         return event
 
     def check_focus(self) -> None:
@@ -453,7 +462,9 @@ class _Popup:
             self._close_child()
         if effect.open is not None:
             if effect.delay:  # the pointer may be passing over it
-                runloop.call_later(HOVER_OPEN, self._hovered, effect.open)
+                if self._pending != effect.open:
+                    self._pending = effect.open
+                    runloop.call_later(HOVER_OPEN, self._hovered, effect.open)
             else:
                 self._open_child(effect.open, keyboard)
         if effect.run is not None:
@@ -463,6 +474,7 @@ class _Popup:
                 _run(effect.run)
 
     def _hovered(self, index: int) -> None:
+        self._pending = None
         if not self.closed and self.controller.state.selected == index:
             self._open_child(index, keyboard=False)
 
@@ -477,6 +489,7 @@ class _Popup:
                 return
             child = _Popup(self.style, entry.entries, None, self, index)
             self.child = child
+            self.controller.child_open = True
             child.open()
         else:
             child._take_keyboard()
@@ -488,6 +501,7 @@ class _Popup:
         if self.child is not None:
             self.child._dispose()
             self.child = None
+            self.controller.child_open = False
             self._take_keyboard()
 
     def _back(self) -> None:
@@ -505,8 +519,9 @@ class _Popup:
         self.view.popup = None
         self.panel.orderOut_(None)
 
-    def close(self) -> None:
-        """Close every popup of the chain."""
+    def close(self, by_click: bool = False) -> None:
+        """Close every popup of the chain. ``by_click``: a click outside
+        them did (on their widget, it must not open them again)."""
         global _open, _closed
         root = self.root
         if root.closed:
@@ -517,7 +532,8 @@ class _Popup:
         root._dispose()
         if _open is root:
             _open = None
-        _closed = (root.anchor, time.monotonic())
+        if by_click:
+            _closed = (root.owner, time.monotonic())
 
 
 def _run(fn: Callable[[], Any]) -> None:
@@ -528,35 +544,45 @@ def _run(fn: Callable[[], Any]) -> None:
 
 
 _open: _Popup | None = None
-_closed: tuple[Rect | None, float] = (None, 0.0)  # its anchor, when
+# the widget whose popup a click outside it last closed, and when
+_closed: tuple[object, float] = (None, 0.0)
 
 
 def show(
-    style: DrawnStyle, entries: Sequence[Entry], anchor: Rect | None
+    style: DrawnStyle,
+    entries: Sequence[Entry],
+    anchor: Rect | None,
+    owner: object = None,
 ) -> None:
     """Open a popup drawn by ``style`` under ``anchor`` (the widget, in
-    screen coordinates; None: at the pointer). A click on the widget
-    whose popup is open, or just closed by that click, only closes it."""
+    screen coordinates; None: at the pointer). ``owner``: the clicked
+    widget; a click on it while its popup is open, or that just closed
+    it, only closes it."""
     global _open
     if _open is not None:
-        same = anchor is not None and _open.anchor == anchor
+        same = owner is not None and _open.owner is owner
         _open.close()
         if same:
             return
-    elif anchor is not None and closing_click(anchor, *_closed):
+    elif closing_click(owner, *_closed):
         return
-    popup = _Popup(style, entries, anchor)
+    popup = _Popup(style, entries, anchor, owner=owner)
     _open = popup
     popup.open()
 
 
 def closing_click(
-    anchor: Rect,
-    closed_anchor: Rect | None,
+    owner: object,
+    closed_owner: object,
     closed_at: float,
     now: float | None = None,
 ) -> bool:
-    """Whether a click on the widget at ``anchor`` is the one that just
-    closed its popup (the click closes it before the bar sees it)."""
+    """Whether a click on the widget ``owner`` is the one that just
+    closed its popup (a click outside the popup closes it before the bar
+    sees the click)."""
     now = time.monotonic() if now is None else now
-    return closed_anchor == anchor and now - closed_at < JUST_CLOSED
+    return (
+        owner is not None
+        and closed_owner is owner
+        and now - closed_at < JUST_CLOSED
+    )
