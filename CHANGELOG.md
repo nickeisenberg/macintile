@@ -20,6 +20,9 @@ macintile master branch:
       - `macintile check` reports a group whose `layout` isn't in
         `layouts`, and a group that isn't a `Group`; it said OK, and
         macintile then failed to start
+      - unplugging a display just after a click on its desktop, or while
+        its empty group had focus, no longer breaks focus tracking until
+        the next click
 
 macintile 0.6.1, released 2026-12-15:
     * features
