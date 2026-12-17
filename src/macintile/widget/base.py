@@ -269,6 +269,30 @@ def optional_colour(widget: str, option: str, value: object) -> RGBA | None:
     return None if value is None else colour_option(widget, option, value)
 
 
+def icons_option(widget: str, option: str, value: object) -> tuple[str, ...]:
+    """A list of icons (any text), lowest level first, checked as the
+    config loads; for ``level_icon``."""
+    if isinstance(value, str) or not isinstance(value, Sequence):
+        raise ValueError(
+            f"{widget}: {option} must be a list of strings, "
+            f"lowest level first: {value!r}"
+        )
+    for icon in value:
+        if not isinstance(icon, str):
+            raise ValueError(f"{widget}: {option}: not a string: {icon!r}")
+    return tuple(value)
+
+
+def level_icon(icons: Sequence[str], fraction: float) -> str:
+    """The icon for ``fraction`` (0..1): 0..1 cut into as many equal
+    slices as there are ``icons``, the lowest first (4 icons: below 25%,
+    below 50%, below 75%, the rest). "" with no icons."""
+    if not icons:
+        return ""
+    n = len(icons)
+    return icons[max(0, min(n - 1, int(fraction * n)))]
+
+
 def check_format(widget: str, option: str, fmt: object, **fields: Any) -> str:
     """A format option, checked by formatting it once with ``fields``."""
     if not isinstance(fmt, str):

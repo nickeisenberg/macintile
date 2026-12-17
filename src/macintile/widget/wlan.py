@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Any
 
 from macintile.popup import Entry, Item, Separator
@@ -11,6 +12,8 @@ from macintile.widget.base import (
     Piece,
     Widget,
     check_format,
+    icons_option,
+    level_icon,
 )
 
 log = logging.getLogger(__name__)
@@ -36,8 +39,10 @@ class Wlan(Widget):
 
     ``format``: ``{essid}`` the network's name, ``{percent}`` the signal
     as 0..1 (``{percent:2.0%}`` shows "80%"), ``{rssi}`` the signal in
-    dBm. The name needs Location Services permission for macintile
-    (macOS 14 and later); without it ``{essid}`` is empty.
+    dBm, ``{icon}`` the one of ``icons`` for the signal (the signal cut
+    into as many equal slices as there are icons, the weakest first; ""
+    without ``icons``). The name needs Location Services permission for
+    macintile (macOS 14 and later); without it ``{essid}`` is empty.
     ``disconnected_message``: shown when not joined to a network;
     ``off_message``: when Wi-Fi is off. ``interface``: e.g. "en0"; None:
     the default one. A click opens a menu under it: Wi-Fi on or off, the
@@ -48,6 +53,7 @@ class Wlan(Widget):
         self,
         *,
         format: str = "{percent:2.0%}",
+        icons: Sequence[str] = (),
         disconnected_message: str = "Disconnected",
         off_message: str = "Wi-Fi off",
         interface: str | None = None,
@@ -56,8 +62,15 @@ class Wlan(Widget):
     ) -> None:
         super().__init__(**kwargs)
         self.format = check_format(
-            "Wlan", "format", format, essid="x", percent=0.5, rssi=-50
+            "Wlan",
+            "format",
+            format,
+            essid="x",
+            percent=0.5,
+            rssi=-50,
+            icon="x",
         )
+        self.icons = icons_option("Wlan", "icons", icons)
         self.disconnected_message = disconnected_message
         self.off_message = off_message
         self.interface = interface
@@ -77,8 +90,12 @@ class Wlan(Widget):
             return self.off_message
         if not s.connected:
             return self.disconnected_message
+        percent = quality(s.rssi)
         return self.format.format(
-            essid=s.ssid, percent=quality(s.rssi), rssi=s.rssi
+            essid=s.ssid,
+            percent=percent,
+            rssi=s.rssi,
+            icon=level_icon(self.icons, percent),
         )
 
     def pieces(self, ctx: Context) -> list[Piece]:

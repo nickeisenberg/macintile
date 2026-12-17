@@ -6,6 +6,10 @@ macintile master branch:
       - `Screen(wallpaper=..., wallpaper_mode=...)`, as in qtile: the
         display's desktop picture, set as the config loads and reloads
         (`"fill"`, `"fit"`, `"stretch"` or `"center"`)
+      - `Wlan`, `Volume` and `Battery` take `icons` (lowest level first)
+        and a `{icon}` field in `format`: the icon for the signal, volume
+        or charge, 0..100% cut into as many equal slices as there are
+        icons
     * bugfixes
       - AppMenu with a drawn popup style: a click on another title while
         a menu is open opens that title's menu; it only closed the open

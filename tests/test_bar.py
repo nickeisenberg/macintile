@@ -945,6 +945,95 @@ def test_volume(monkeypatch):
     assert v.pieces(NO_CTX) == []
 
 
+def test_level_icon_cuts_the_range_into_equal_slices():
+    from macintile.widget.base import level_icon
+
+    four = ["a", "b", "c", "d"]
+    assert [level_icon(four, f) for f in (0, 0.24, 0.25, 0.5, 0.74, 0.75)] == [
+        "a",
+        "a",
+        "b",
+        "c",
+        "c",
+        "d",
+    ]
+    assert level_icon(four, 1.0) == "d"  # the top: the last, not past it
+    assert level_icon(four, 1.5) == "d" and level_icon(four, -0.1) == "a"
+    assert level_icon(["only"], 0.3) == "only"
+    assert level_icon((), 0.5) == ""
+
+
+@pytest.mark.parametrize("make", [widget.Battery, widget.Wlan, widget.Volume])
+@pytest.mark.parametrize("bad", ["abc", 3, ["a", 1]])
+def test_icons_must_be_a_list_of_strings(make, bad):
+    with pytest.raises(ValueError, match="icons"):
+        make(icons=bad)
+
+
+def test_battery_icon(monkeypatch):
+    from macintile.native.battery import BatteryStatus
+    from macintile.widget import battery
+
+    backend = FakeBattery(BatteryStatus(0.3, False, False, False, 95))
+    monkeypatch.setattr(battery, "_backend", backend)
+    b = widget.Battery(
+        format="{icon} {percent:2.0%}", icons=["E", "L", "H", "F"]
+    )
+    b.poll()
+    assert b.pieces(NO_CTX) == [Piece("L 30%")]
+    backend.value = BatteryStatus(1.0, False, True, True, -1)
+    b.poll()
+    assert b.pieces(NO_CTX) == [Piece("F 100%")]
+    backend.value = BatteryStatus(0.05, False, False, False, -1)
+    b.poll()
+    (low,) = b.pieces(NO_CTX)  # still drawn in low_foreground
+    assert low.text == "E 5%" and low.color == (1.0, 0.0, 0.0, 1.0)
+    # without icons, {icon} is empty
+    plain = widget.Battery(format="[{icon}]")
+    plain.poll()
+    assert plain.pieces(NO_CTX)[0].text == "[]"
+
+
+def test_wlan_icon(monkeypatch):
+    from macintile.widget import wlan
+
+    w = widget.Wlan(
+        format="{icon}", icons=["1", "2", "3"], disconnected_message="x"
+    )
+    backend = FakeWifi(WifiStatus(True, True, "home", -60))  # 80%
+    monkeypatch.setattr(wlan, "_backend", backend)
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("3")]
+    backend.value = WifiStatus(True, True, "home", -85)  # 30%
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("1")]
+    backend.value = WifiStatus(True, False, "", 0)
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("x")]
+
+
+def test_volume_icon(monkeypatch):
+    from macintile.native.volume import VolumeStatus
+    from macintile.widget import volume
+
+    backend = FakeBattery(VolumeStatus(0.0, False))
+    monkeypatch.setattr(volume, "_backend", backend)
+    v = widget.Volume(
+        format="{icon}", icons=["lo", "mid", "hi"], mute_message="M"
+    )
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("lo")]  # silent but not muted
+    backend.value = VolumeStatus(0.5, False)
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("mid")]
+    backend.value = VolumeStatus(1.0, False)
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("hi")]
+    backend.value = VolumeStatus(1.0, True)
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("M")]
+
+
 def test_control_center_shows_settings_pages():
     from macintile.native.settings import PAGES
 
