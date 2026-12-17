@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from macintile.popup import Entry, Item, Separator, Slider
-from macintile.widget.base import Context, Piece, Widget, check_format
+from macintile.widget.base import (
+    Context,
+    Piece,
+    Widget,
+    check_format,
+    icons_option,
+    level_icon,
+)
 
 # What reads and sets the volume: ``macintile.native.volume``, which the
 # bar (``bars``) hands in, so widgets stay free of macOS frameworks.
@@ -19,8 +27,12 @@ def use_backend(backend: Any) -> None:
 
 class Volume(Widget):
     """The output volume, every ``update_interval`` seconds. ``format``:
-    ``{percent}`` the volume as 0..1 (``{percent:2.0%}`` shows "40%");
-    ``mute_message`` while muted. Shows nothing for an output without a
+    ``{percent}`` the volume as 0..1 (``{percent:2.0%}`` shows "40%"),
+    ``{icon}`` the one of ``icons`` for the volume (the volume cut into
+    as many equal slices as there are icons, the quietest first; ""
+    without ``icons``); ``mute_message`` while muted. (qtile's
+    ``emoji_list`` puts the muted icon first; here it is
+    ``mute_message``.) Shows nothing for an output without a
     volume. A click opens a menu under it: a volume slider, mute, the
     outputs to play through, and the Sound settings."""
 
@@ -28,12 +40,16 @@ class Volume(Widget):
         self,
         *,
         format: str = "vol {percent:2.0%}",
+        icons: Sequence[str] = (),
         mute_message: str = "muted",
         update_interval: float = 1.0,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self.format = check_format("Volume", "format", format, percent=0.5)
+        self.format = check_format(
+            "Volume", "format", format, percent=0.5, icon="x"
+        )
+        self.icons = icons_option("Volume", "icons", icons)
         self.mute_message = mute_message
         self.update_interval = update_interval
         self._status: Any = None
@@ -47,7 +63,8 @@ class Volume(Widget):
             return []
         if s.muted:
             return [Piece(self.mute_message)]
-        return [Piece(self.format.format(percent=s.percent))]
+        icon = level_icon(self.icons, s.percent)
+        return [Piece(self.format.format(percent=s.percent, icon=icon))]
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1 and _backend is not None:
