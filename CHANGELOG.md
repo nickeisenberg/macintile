@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.7.0, released 2026-12-17:
     * features
       - a bar can go at the bottom of a display: `Screen(bottom=...)`,
         alone or with `top`. It sits above the Dock, windows tile above
