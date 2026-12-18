@@ -8,7 +8,7 @@ key is pressed, when the call is resolved against the window manager:
 * ``lazy.group`` / ``lazy.group["3"]`` -> current group / group "3"
 * ``lazy.screen`` / ``lazy.screen[1]`` -> current screen / screen 1
 * ``lazy.<cmd>()``          -> a window manager command (spawn, next_layout,
-  reload_config, shutdown, function, focus_screen, ...)
+  reload_config, restart, shutdown, function, focus_screen, ...)
 """
 
 from __future__ import annotations

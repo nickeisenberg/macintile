@@ -22,6 +22,7 @@ from macintile.geometry import Rect, hide_position
 from macintile.group import Group
 from macintile.layout import Layout
 from macintile.native import (
+    autostart,
     ax,
     desktop,
     displays,
@@ -342,6 +343,17 @@ class WindowManager:
         self._sticky_screen = None
         self.relayout()
         self.update_status()
+
+    def restart(self) -> None:
+        """Restart macintile, picking up its code and config afresh, like
+        ``macintile service restart``. Only the service can be restarted;
+        run another way, this reloads the config."""
+        if not autostart.is_service_process():
+            log.warning("not running as the service: reloading the config")
+            self.reload_config()
+            return
+        log.info("restarting")
+        autostart.restart_from_service()
 
     def shutdown(self) -> None:
         log.info("shutting down")
