@@ -4,8 +4,14 @@ macintile master branch:
         image file (`filename`), an app's own colour icon (`app`, by
         name, bundle id or path) or an SF Symbol (`symbol`); with
         `mouse_callbacks` it is a button, e.g. a quick-launch icon
-      - `Volume(image=..., mute_image=..., image_size=...)`: a picture
-        in place of the text, its click menu kept
+      - pictures in `Volume`, `Battery`, `Wlan` and `VPN`: an image
+        file goes where `{image}` is in the widget's text (given only
+        the picture, the text defaults to `"{image}"`), with one for
+        each state (`mute_image`, `charge_image`, `disconnected_image`,
+        `off_image`) and, for `Battery` and `Wlan`, `images` by level;
+        a VPN that is off without a `disconnected_image` shows its
+        `image` faded. A picture without an `{image}`, or the reverse,
+        fails the config
 
 macintile 0.7.0, released 2026-12-17:
     * features

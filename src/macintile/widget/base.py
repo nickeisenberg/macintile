@@ -42,12 +42,14 @@ class Icon(NamedTuple):
     """A picture for the bar to draw, ``size`` points square: ``kind``
     "file" (``value`` an image file's path: png, icns, pdf, svg, ...),
     "app" (an app's own icon: ``value`` its name, bundle id or .app
-    path) or "symbol" (an SF Symbol's name, drawn in ``color``)."""
+    path) or "symbol" (an SF Symbol's name, drawn in ``color``);
+    ``alpha``: how opaque, 0..1 (a VPN that is off: faded)."""
 
     kind: str
     value: str
     size: float
     color: RGBA | None = None
+    alpha: float = 1.0
 
 
 class Piece(NamedTuple):

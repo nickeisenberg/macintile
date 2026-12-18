@@ -15,6 +15,14 @@ from macintile.widget.base import (
     icons_option,
     level_icon,
 )
+from macintile.widget.image import (
+    icon,
+    picture_option,
+    pictures_option,
+    render,
+    size_option,
+    text_option,
+)
 
 # What reads the battery: ``macintile.native.battery``, which the bar
 # (``bars``) hands in, so widgets stay free of macOS frameworks.
@@ -36,8 +44,12 @@ class Battery(Widget):
     ``{min}`` the time to empty (to full while charging; 0:00 when macOS
     doesn't know yet), ``{icon}`` the one of ``icons`` for the charge
     (the charge cut into as many equal slices as there are icons, the
-    emptiest first; "" without ``icons``). Below ``low_percentage`` on
-    battery, it is drawn in
+    emptiest first; "" without ``icons``), ``{image}`` the one of
+    ``images`` (image files, picked by the charge as ``icons`` are; one
+    file: always it) or, while charging, ``charge_image`` if given; both
+    ``image_size`` points square (None: a bit taller than the text).
+    Given ``images``, ``format`` defaults to ``"{image}"``: the picture
+    alone. Below ``low_percentage`` on battery, its text is drawn in
     ``low_foreground``. Shows nothing on a Mac without a battery. A click
     opens a menu under it: the charge, the power source, the time left,
     and the Battery settings."""
@@ -45,7 +57,7 @@ class Battery(Widget):
     def __init__(
         self,
         *,
-        format: str = "{char} {percent:2.0%}",
+        format: str | None = None,
         charge_char: str = "^",
         discharge_char: str = "V",
         full_char: str = "=",
@@ -54,18 +66,39 @@ class Battery(Widget):
         low_percentage: float = 0.1,
         low_foreground: str = "#ff0000",
         update_interval: float = 30.0,
+        images: str | Sequence[str] | None = None,
+        charge_image: str | None = None,
+        image_size: float | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self.format = check_format(
+        self.images = pictures_option("Battery", "images", images)
+        self.charge_image = picture_option(
+            "Battery", "charge_image", charge_image
+        )
+        if self.charge_image and not self.images:
+            raise ValueError(
+                "Battery: charge_image needs images, for when not charging"
+            )
+        self.image_size = size_option("Battery", "image_size", image_size)
+        if format is None:
+            format = "{image}" if self.images else "{char} {percent:2.0%}"
+        self.format = text_option(
             "Battery",
             "format",
-            format,
-            char="^",
-            percent=0.5,
-            hour=1,
-            min=5,
-            icon="x",
+            check_format(
+                "Battery",
+                "format",
+                format,
+                char="^",
+                percent=0.5,
+                hour=1,
+                min=5,
+                icon="x",
+                image="",
+            ),
+            "images",
+            self.images,
         )
         self.icons = icons_option("Battery", "icons", icons)
         self.charge_char = charge_char
@@ -94,15 +127,22 @@ class Battery(Widget):
         if s is None:
             return []
         minutes = max(0, s.minutes)
-        text = self.format.format(
-            char=self._char(s),
-            percent=s.percent,
-            icon=level_icon(self.icons, s.percent),
-            hour=minutes // 60,
-            min=minutes % 60,
-        )
+        path = level_icon(self.images, s.percent) or None
+        if s.charging and self.charge_image:
+            path = self.charge_image
         low = not s.on_power and s.percent < self.low_percentage
-        return [Piece(text, self.low_foreground if low else None)]
+        return render(
+            self.format,
+            icon(self, path, self.image_size),
+            self.low_foreground if low else None,
+            fields={
+                "char": self._char(s),
+                "percent": s.percent,
+                "icon": level_icon(self.icons, s.percent),
+                "hour": minutes // 60,
+                "min": minutes % 60,
+            },
+        )
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1:

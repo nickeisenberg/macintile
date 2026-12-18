@@ -15,6 +15,14 @@ from macintile.widget.base import (
     icons_option,
     level_icon,
 )
+from macintile.widget.image import (
+    icon,
+    picture_option,
+    pictures_option,
+    render,
+    size_option,
+    text_option,
+)
 
 log = logging.getLogger(__name__)
 
@@ -41,10 +49,16 @@ class Wlan(Widget):
     as 0..1 (``{percent:2.0%}`` shows "80%"), ``{rssi}`` the signal in
     dBm, ``{icon}`` the one of ``icons`` for the signal (the signal cut
     into as many equal slices as there are icons, the weakest first; ""
-    without ``icons``). The name needs Location Services permission for
+    without ``icons``), ``{image}`` the one of ``images`` (image files,
+    picked by the signal as ``icons`` are; one file: always it), drawn
+    ``image_size`` points square (None: a bit taller than the text);
+    given ``images``, ``format`` defaults to ``"{image}"``: the picture
+    alone. The name needs Location Services permission for
     macintile (macOS 14 and later); without it ``{essid}`` is empty.
     ``disconnected_message``: shown when not joined to a network;
-    ``off_message``: when Wi-Fi is off. ``interface``: e.g. "en0"; None:
+    ``off_message``: when Wi-Fi is off; ``disconnected_image`` and
+    ``off_image`` go where ``{image}`` is in them (given one, its
+    message defaults to ``"{image}"``). ``interface``: e.g. "en0"; None:
     the default one. A click opens a menu under it: Wi-Fi on or off, the
     network, its signal, IP address and router, and the Wi-Fi settings
     (where other networks are joined)."""
@@ -52,27 +66,66 @@ class Wlan(Widget):
     def __init__(
         self,
         *,
-        format: str = "{percent:2.0%}",
+        format: str | None = None,
         icons: Sequence[str] = (),
-        disconnected_message: str = "Disconnected",
-        off_message: str = "Wi-Fi off",
+        disconnected_message: str | None = None,
+        off_message: str | None = None,
         interface: str | None = None,
         update_interval: float = 5.0,
+        images: str | Sequence[str] | None = None,
+        disconnected_image: str | None = None,
+        off_image: str | None = None,
+        image_size: float | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self.format = check_format(
+        self.images = pictures_option("Wlan", "images", images)
+        self.disconnected_image = picture_option(
+            "Wlan", "disconnected_image", disconnected_image
+        )
+        self.off_image = picture_option("Wlan", "off_image", off_image)
+        self.image_size = size_option("Wlan", "image_size", image_size)
+        if format is None:
+            format = "{image}" if self.images else "{percent:2.0%}"
+        if disconnected_message is None:
+            disconnected_message = (
+                "{image}" if self.disconnected_image else "Disconnected"
+            )
+        if off_message is None:
+            off_message = "{image}" if self.off_image else "Wi-Fi off"
+        self.format = text_option(
             "Wlan",
             "format",
-            format,
-            essid="x",
-            percent=0.5,
-            rssi=-50,
-            icon="x",
+            check_format(
+                "Wlan",
+                "format",
+                format,
+                essid="x",
+                percent=0.5,
+                rssi=-50,
+                icon="x",
+                image="",
+            ),
+            "images",
+            self.images,
         )
         self.icons = icons_option("Wlan", "icons", icons)
-        self.disconnected_message = disconnected_message
-        self.off_message = off_message
+        self.disconnected_message = text_option(
+            "Wlan",
+            "disconnected_message",
+            disconnected_message,
+            "disconnected_image",
+            self.disconnected_image,
+            formatted=False,
+        )
+        self.off_message = text_option(
+            "Wlan",
+            "off_message",
+            off_message,
+            "off_image",
+            self.off_image,
+            formatted=False,
+        )
         self.interface = interface
         self.update_interval = update_interval
         self._status: Any = None
@@ -82,25 +135,29 @@ class Wlan(Widget):
             _backend.status(self.interface) if _backend is not None else None
         )
 
-    def text(self) -> str:
+    def pieces(self, ctx: Context) -> list[Piece]:
         s = self._status
         if s is None:
-            return ""
+            return []
+        size = self.image_size
         if not s.power:
-            return self.off_message
+            return render(self.off_message, icon(self, self.off_image, size))
         if not s.connected:
-            return self.disconnected_message
+            return render(
+                self.disconnected_message,
+                icon(self, self.disconnected_image, size),
+            )
         percent = quality(s.rssi)
-        return self.format.format(
-            essid=s.ssid,
-            percent=percent,
-            rssi=s.rssi,
-            icon=level_icon(self.icons, percent),
+        return render(
+            self.format,
+            icon(self, level_icon(self.images, percent) or None, size),
+            fields={
+                "essid": s.ssid,
+                "percent": percent,
+                "rssi": s.rssi,
+                "icon": level_icon(self.icons, percent),
+            },
         )
-
-    def pieces(self, ctx: Context) -> list[Piece]:
-        text = self.text()
-        return [Piece(text)] if text else []
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1 and _backend is not None:

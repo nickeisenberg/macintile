@@ -72,6 +72,7 @@ def _load(icon: Icon) -> Any:
 
 def image(icon: Icon) -> Any:
     """``icon`` as an NSImage, None if it can't be loaded."""
+    icon = icon._replace(alpha=1.0)  # one image, however faded
     if icon in _images:
         return _images[icon]
     try:
@@ -101,7 +102,7 @@ def draw(icon: Icon, x: float, y: float) -> None:
         NSMakeRect(x + (side - w) / 2, y + (side - h) / 2, w, h),
         NSZeroRect,
         NSCompositingOperationSourceOver,
-        1.0,
+        icon.alpha,
         True,
         None,
     )
