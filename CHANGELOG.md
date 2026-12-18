@@ -4,7 +4,7 @@ macintile master branch:
         image file (`filename`), an app's own colour icon (`app`, by
         name, bundle id or path) or an SF Symbol (`symbol`); with
         `mouse_callbacks` it is a button, e.g. a quick-launch icon
-      - pictures in `Volume`, `Battery`, `Wlan` and `VPN`: an image
+      - pictures in `Volume`, `Battery`, `Wlan`, `VPN` and `AppleLogo`: an image
         file goes where `{image}` is in the widget's text (given only
         the picture, the text defaults to `"{image}"`), with one for
         each state (`mute_image`, `charge_image`, `disconnected_image`,
