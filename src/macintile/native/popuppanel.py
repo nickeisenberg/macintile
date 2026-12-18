@@ -229,11 +229,22 @@ class _Popup:
             f = parent.frame
             row_y = f.y + row.y - parent.controller.state.scroll
             row_on_screen = Rect(f.x + row.x, row_y, row.w, row.h)
-            first = self.layout.rows[0].rect.y if self.layout.rows else 0.0
+            rows = self.layout.rows
+            first = rows[0].rect.y if rows else 0.0
+            last = self.layout.h - rows[-1].rect.bottom if rows else 0.0
             screen = _screen_at(f.x, f.y)
+            top = self.root
+            if (
+                screen is not None
+                and top.anchor is not None
+                and top.frame.bottom <= top.anchor.y
+            ):  # the menu opened up from a bottom bar: keep off the bar
+                screen = Rect(
+                    screen.x, screen.y, screen.w, top.anchor.y - screen.y
+                )
             if screen is not None:
                 h = min(h, screen.h - 2 * EDGE_ROOM)
-            x, y = place_beside((w, h), f, row_on_screen, first, screen)
+            x, y = place_beside((w, h), f, row_on_screen, first, screen, last)
         else:
             mouse = NSEvent.mouseLocation()
             pointer = (mouse.x, _primary_h() - mouse.y)
