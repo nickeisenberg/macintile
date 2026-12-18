@@ -9,6 +9,29 @@ from typing import Any
 from macintile.widget.base import Context, Icon, Piece, Widget
 
 
+def size_option(widget: str, option: str, value: object) -> float | None:
+    """A picture's size option (None: not set), checked as the config
+    loads."""
+    if value is None:
+        return None
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise ValueError(
+            f"{widget}: {option} must be a positive number: {value!r}"
+        )
+    return float(value)
+
+
+def default_size(w: Widget) -> float:
+    """A picture's size when none is given: a bit taller than the
+    widget's text."""
+    return round(w.fontsize * 1.25)
+
+
 class Image(Widget):
     """A picture, ``size`` points square (None: a bit taller than the
     widget's ``fontsize``), from one of:
@@ -47,26 +70,33 @@ class Image(Widget):
         kind, value = given[0]
         if not isinstance(value, str) or not value:
             raise ValueError(f"Image: {kind} must be a non-empty string")
-        if size is not None and (
-            isinstance(size, bool)
-            or not isinstance(size, (int, float))
-            or not math.isfinite(size)
-            or size <= 0
-        ):
-            raise ValueError(
-                f"Image: size must be a positive number: {size!r}"
-            )
+        size = size_option("Image", "size", size)
         super().__init__(**kwargs)
         self.kind = kind
         self.value = os.path.expanduser(value) if kind == "file" else value
         self.size = size
 
     def icon(self) -> Icon:
-        size = (
-            self.size if self.size is not None else round(self.fontsize * 1.25)
-        )
+        size = self.size if self.size is not None else default_size(self)
         color = self.foreground if self.kind == "symbol" else None
         return Icon(self.kind, self.value, float(size), color)
 
     def pieces(self, ctx: Context) -> list[Piece]:
         return [Piece(self.value, image=self.icon())]
+
+
+def picture_option(widget: str, option: str, value: object) -> str | None:
+    """An image file option (None: not set), checked as the config
+    loads; ``~`` expanded."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{widget}: {option} must be an image file's path")
+    return os.path.expanduser(value)
+
+
+def picture(w: Widget, path: str, size: float | None) -> Piece:
+    """A piece showing the image file ``path``, ``size`` points square
+    (None: as ``Image``'s default, from ``w``'s fontsize)."""
+    side = size if size is not None else default_size(w)
+    return Piece(path, image=Icon("file", path, float(side)))
