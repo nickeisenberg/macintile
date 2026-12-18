@@ -7,7 +7,13 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from macintile.widget.base import Context, Piece, Widget, to_pieces
+from macintile.widget.base import (
+    Context,
+    Piece,
+    Widget,
+    default_size,
+    to_pieces,
+)
 
 log = logging.getLogger(__name__)
 
@@ -15,7 +21,7 @@ log = logging.getLogger(__name__)
 class GenPollText(Widget):
     """What ``func()`` returns, called every ``update_interval`` seconds:
     a string, a ``Text`` (for colours: ``Text("online", color="#7ec27e")``),
-    a list of them, or None to show nothing.
+    a ``Picture``, a list of them, or None to show nothing.
 
     ``func`` runs in a thread of its own, so a slow one (a command, a
     network call) does not hold macintile up; while it runs, the bar keeps
@@ -56,4 +62,4 @@ class GenPollText(Widget):
         self.changed = True
 
     def pieces(self, ctx: Context) -> list[Piece]:
-        return to_pieces(self.value)
+        return to_pieces(self.value, default_size(self))

@@ -9,19 +9,18 @@ from typing import Any
 from macintile.popup import Entry, Item, Separator
 from macintile.widget.base import (
     Context,
+    Label,
     Piece,
     Widget,
     check_format,
-    icons_option,
-    level_icon,
-)
-from macintile.widget.image import (
-    icon,
-    picture_option,
-    pictures_option,
-    render,
-    size_option,
-    text_option,
+    check_labels_format,
+    default_size,
+    format_pieces,
+    label_option,
+    labels_option,
+    level,
+    thresholds_option,
+    to_pieces,
 )
 
 log = logging.getLogger(__name__)
@@ -43,57 +42,43 @@ def quality(rssi: int) -> float:
 
 
 class Wlan(Widget):
-    """The Wi-Fi state, every ``update_interval`` seconds.
-
-    ``format``: ``{essid}`` the network's name, ``{percent}`` the signal
-    as 0..1 (``{percent:2.0%}`` shows "80%"), ``{rssi}`` the signal in
-    dBm, ``{icon}`` the one of ``icons`` for the signal (the signal cut
-    into as many equal slices as there are icons, the weakest first; ""
-    without ``icons``), ``{image}`` the one of ``images`` (image files,
-    picked by the signal as ``icons`` are; one file: always it), drawn
-    ``image_size`` points square (None: a bit taller than the text);
-    given ``images``, ``format`` defaults to ``"{image}"``: the picture
-    alone. The name needs Location Services permission for
-    macintile (macOS 14 and later); without it ``{essid}`` is empty.
-    ``disconnected_message``: shown when not joined to a network;
-    ``off_message``: when Wi-Fi is off; ``disconnected_image`` and
-    ``off_image`` go where ``{image}`` is in them (given one, its
-    message defaults to ``"{image}"``). ``interface``: e.g. "en0"; None:
-    the default one. A click opens a menu under it: Wi-Fi on or off, the
-    network, its signal, IP address and router, and the Wi-Fi settings
-    (where other networks are joined)."""
+    """The Wi-Fi state, every ``update_interval`` seconds, shown as
+    ``format`` says: ``{essid}`` the network's name, ``{percent}`` the
+    signal as 0..1 (``{percent:2.0%}`` shows "80%"), ``{rssi}`` the
+    signal in dBm, ``{icon}`` the one of ``icons`` (weakest first) for
+    the signal (``thresholds``: where each but the first starts; None:
+    equal slices; "" without ``icons``). The name needs Location
+    Services permission for macintile (macOS 14 and later); without it
+    ``{essid}`` is empty. ``disconnected_message``: shown when not
+    joined to a network; ``off_message``: when Wi-Fi is off. Each of
+    ``icons`` and the messages is a ``Label``: a string, a ``Text`` or a
+    ``Picture``. ``interface``: e.g. "en0"; None: the default one. A
+    click opens a menu under it: Wi-Fi on or off, the network, its
+    signal, IP address and router, and the Wi-Fi settings (where other
+    networks are joined)."""
 
     def __init__(
         self,
         *,
-        format: str | None = None,
-        icons: Sequence[str] = (),
-        disconnected_message: str | None = None,
-        off_message: str | None = None,
+        format: str = "{percent:2.0%}",
+        icons: Sequence[Label] = (),
+        thresholds: Sequence[float] | None = None,
+        disconnected_message: Label = "Disconnected",
+        off_message: Label = "Wi-Fi off",
         interface: str | None = None,
         update_interval: float = 5.0,
-        images: str | Sequence[str] | None = None,
-        disconnected_image: str | None = None,
-        off_image: str | None = None,
-        image_size: float | None = None,
         **kwargs: Any,
     ) -> None:
         super().__init__(**kwargs)
-        self.images = pictures_option("Wlan", "images", images)
-        self.disconnected_image = picture_option(
-            "Wlan", "disconnected_image", disconnected_image
+        self.icons = labels_option("Wlan", "icons", icons)
+        self.thresholds = thresholds_option(
+            "Wlan", "thresholds", thresholds, self.icons
         )
-        self.off_image = picture_option("Wlan", "off_image", off_image)
-        self.image_size = size_option("Wlan", "image_size", image_size)
-        if format is None:
-            format = "{image}" if self.images else "{percent:2.0%}"
-        if disconnected_message is None:
-            disconnected_message = (
-                "{image}" if self.disconnected_image else "Disconnected"
-            )
-        if off_message is None:
-            off_message = "{image}" if self.off_image else "Wi-Fi off"
-        self.format = text_option(
+        self.disconnected_message = label_option(
+            "Wlan", "disconnected_message", disconnected_message
+        )
+        self.off_message = label_option("Wlan", "off_message", off_message)
+        self.format = check_labels_format(
             "Wlan",
             "format",
             check_format(
@@ -104,27 +89,8 @@ class Wlan(Widget):
                 percent=0.5,
                 rssi=-50,
                 icon="x",
-                image="",
             ),
-            "images",
-            self.images,
-        )
-        self.icons = icons_option("Wlan", "icons", icons)
-        self.disconnected_message = text_option(
-            "Wlan",
-            "disconnected_message",
-            disconnected_message,
-            "disconnected_image",
-            self.disconnected_image,
-            formatted=False,
-        )
-        self.off_message = text_option(
-            "Wlan",
-            "off_message",
-            off_message,
-            "off_image",
-            self.off_image,
-            formatted=False,
+            {"icon": self.icons},
         )
         self.interface = interface
         self.update_interval = update_interval
@@ -139,24 +105,20 @@ class Wlan(Widget):
         s = self._status
         if s is None:
             return []
-        size = self.image_size
         if not s.power:
-            return render(self.off_message, icon(self, self.off_image, size))
+            return to_pieces(self.off_message, default_size(self))
         if not s.connected:
-            return render(
-                self.disconnected_message,
-                icon(self, self.disconnected_image, size),
-            )
+            return to_pieces(self.disconnected_message, default_size(self))
         percent = quality(s.rssi)
-        return render(
+        return format_pieces(
             self.format,
-            icon(self, level_icon(self.images, percent) or None, size),
-            fields={
+            {
                 "essid": s.ssid,
                 "percent": percent,
                 "rssi": s.rssi,
-                "icon": level_icon(self.icons, percent),
+                "icon": level(self.icons, percent, self.thresholds),
             },
+            default_size(self),
         )
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:

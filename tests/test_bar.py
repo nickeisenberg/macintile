@@ -30,7 +30,7 @@ from macintile.layout import Columns, MonadTall
 from macintile.native.bar import Fill
 from macintile.native.wifi import WifiStatus
 from macintile.screen import Screen
-from macintile.widget.base import Context, Icon, Piece, Text
+from macintile.widget.base import Context, Icon, Picture, Piece, Text
 
 WHITE = (1.0, 1.0, 1.0, 1.0)
 NO_CTX = cast(Context, None)  # widgets that ignore it
@@ -744,19 +744,10 @@ def test_apple_logo_opens_the_apple_menu():
 
 
 def test_apple_logo_as_a_start_button():
-    logo = widget.AppleLogo(
-        text="{image} Start", image="/flag.png", image_size=20
-    )
-    flag = Icon("file", "/flag.png", 20.0)
-    assert logo.pieces(NO_CTX) == [
-        Piece("/flag.png", image=flag),
-        Piece(" Start"),
-    ]
-    assert widget.AppleLogo(image="/flag.png").pieces(NO_CTX) == [
-        Piece("/flag.png", image=Icon("file", "/flag.png", 16.0))
-    ]
-    with pytest.raises(ValueError, match="image is set, but text"):
-        widget.AppleLogo(text="Start", image="/flag.png")
+    logo = widget.AppleLogo([Picture("/flag.png", size=20), " Start"])
+    assert logo.pieces(NO_CTX) == [pic("/flag.png", 20.0), Piece(" Start")]
+    with pytest.raises(ValueError, match="AppleLogo"):
+        widget.AppleLogo(cast(Any, 5))
 
 
 class FakeMenuBar:
@@ -909,8 +900,7 @@ def test_battery(monkeypatch):
     assert b.pieces(NO_CTX) == [Piece("V 50% 1:35")]
     backend.value = BatteryStatus(0.05, False, False, False, -1)
     b.poll()
-    (low,) = b.pieces(NO_CTX)
-    assert low.text == "V 5% 0:00" and low.color == (1.0, 0.0, 0.0, 1.0)
+    assert b.pieces(NO_CTX) == [Piece("V 5% 0:00")]  # no colour of its own
     backend.value = BatteryStatus(0.7, True, False, True, 30)
     b.poll()
     assert b.pieces(NO_CTX)[0].text.startswith("^ 70%")
@@ -998,11 +988,11 @@ def test_volume(monkeypatch):
     assert v.pieces(NO_CTX) == []
 
 
-def test_level_icon_cuts_the_range_into_equal_slices():
-    from macintile.widget.base import level_icon
+def test_level_cuts_the_range_into_equal_slices():
+    from macintile.widget.base import level
 
     four = ["a", "b", "c", "d"]
-    assert [level_icon(four, f) for f in (0, 0.24, 0.25, 0.5, 0.74, 0.75)] == [
+    assert [level(four, f) for f in (0, 0.24, 0.25, 0.5, 0.74, 0.75)] == [
         "a",
         "a",
         "b",
@@ -1010,10 +1000,43 @@ def test_level_icon_cuts_the_range_into_equal_slices():
         "c",
         "d",
     ]
-    assert level_icon(four, 1.0) == "d"  # the top: the last, not past it
-    assert level_icon(four, 1.5) == "d" and level_icon(four, -0.1) == "a"
-    assert level_icon(["only"], 0.3) == "only"
-    assert level_icon((), 0.5) == ""
+    assert level(four, 1.0) == "d"  # the top: the last, not past it
+    assert level(four, 1.5) == "d" and level(four, -0.1) == "a"
+    assert level(["only"], 0.3) == "only"
+    assert level((), 0.5) == ""
+
+
+def test_level_with_thresholds():
+    from macintile.widget.base import level
+
+    assert [level(["low", "ok"], f, [0.1]) for f in (0, 0.09, 0.1, 1)] == [
+        "low",
+        "low",
+        "ok",
+        "ok",
+    ]
+    three = ["a", "b", "c"]
+    assert [level(three, f, [0.05, 0.6]) for f in (0.01, 0.3, 0.6)] == [
+        "a",
+        "b",
+        "c",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("thresholds", "match"),
+    [
+        ([0.1, 0.2], "need 1"),  # two icons: one threshold
+        ([], "need 1"),
+        ([0.5, 0.2], "rise"),
+        ([0], "between 0 and 1"),
+        ([1.0], "between 0 and 1"),
+        ("0.5", "list of numbers"),
+    ],
+)
+def test_bad_thresholds(thresholds, match):
+    with pytest.raises(ValueError, match=match):
+        widget.Battery(icons=["low", "ok"], thresholds=thresholds)
 
 
 @pytest.mark.parametrize("make", [widget.Battery, widget.Wlan, widget.Volume])
@@ -1039,8 +1062,7 @@ def test_battery_icon(monkeypatch):
     assert b.pieces(NO_CTX) == [Piece("F 100%")]
     backend.value = BatteryStatus(0.05, False, False, False, -1)
     b.poll()
-    (low,) = b.pieces(NO_CTX)  # still drawn in low_foreground
-    assert low.text == "E 5%" and low.color == (1.0, 0.0, 0.0, 1.0)
+    assert b.pieces(NO_CTX) == [Piece("E 5%")]
     # without icons, {icon} is empty
     plain = widget.Battery(format="[{icon}]")
     plain.poll()
@@ -1088,124 +1110,135 @@ def test_volume_icon(monkeypatch):
 
 
 def pic(path, size=16.0, alpha=1.0):
-    """The piece a widget's ``{image}`` becomes (size 16: the default,
-    from the default fontsize 13)."""
+    """The piece a Picture becomes (size 16: the default, from the
+    default fontsize 13)."""
     return Piece(path, image=Icon("file", path, size, None, alpha))
 
 
-def test_render_puts_the_picture_where_image_is():
-    from macintile.widget.image import render
+def test_picture():
+    p = Picture("~/b.png", size=20, alpha=0.5)
+    assert "~" not in p.path and p.size == 20.0 and p.alpha == 0.5
+    assert p == Picture("~/b.png", size=20, alpha=0.5)
+    assert p.faded(0.4).alpha == 0.2
+    for bad in (
+        dict(path=""),
+        dict(path="/b.png", size=0),
+        dict(path="/b.png", size=True),
+        dict(path="/b.png", alpha=1.5),
+    ):
+        with pytest.raises(ValueError, match="Picture"):
+            Picture(**cast(Any, bad))
 
-    sp = Icon("file", "/s.png", 16.0)
-    fields = {"percent": 0.4}
-    assert render("{image}", sp, fields=fields) == [pic("/s.png")]
-    assert render("{image} {percent:2.0%}", sp, fields=fields) == [
-        pic("/s.png"),
+
+def test_format_pieces_puts_labels_where_their_fields_are():
+    from macintile.widget.base import format_pieces
+
+    red = (1.0, 0.0, 0.0, 1.0)
+    b = Picture("/b.png")
+    fields = {"char": b, "percent": 0.4}
+    assert format_pieces("{char}", fields, 16) == [pic("/b.png")]
+    assert format_pieces("{char} {percent:2.0%}", fields, 16) == [
+        pic("/b.png"),
         Piece(" 40%"),
     ]
-    assert render("{percent:2.0%} {image}", sp, fields=fields) == [
+    assert format_pieces("{percent:2.0%} {char}", fields, 16) == [
         Piece("40% "),
-        pic("/s.png"),
+        pic("/b.png"),
     ]
+    fields = {"char": Text("low", color="#f00"), "percent": 0.4}
+    assert format_pieces("[{char}]", fields, 16) == [
+        Piece("["),
+        Piece("low", red),
+        Piece("]"),
+    ]
+
+
+def test_battery_labels(monkeypatch):
+    from macintile.native.battery import BatteryStatus
+    from macintile.widget import battery
+
+    plug, batt = Picture("/plug.png", size=20), Picture("/batt.png", size=20)
+    backend = FakeBattery(BatteryStatus(0.3, False, False, False, 95))
+    monkeypatch.setattr(battery, "_backend", backend)
+    b = widget.Battery(
+        format="{char}",
+        charge_char=plug,
+        full_char=plug,
+        not_charging_char=plug,
+        discharge_char=batt,
+    )
+    b.poll()
+    assert b.pieces(NO_CTX) == [pic("/batt.png", 20.0)]  # on battery
+    for status in (
+        BatteryStatus(0.3, True, False, True, 60),  # charging
+        BatteryStatus(1.0, False, True, True, -1),  # full
+        BatteryStatus(0.8, False, False, True, -1),  # held at 80%
+    ):
+        backend.value = status
+        b.poll()
+        assert b.pieces(NO_CTX) == [pic("/plug.png", 20.0)]
+
+
+def test_battery_icons_by_level_with_thresholds(monkeypatch):
+    from macintile.native.battery import BatteryStatus
+    from macintile.widget import battery
+
     red = (1.0, 0.0, 0.0, 1.0)
-    assert render("a {image} b", sp, red) == [  # plain text
-        Piece("a ", red),
-        pic("/s.png"),
-        Piece(" b", red),
-    ]
-    assert render("vol {percent:2.0%}", None, fields=fields) == [
-        Piece("vol 40%")
-    ]
+    backend = FakeBattery(BatteryStatus(0.05, False, False, False, 10))
+    monkeypatch.setattr(battery, "_backend", backend)
+    b = widget.Battery(
+        format="{icon} {percent:2.0%}",
+        icons=[Text("low", color="#f00"), Picture("/ok.png")],
+        thresholds=[0.1],
+    )
+    b.poll()
+    assert b.pieces(NO_CTX) == [Piece("low", red), Piece(" 5%")]
+    backend.value = BatteryStatus(0.5, False, False, False, 100)
+    b.poll()
+    assert b.pieces(NO_CTX) == [pic("/ok.png"), Piece(" 50%")]
 
 
-def test_volume_image(monkeypatch):
+def test_a_field_holding_a_picture_takes_no_format_spec():
+    with pytest.raises(ValueError, match=r"\{char\} may hold"):
+        widget.Battery(format="{char:>3}", charge_char=Picture("/p.png"))
+    with pytest.raises(ValueError, match=r"\{icon\} may hold"):
+        widget.Volume(format="{icon!r}", icons=[Text("x")])
+    widget.Battery(format="{char:>3}")  # text only: fine
+    with pytest.raises(ValueError, match="charge_char"):
+        widget.Battery(charge_char=cast(Any, 3))
+
+
+def test_volume_labels(monkeypatch):
     from macintile.native.volume import VolumeStatus
     from macintile.widget import volume
 
     backend = FakeBattery(VolumeStatus(0.4, False))
     monkeypatch.setattr(volume, "_backend", backend)
-    # an image alone: format defaults to "{image}"
-    v = widget.Volume(image="~/s.png", mute_image="/m.png", image_size=20)
-    home = v.image
-    assert home is not None and "~" not in home
+    v = widget.Volume(
+        format="{icon}",
+        icons=[Picture("/s.png", size=20)],
+        mute_message=Picture("/m.png", size=20),
+    )
     v.poll()
-    assert v.pieces(NO_CTX) == [pic(home, 20.0)]
+    assert v.pieces(NO_CTX) == [pic("/s.png", 20.0)]
     backend.value = VolumeStatus(0.4, True)
     v.poll()
     assert v.pieces(NO_CTX) == [pic("/m.png", 20.0)]
-    # the picture, then the text
-    backend.value = VolumeStatus(0.4, False)
-    v = widget.Volume(image="/s.png", format="{image} {percent:2.0%}")
-    v.poll()
-    assert v.pieces(NO_CTX) == [pic("/s.png"), Piece(" 40%")]
-    # muted without a mute_image: the text, as before
-    backend.value = VolumeStatus(0.4, True)
-    v.poll()
-    assert v.pieces(NO_CTX) == [Piece("muted")]
-    # an empty text shows nothing, even with a picture
-    v = widget.Volume(image="/s.png", mute_image="/m.png", mute_message="")
-    v.poll()
-    assert v.pieces(NO_CTX) == []
+    hidden = widget.Volume(mute_message="")  # an empty text: nothing
+    hidden.poll()
+    assert hidden.pieces(NO_CTX) == []
 
 
-def test_an_image_without_its_place_or_a_place_without_its_image_fails():
-    with pytest.raises(ValueError, match="image is set, but format"):
-        widget.Volume(image="/s.png", format="{percent:2.0%}")
-    with pytest.raises(ValueError, match=r"has \{image\}, but image"):
-        widget.Volume(format="{image} {percent:2.0%}")
-    with pytest.raises(ValueError, match="mute_image is set, but"):
-        widget.Volume(mute_image="/m.png", mute_message="muted")
-    with pytest.raises(ValueError, match="image_size"):
-        widget.Volume(image="/s.png", image_size=-1)
-    with pytest.raises(ValueError, match="mute_image"):
-        widget.Volume(mute_image="")
-    with pytest.raises(ValueError, match="images is set, but format"):
-        widget.Battery(images=["/e.png"], format="{percent:2.0%}")
-    with pytest.raises(ValueError, match="charge_image needs images"):
-        widget.Battery(charge_image="/c.png", format="{percent:2.0%}")
-    with pytest.raises(ValueError, match="off_image is set, but"):
-        widget.Wlan(off_image="/o.png", off_message="off")
-    with pytest.raises(ValueError, match="image is set, but text"):
-        widget.VPN(image="/v.png", text="VPN")
-    with pytest.raises(ValueError, match="disconnected_image or image"):
-        widget.VPN(disconnected_text="{image} off")
-
-
-def test_battery_images(monkeypatch):
-    from macintile.native.battery import BatteryStatus
-    from macintile.widget import battery
-
-    backend = FakeBattery(BatteryStatus(0.3, False, False, False, 95))
-    monkeypatch.setattr(battery, "_backend", backend)
-    b = widget.Battery(
-        images=["/e.png", "/l.png", "/h.png", "/f.png"],
-        charge_image="/c.png",
-        format="{image} {percent:2.0%}",
-    )
-    b.poll()
-    assert b.pieces(NO_CTX) == [pic("/l.png"), Piece(" 30%")]
-    backend.value = BatteryStatus(0.05, False, False, False, 10)
-    b.poll()
-    red = (1.0, 0.0, 0.0, 1.0)
-    assert b.pieces(NO_CTX) == [pic("/e.png"), Piece(" 5%", red)]  # low
-    backend.value = BatteryStatus(0.3, True, False, True, 60)
-    b.poll()
-    assert b.pieces(NO_CTX) == [pic("/c.png"), Piece(" 30%")]  # charging
-    one = widget.Battery(images="/b.png")  # one file: always it
-    one.poll()
-    assert one.pieces(NO_CTX) == [pic("/b.png")]
-
-
-def test_wlan_images(monkeypatch):
+def test_wlan_labels(monkeypatch):
     from macintile.widget import wlan
 
     backend = FakeWifi(WifiStatus(True, True, "home", -60))
     monkeypatch.setattr(wlan, "_backend", backend)
     w = widget.Wlan(
-        images=["/1.png", "/2.png"],
-        disconnected_image="/d.png",
-        off_image="/o.png",
-        off_message="{image} off",
+        format="{icon}",
+        icons=[Picture("/1.png"), Picture("/2.png")],
+        disconnected_message=Picture("/d.png"),
+        off_message=Picture("/o.png"),
     )
     w.poll()
     assert w.pieces(NO_CTX) == [pic("/2.png")]  # 80%: the strong one
@@ -1214,7 +1247,14 @@ def test_wlan_images(monkeypatch):
     assert w.pieces(NO_CTX) == [pic("/d.png")]
     backend.value = WifiStatus(False, False, "", 0)
     w.poll()
-    assert w.pieces(NO_CTX) == [pic("/o.png"), Piece(" off")]
+    assert w.pieces(NO_CTX) == [pic("/o.png")]
+
+
+def test_textbox_and_genpolltext_show_pictures():
+    t = widget.TextBox([Picture("/a.png"), " hi"])
+    assert t.pieces(NO_CTX) == [pic("/a.png"), Piece(" hi")]
+    with pytest.raises(ValueError, match="TextBox"):
+        widget.TextBox(cast(Any, [1]))
 
 
 def test_control_center_shows_settings_pages():

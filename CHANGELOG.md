@@ -4,14 +4,25 @@ macintile master branch:
         image file (`filename`), an app's own colour icon (`app`, by
         name, bundle id or path) or an SF Symbol (`symbol`); with
         `mouse_callbacks` it is a button, e.g. a quick-launch icon
-      - pictures in `Volume`, `Battery`, `Wlan`, `VPN` and `AppleLogo`: an image
-        file goes where `{image}` is in the widget's text (given only
-        the picture, the text defaults to `"{image}"`), with one for
-        each state (`mute_image`, `charge_image`, `disconnected_image`,
-        `off_image`) and, for `Battery` and `Wlan`, `images` by level;
-        a VPN that is off without a `disconnected_image` shows its
-        `image` faded. A picture without an `{image}`, or the reverse,
-        fails the config; an empty text shows nothing in that state
+      - `Label`: wherever a widget shows something, it takes a string,
+        a `Text` (its own colours) or a new `Picture` (an image file,
+        `size`, `alpha`), drawn where its field is in `format`:
+        `Battery`'s `*_char` and `icons`, `Volume`'s and `Wlan`'s
+        `icons` and messages, `VPN`'s `text` and `disconnected_text` (a
+        `Picture` faded while off), `TextBox` and `AppleLogo` (a
+        `Label` or a list of them: `[Picture("flag.png"), " Start"]`),
+        and what a `GenPollText` function returns
+      - `thresholds` for `Battery`, `Volume` and `Wlan`: where each of
+        `icons` but the first starts (`icons=[low, ok],
+        thresholds=[0.1]`), in place of equal slices
+    * changes
+      - `Battery`'s `low_percentage` and `low_foreground` are gone: for a
+        low warning, give `icons` a `Text` in its own colour (or a
+        `Picture`) below a `thresholds` value
+      - `VPN`'s `connected_foreground` and `disconnected_foreground` are
+        gone: give `text` and `disconnected_text` as `Text` in their
+        colours; `disconnected_text` defaults to `text`, so a VPN that
+        is off no longer turns red unless told to
     * bugfixes
       - a submenu of a menu on a bottom bar (e.g. the Apple menu's
         Recent Items) opens up from its line, as the menu does, and

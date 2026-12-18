@@ -2,52 +2,36 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
-from macintile.widget.base import Context, Piece, Widget
-from macintile.widget.image import (
-    icon,
-    picture_option,
-    render,
-    size_option,
-    text_option,
+from macintile.widget.base import (
+    Context,
+    Label,
+    Piece,
+    Widget,
+    content_option,
+    default_size,
+    to_pieces,
 )
 
 
 class AppleLogo(Widget):
     """The Apple logo; a click opens the Apple menu (About This Mac,
     System Settings, Sleep, ...) under it, as the logo in the menu bar
-    does. ``text``: what it shows (U+F8FF, the logo in Apple's fonts).
-    ``image``: an image file drawn where ``{image}`` is in ``text``
-    (given ``image``, ``text`` defaults to ``"{image}"``), e.g. a Start
-    button: ``AppleLogo(text="{image} Start", image="flag.png")``, one
-    widget, so its menu opens under the whole of it; ``image_size``
-    points square (None: a bit taller than the text)."""
+    does. ``text``: what it shows (U+F8FF, the logo in Apple's fonts): a
+    ``Label`` (a string, a ``Text`` or a ``Picture``) or a list of them,
+    e.g. a Start button, ``[Picture("flag.png"), " Start"]``: one
+    widget, so its menu opens under the whole of it."""
 
     def __init__(
-        self,
-        text: str | None = None,
-        *,
-        image: str | None = None,
-        image_size: float | None = None,
-        **kwargs: Any,
+        self, text: Label | Sequence[Label] = "", **kwargs: Any
     ) -> None:
         super().__init__(**kwargs)
-        self.image = picture_option("AppleLogo", "image", image)
-        self.image_size = size_option("AppleLogo", "image_size", image_size)
-        if text is None:
-            text = "{image}" if self.image else ""
-        self.text = text_option(
-            "AppleLogo",
-            "text",
-            str(text),
-            "image",
-            self.image,
-            formatted=False,
-        )
+        self.text = content_option("AppleLogo", "text", text)
 
     def pieces(self, ctx: Context) -> list[Piece]:
-        return render(self.text, icon(self, self.image, self.image_size))
+        return to_pieces(self.text, default_size(self))
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1:

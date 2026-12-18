@@ -15,8 +15,14 @@ changes.
 from __future__ import annotations
 
 import logging
+import math
+import os
+import re
+from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
+from string import Formatter
 from typing import Any, NamedTuple
 
 from macintile import color
@@ -103,19 +109,87 @@ class Text:
         return f"Text({self.text!r})"
 
 
-def to_pieces(value: object) -> list[Piece]:
-    """What a function gave the bar, as pieces: a string, a ``Text``, a
-    list of those, or None (nothing). Anything else raises TypeError."""
+class Picture:
+    """An image file, shown wherever a widget shows text (a ``Label``):
+    ``Picture("~/icons/battery.png", size=20)``. ``size``: points square
+    (None: a bit taller than the widget's text); ``alpha``: how opaque,
+    0..1. A bad one fails here, where the Picture is made."""
+
+    def __init__(
+        self,
+        path: str,
+        *,
+        size: float | None = None,
+        alpha: float = 1.0,
+    ) -> None:
+        if not isinstance(path, str) or not path:
+            raise ValueError(f"Picture: path must be an image file: {path!r}")
+        if size is not None and (
+            isinstance(size, bool)
+            or not isinstance(size, (int, float))
+            or not math.isfinite(size)
+            or size <= 0
+        ):
+            raise ValueError(
+                f"Picture: size must be a positive number: {size!r}"
+            )
+        if (
+            isinstance(alpha, bool)
+            or not isinstance(alpha, (int, float))
+            or not 0 <= alpha <= 1
+        ):
+            raise ValueError(f"Picture: alpha must be 0..1: {alpha!r}")
+        self.path = os.path.expanduser(path)
+        self.size = None if size is None else float(size)
+        self.alpha = float(alpha)
+
+    def faded(self, alpha: float) -> Picture:
+        """This picture, ``alpha`` times as opaque."""
+        return Picture(self.path, size=self.size, alpha=self.alpha * alpha)
+
+    def piece(self, default_size: float) -> Piece:
+        side = self.size if self.size is not None else default_size
+        return Piece(
+            self.path,
+            image=Icon("file", self.path, side, None, self.alpha),
+        )
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Picture) and (
+            (self.path, self.size, self.alpha)
+            == (other.path, other.size, other.alpha)
+        )
+
+    def __hash__(self) -> int:
+        return hash((self.path, self.size, self.alpha))
+
+    def __repr__(self) -> str:
+        return f"Picture({self.path!r})"
+
+
+# What a widget shows in one place: text, text in its own colours, or a
+# picture.
+Label = str | Text | Picture
+
+
+def to_pieces(value: object, default_size: float = 16.0) -> list[Piece]:
+    """What a widget shows, as pieces: a ``Label`` (a string, a ``Text``
+    or a ``Picture``), a list of them, or None (nothing); a Picture
+    without a size is ``default_size`` points. Anything else raises
+    TypeError."""
     if value is None:
         return []
     if isinstance(value, str):
         return [Piece(value)] if value else []
     if isinstance(value, Text):
         return [value.piece()] if value.text else []
+    if isinstance(value, Picture):
+        return [value.piece(default_size)]
     if isinstance(value, (list, tuple)):
-        return [p for v in value for p in to_pieces(v)]
+        return [p for v in value for p in to_pieces(v, default_size)]
     raise TypeError(
-        f"expected a string, a Text or a list of them, not {value!r}"
+        "expected a string, a Text, a Picture or a list of them, "
+        f"not {value!r}"
     )
 
 
@@ -285,28 +359,148 @@ def optional_colour(widget: str, option: str, value: object) -> RGBA | None:
     return None if value is None else colour_option(widget, option, value)
 
 
-def icons_option(widget: str, option: str, value: object) -> tuple[str, ...]:
-    """A list of icons (any text), lowest level first, checked as the
-    config loads; for ``level_icon``."""
+def default_size(w: Widget) -> float:
+    """A picture's size when none is given: a bit taller than the
+    widget's text."""
+    return round(w.fontsize * 1.25)
+
+
+def label_option(widget: str, option: str, value: object) -> Label:
+    """A ``Label`` option (a string, a ``Text`` or a ``Picture``),
+    checked as the config loads."""
+    if not isinstance(value, (str, Text, Picture)):
+        raise ValueError(
+            f"{widget}: {option} must be a string, a Text or a Picture: "
+            f"{value!r}"
+        )
+    return value
+
+
+def labels_option(
+    widget: str, option: str, value: object
+) -> tuple[Label, ...]:
+    """A list of ``Label`` s, lowest level first (``icons``), checked as
+    the config loads."""
+    if isinstance(value, (str, Text, Picture)) or not isinstance(
+        value, Sequence
+    ):
+        raise ValueError(
+            f"{widget}: {option} must be a list (strings, Texts or "
+            f"Pictures), lowest level first: {value!r}"
+        )
+    return tuple(label_option(widget, option, v) for v in value)
+
+
+def content_option(
+    widget: str, option: str, value: object
+) -> Label | tuple[Label, ...]:
+    """What a widget shows as it is: a ``Label`` or a list of them (a
+    picture, then text, ...), checked as the config loads."""
+    if isinstance(value, (list, tuple)):
+        return tuple(label_option(widget, option, v) for v in value)
+    return label_option(widget, option, value)
+
+
+def thresholds_option(
+    widget: str, option: str, value: object, icons: Sequence[Any]
+) -> tuple[float, ...] | None:
+    """Where each of ``icons`` but the first starts (0..1, rising), one
+    fewer than ``icons``; None: equal slices. Checked as the config
+    loads."""
+    if value is None:
+        return None
     if isinstance(value, str) or not isinstance(value, Sequence):
         raise ValueError(
-            f"{widget}: {option} must be a list of strings, "
-            f"lowest level first: {value!r}"
+            f"{widget}: {option} must be a list of numbers 0..1: {value!r}"
         )
-    for icon in value:
-        if not isinstance(icon, str):
-            raise ValueError(f"{widget}: {option}: not a string: {icon!r}")
-    return tuple(value)
+    out = []
+    for v in value:
+        if (
+            isinstance(v, bool)
+            or not isinstance(v, (int, float))
+            or not 0 < v < 1
+        ):
+            raise ValueError(
+                f"{widget}: {option}: {v!r} is not a number between 0 and 1"
+            )
+        out.append(float(v))
+    if any(b <= a for a, b in pairwise(out)):
+        raise ValueError(f"{widget}: {option} must rise: {list(value)!r}")
+    if len(out) != max(0, len(icons) - 1):
+        raise ValueError(
+            f"{widget}: {option} has {len(out)} value(s); {len(icons)} "
+            f"icons need {max(0, len(icons) - 1)}, where each but the "
+            "first starts"
+        )
+    return tuple(out)
 
 
-def level_icon(icons: Sequence[str], fraction: float) -> str:
-    """The icon for ``fraction`` (0..1): 0..1 cut into as many equal
-    slices as there are ``icons``, the lowest first (4 icons: below 25%,
-    below 50%, below 75%, the rest). "" with no icons."""
+def level(
+    icons: Sequence[Label],
+    fraction: float,
+    thresholds: Sequence[float] | None = None,
+) -> Label:
+    """The one of ``icons`` for ``fraction`` (0..1), the lowest first:
+    ``thresholds`` says where each but the first starts; None: 0..1 cut
+    into equal slices (4 icons: below 25%, below 50%, below 75%, the
+    rest). "" with no icons."""
     if not icons:
         return ""
-    n = len(icons)
-    return icons[max(0, min(n - 1, int(fraction * n)))]
+    if thresholds is None:
+        n = len(icons)
+        return icons[max(0, min(n - 1, int(fraction * n)))]
+    return icons[bisect_right(thresholds, fraction)]
+
+
+def check_labels_format(
+    widget: str,
+    option: str,
+    fmt: str,
+    labels: dict[str, Sequence[Label]],
+) -> str:
+    """``fmt``, a format option already checked (``check_format``),
+    checked against the ``Label`` s its fields may hold: a field that
+    may hold a Text or a Picture can't take a format spec or conversion
+    (``{char:>3}``): it is not text to pad."""
+    for _, name, spec, conversion in Formatter().parse(fmt):
+        if name is None or not (spec or conversion):
+            continue
+        held = labels.get(name, ())
+        if any(not isinstance(v, str) for v in held):
+            raise ValueError(
+                f"{widget}: {option} {fmt!r}: {{{name}}} may hold a Text or "
+                "a Picture, which take no format spec"
+            )
+    return fmt
+
+
+_MARK = re.compile(r"\x00(\d+)\x00")
+
+
+def format_pieces(
+    fmt: str,
+    fields: dict[str, Any],
+    default_size: float,
+) -> list[Piece]:
+    """``fmt`` filled in with ``fields`` as pieces: a field holding a
+    ``Text`` or a ``Picture`` becomes its own piece, where the field
+    is; the text around it the widget's own."""
+    objects: list[Text | Picture] = []
+    values = {}
+    for name, v in fields.items():
+        if isinstance(v, (Text, Picture)):
+            values[name] = f"\x00{len(objects)}\x00"
+            objects.append(v)
+        else:
+            values[name] = v
+    parts = _MARK.split(fmt.format(**values))
+    out: list[Piece] = []
+    for i, part in enumerate(parts):
+        if i % 2:
+            out += to_pieces(objects[int(part)], default_size)
+        elif part:
+            out.append(Piece(part))
+    return out
 
 
 def check_format(widget: str, option: str, fmt: object, **fields: Any) -> str:

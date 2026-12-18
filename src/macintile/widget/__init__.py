@@ -3,7 +3,7 @@
 
 from macintile.widget.applelogo import AppleLogo
 from macintile.widget.appmenu import AppMenu
-from macintile.widget.base import Text, Widget
+from macintile.widget.base import Label, Picture, Text, Widget
 from macintile.widget.battery import Battery
 from macintile.widget.clock import Clock
 from macintile.widget.controlcenter import ControlCenter
@@ -30,6 +30,8 @@ __all__ = [
     "GenPollText",
     "GroupBox",
     "Image",
+    "Label",
+    "Picture",
     "Sep",
     "Spacer",
     "Text",
