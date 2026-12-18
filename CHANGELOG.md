@@ -11,7 +11,7 @@ macintile master branch:
         `off_image`) and, for `Battery` and `Wlan`, `images` by level;
         a VPN that is off without a `disconnected_image` shows its
         `image` faded. A picture without an `{image}`, or the reverse,
-        fails the config
+        fails the config; an empty text shows nothing in that state
 
 macintile 0.7.0, released 2026-12-17:
     * features
