@@ -89,6 +89,23 @@ def restart() -> None:
         reload_agent()
 
 
+def is_service_process() -> bool:
+    """Whether this process is the one launchd runs for the service."""
+    return os.environ.get("XPC_SERVICE_NAME") == LABEL
+
+
+def restart_from_service() -> None:
+    """From the service's own process: have launchd restart it. Doesn't
+    wait, since launchd stops this process (through the run loop) first."""
+    subprocess.Popen(
+        ["launchctl", "kickstart", "-k", _target()],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
 def status() -> Status:
     printed = _launchctl("print", _target(), check=False)
     loaded = printed.returncode == 0
