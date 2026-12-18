@@ -571,7 +571,10 @@ widget.Volume(
     mute_message=Picture("~/icons/speaker-muted.png"),
 )
 widget.VPN(text=Picture("~/icons/lock.png"))  # faded while off
-widget.VPN(text=Text("VPN", color="#7ec27e"), disconnected_text=Text("VPN", color="#c25670"))
+widget.VPN(
+    text=Text("VPN", color="#7ec27e"),
+    disconnected_text=Text("VPN", color="#c25670"),
+)
 widget.AppleLogo([Picture("~/icons/flag.png"), " Start"])
 ```
 
