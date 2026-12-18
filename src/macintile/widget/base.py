@@ -16,8 +16,6 @@ from __future__ import annotations
 
 import logging
 import math
-import os
-import re
 from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -25,7 +23,7 @@ from itertools import pairwise
 from string import Formatter
 from typing import Any, NamedTuple
 
-from macintile import color
+from macintile import color, paths
 from macintile.color import RGBA
 from macintile.decoration import Decoration
 from macintile.popupstyle import PopupStyle
@@ -111,7 +109,8 @@ class Text:
 
 class Picture:
     """An image file, shown wherever a widget shows text (a ``Label``):
-    ``Picture("~/icons/battery.png", size=20)``. ``size``: points square
+    ``Picture("~/icons/battery.png", size=20)``; a relative path is from
+    the config's folder. ``size``: points square
     (None: a bit taller than the widget's text); ``alpha``: how opaque,
     0..1. A bad one fails here, where the Picture is made."""
 
@@ -139,7 +138,7 @@ class Picture:
             or not 0 <= alpha <= 1
         ):
             raise ValueError(f"Picture: alpha must be 0..1: {alpha!r}")
-        self.path = os.path.expanduser(path)
+        self.path = paths.resolve(path)
         self.size = None if size is None else float(size)
         self.alpha = float(alpha)
 
@@ -474,9 +473,6 @@ def check_labels_format(
     return fmt
 
 
-_MARK = re.compile(r"\x00(\d+)\x00")
-
-
 def format_pieces(
     fmt: str,
     fields: dict[str, Any],
@@ -484,22 +480,29 @@ def format_pieces(
 ) -> list[Piece]:
     """``fmt`` filled in with ``fields`` as pieces: a field holding a
     ``Text`` or a ``Picture`` becomes its own piece, where the field
-    is; the text around it the widget's own."""
-    objects: list[Text | Picture] = []
-    values = {}
-    for name, v in fields.items():
-        if isinstance(v, (Text, Picture)):
-            values[name] = f"\x00{len(objects)}\x00"
-            objects.append(v)
-        else:
-            values[name] = v
-    parts = _MARK.split(fmt.format(**values))
+    is; the text around it the widget's own. Built from ``fmt`` 's
+    parts, so no field's text (a network's name) can be taken for
+    anything but text."""
+    f = Formatter()
     out: list[Piece] = []
-    for i, part in enumerate(parts):
-        if i % 2:
-            out += to_pieces(objects[int(part)], default_size)
-        elif part:
-            out.append(Piece(part))
+    text = ""
+    for literal, name, spec, conversion in f.parse(fmt):
+        text += literal
+        if name is None:
+            continue
+        value, _ = f.get_field(name, (), fields)
+        if isinstance(value, (Text, Picture)):
+            if text:
+                out.append(Piece(text))
+                text = ""
+            out += to_pieces(value, default_size)
+            continue
+        value = f.convert_field(value, conversion)
+        if spec and "{" in spec:  # a nested field: {percent:{width}}
+            spec = f.vformat(spec, (), fields)
+        text += f.format_field(value, spec or "")
+    if text:
+        out.append(Piece(text))
     return out
 
 

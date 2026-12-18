@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import math
-import os
 from typing import Any
 
+from macintile import paths
 from macintile.widget.base import Context, Icon, Piece, Widget, default_size
 
 
@@ -31,7 +31,8 @@ class Image(Widget):
     widget's ``fontsize``), from one of:
 
     - ``filename``: an image file (png, icns, pdf, svg, ...), as qtile's
-      ``Image``; ``~`` is expanded
+      ``Image``; ``~`` is expanded, a relative path is from the config's
+      folder
     - ``app``: an app's own colour icon, by its name ("Safari"), bundle
       id ("com.apple.Safari") or path ("/Applications/Safari.app")
     - ``symbol``: an SF Symbol by name ("wifi"), in the widget's
@@ -67,7 +68,7 @@ class Image(Widget):
         size = size_option("Image", "size", size)
         super().__init__(**kwargs)
         self.kind = kind
-        self.value = os.path.expanduser(value) if kind == "file" else value
+        self.value = paths.resolve(value) if kind == "file" else value
         self.size = size
 
     def icon(self) -> Icon:

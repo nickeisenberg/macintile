@@ -32,6 +32,7 @@ from macintile.native import (
     skylight,
     wallpaper,
 )
+from macintile.native import image as native_image
 from macintile.native import popup as native_popup
 from macintile.native.apps import AppTracker
 from macintile.native.border import Border
@@ -290,6 +291,7 @@ class WindowManager:
             log.error("config reload failed, keeping the old one: %s", e)
             return
         self.config = new
+        native_image.clear()  # pictures changed on disk: read again
         self.keymap = confreader.build_keymap(new.keys)
         if self._hotkeys is not None:
             self._hotkeys.keymap = self.keymap
