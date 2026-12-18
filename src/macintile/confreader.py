@@ -47,11 +47,13 @@ class Config:
 
 def _load_module(path: Path | None) -> ModuleType:
     if path is None:
+        paths.set_config_dir(None)
         name = "macintile.default_config"
         if name in sys.modules:
             return importlib.reload(sys.modules[name])
         return importlib.import_module(name)
     directory = str(path.parent)
+    paths.set_config_dir(path.parent)  # relative pictures: from here
     if directory not in sys.path:
         sys.path.insert(0, directory)  # let the config import its own helpers
     spec = importlib.util.spec_from_file_location(

@@ -5,11 +5,17 @@ from __future__ import annotations
 from collections.abc import Collection
 from typing import Any
 
-from macintile.widget.base import Label, Picture, Text, label_option
+from macintile.widget.base import (
+    Context,
+    Label,
+    Piece,
+    Text,
+    label_option,
+)
 from macintile.widget.generic_poll_text import GenPollText
 
-# how opaque a ``text`` that is a Picture is while off, with no
-# ``disconnected_text`` of its own
+# how opaque ``text`` is while off, with no ``disconnected_text`` of its
+# own
 FADED = 0.4
 # ``text`` when not given: "VPN" in green
 DEFAULT_TEXT = Text("VPN", color="#7ec27e")
@@ -29,9 +35,9 @@ class VPN(GenPollText):
     seconds in a thread of its own: ``text`` when it is,
     ``disconnected_text`` when not; each a ``Label``: a string (in the
     widget's ``foreground``), a ``Text`` (its own colours) or a
-    ``Picture``. ``disconnected_text`` None: the same as ``text``, a
-    Picture faded. Give it a ``mouse_callbacks`` to open the VPN
-    client, e.g. a VPN client's menu bar item with
+    ``Picture``. ``disconnected_text`` None: ``text`` faded (its colours
+    and pictures ``FADED`` as opaque). Give it a ``mouse_callbacks`` to
+    open the VPN client, e.g. a VPN client's menu bar item with
     ``lazy.open_menu_bar_item(...)``.
 
     What counts as connected:
@@ -80,14 +86,10 @@ class VPN(GenPollText):
         if not all(isinstance(e, str) for e in exclude):
             raise ValueError(f"VPN: exclude must be names: {exclude!r}")
         self.text = label_option("VPN", "text", text)
-        if disconnected_text is None:
-            disconnected_text = (
-                self.text.faded(FADED)
-                if isinstance(self.text, Picture)
-                else self.text
-            )
-        self.disconnected_text = label_option(
-            "VPN", "disconnected_text", disconnected_text
+        self.disconnected_text = (
+            None
+            if disconnected_text is None
+            else label_option("VPN", "disconnected_text", disconnected_text)
         )
         self.interface = interface
         self.exclude = frozenset(exclude)
@@ -104,4 +106,29 @@ class VPN(GenPollText):
                 service=self.service,
             )
         )
-        return self.text if self.connected else self.disconnected_text
+        if self.connected or self.disconnected_text is None:
+            return self.text
+        return self.disconnected_text
+
+    def pieces(self, ctx: Context) -> list[Piece]:
+        pieces = super().pieces(ctx)
+        if self.connected is False and self.disconnected_text is None:
+            return [self._faded(p) for p in pieces]
+        return pieces
+
+    def _faded(self, p: Piece) -> Piece:
+        """``p`` drawn ``FADED`` as opaque: its colour (or the widget's
+        foreground), its background, its picture."""
+
+        def fade(rgba: Any) -> Any:
+            r, g, b, a = rgba
+            return (r, g, b, a * FADED)
+
+        if p.image is not None:
+            return p._replace(
+                image=p.image._replace(alpha=p.image.alpha * FADED)
+            )
+        return p._replace(
+            color=fade(p.color or self.foreground),
+            background=None if p.background is None else fade(p.background),
+        )

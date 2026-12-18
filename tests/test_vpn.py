@@ -205,8 +205,10 @@ def test_vpn_widget(monkeypatch):
     ]
     backend.value = False
     wait_for(w)
-    # no disconnected_text: the same as text
-    assert w.pieces(NO_CTX) == [Piece("VPN", GREEN)]
+    # no disconnected_text: text, faded
+    assert GREEN is not None
+    r, g, b, a = GREEN
+    assert w.pieces(NO_CTX) == [Piece("VPN", (r, g, b, a * vpn_widget.FADED))]
 
     w = widget.VPN(
         text=Text("on", color="#f00"),
@@ -214,10 +216,19 @@ def test_vpn_widget(monkeypatch):
     )
     wait_for(w)
     assert w.pieces(NO_CTX) == [Piece("off", RED)]
-    w = widget.VPN(text="on")  # a string: the widget's foreground
+    w = widget.VPN(text="on", foreground="#ffffff")  # a string
     backend.value = True
     wait_for(w)
-    assert w.pieces(NO_CTX) == [Piece("on")]
+    assert w.pieces(NO_CTX) == [Piece("on")]  # the widget's foreground
+    backend.value = False
+    wait_for(w)
+    faded = (1.0, 1.0, 1.0, vpn_widget.FADED)
+    assert w.pieces(NO_CTX) == [Piece("on", faded)]
+    w = widget.VPN(text=Text("on", color="#ffffff", background="#000000"))
+    wait_for(w)
+    assert w.pieces(NO_CTX) == [
+        Piece("on", faded, (0.0, 0.0, 0.0, vpn_widget.FADED))
+    ]
 
 
 def test_vpn_widget_keeps_mouse_callbacks():

@@ -2,7 +2,9 @@
 as an NSImage once, then kept, and drawn into a square on a flipped view.
 
 An image that can't be loaded (no such file, no such app or symbol) is
-logged once and drawn as nothing; its room in the bar stays.
+logged once and drawn as nothing; its room in the bar stays. ``clear``
+forgets them all (a config reload), so a changed or new file is read
+again.
 """
 
 from __future__ import annotations
@@ -68,6 +70,11 @@ def _load(icon: Icon) -> Any:
             )
         return image.imageWithSymbolConfiguration_(config)
     return None
+
+
+def clear() -> None:
+    """Forget every loaded image, and every one that failed."""
+    _images.clear()
 
 
 def image(icon: Icon) -> Any:

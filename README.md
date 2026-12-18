@@ -575,8 +575,10 @@ widget.VPN(text=Text("VPN", color="#7ec27e"), disconnected_text=Text("VPN", colo
 widget.AppleLogo([Picture("~/icons/flag.png"), " Start"])
 ```
 
-`Picture(path, size=None, alpha=1.0)`: `size` in points, square
-(None: a bit taller than the text), `alpha` how opaque, 0..1. A field
+`Picture(path, size=None, alpha=1.0)`: `path` an image file (`~`
+allowed; a relative one is from the config's folder), `size` in points,
+square (None: a bit taller than the text), `alpha` how opaque, 0..1. A
+config reload reads changed pictures again. A field
 that may hold a `Text` or a `Picture` takes no format spec
 (`{char:>3}`), and fails the config if given one. An empty string
 shows nothing.
@@ -598,7 +600,7 @@ shows nothing.
 | `Volume` | the output volume: `format` with `{percent}` (0..1) and `{icon}` (one of `icons` by the volume), `mute_message` (a `Label`) while muted; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
 | `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{icon}` (one of `icons` by the charge), `{hour}` and `{min}` (to empty, or to full while charging); the `*_char` are `Label`s: `charge_char` while charging, `discharge_char` on battery, `full_char` full on power, `not_charging_char` on power but not charging (held, e.g. at 80%); a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
 | `ControlCenter` | `text` (default `☰`); a click opens a menu of System Settings pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control Center |
-| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (a `Label`, default `Text("VPN", color="#7ec27e")`) when it is, `disconnected_text` when not (default: `text`, a `Picture` faded). Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
+| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (a `Label`, default `Text("VPN", color="#7ec27e")`) when it is, `disconnected_text` when not (default: `text`, faded). Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
 
 `Wlan`, `Volume` and `Battery` take `icons`, a list of `Label`s lowest
 level first, for `{icon}`: 0..100% is cut into as many equal slices as

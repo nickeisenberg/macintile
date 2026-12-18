@@ -1,6 +1,7 @@
 """The bar's pure parts: where it goes, how its widgets are laid out, what
 each widget shows, and the config."""
 
+import os
 import threading
 import time
 from types import SimpleNamespace
@@ -1250,6 +1251,63 @@ def test_wlan_labels(monkeypatch):
     assert w.pieces(NO_CTX) == [pic("/o.png")]
 
 
+def test_format_pieces_takes_field_text_as_text():
+    """A network's name is text, whatever is in it: not taken for
+    anything of the format's."""
+    from macintile.widget.base import format_pieces
+
+    odd = "a\x000\x00b {char}"
+    fields = {"essid": odd, "char": Picture("/p.png"), "w": 6}
+    assert format_pieces("{essid}", fields, 16) == [Piece(odd)]
+    assert format_pieces("{essid!r}|{{x}}", fields, 16) == [
+        Piece(repr(odd) + "|{x}")
+    ]
+    assert format_pieces("[{w:>{w}}]", fields, 16) == [Piece("[     6]")]
+    assert format_pieces("{char}{char}", fields, 16) == [
+        pic("/p.png"),
+        pic("/p.png"),
+    ]
+
+
+def test_wlan_shows_any_network_name(monkeypatch):
+    from macintile.widget import wlan
+
+    name = "evil\x000\x00net"
+    backend = FakeWifi(WifiStatus(True, True, name, -60))
+    monkeypatch.setattr(wlan, "_backend", backend)
+    w = widget.Wlan(format="{essid}")
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece(name)]
+
+
+def test_relative_picture_paths_are_from_the_config_folder(
+    tmp_path, monkeypatch
+):
+    from macintile import paths
+
+    monkeypatch.chdir("/")
+    monkeypatch.setattr(paths, "_config_dir", tmp_path)
+    assert Picture("icons/b.png").path == str(tmp_path / "icons" / "b.png")
+    assert widget.Image("b.png").value == str(tmp_path / "b.png")
+    assert Picture("/abs/b.png").path == "/abs/b.png"
+    assert Picture("~/b.png").path.startswith(os.path.expanduser("~"))
+
+
+def test_loading_a_config_sets_its_folder(tmp_path):
+    from macintile import confreader, paths
+
+    cfg = tmp_path / "config.py"
+    cfg.write_text(
+        "from macintile.widget import Picture\nP = Picture('a.png')\n"
+    )
+    try:
+        confreader.load(cfg)
+        assert paths.config_dir() == tmp_path
+        assert paths.resolve("a.png") == str(tmp_path / "a.png")
+    finally:
+        paths.set_config_dir(None)
+
+
 def test_textbox_and_genpolltext_show_pictures():
     t = widget.TextBox([Picture("/a.png"), " hi"])
     assert t.pieces(NO_CTX) == [pic("/a.png"), Piece(" hi")]
@@ -1382,3 +1440,23 @@ def test_a_panel_stays_under_the_widget_while_open():
     # it grew wider near the display's edge: moved left to stay on it
     vpn.anchor = Rect(1400, 0, 80, 30)
     assert follow(vpn, Rect(1400, 30, 400, 360), now=21.0) == (1100, 30)
+
+
+def test_clearing_the_image_cache_reads_files_again(tmp_path):
+    """A config reload clears the cache: a file made (or changed) since
+    is read, not the old failure kept."""
+    from macintile.native import image as images
+
+    path = str(tmp_path / "late.png")
+    icon = Icon("file", path, 16.0)
+    assert images.image(icon) is None  # not there yet
+    (tmp_path / "late.png").write_bytes(
+        bytes.fromhex(
+            "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+            "1f15c4890000000d49444154789c6360000002000001e221bc33000000"
+            "0049454e44ae426082"
+        )
+    )
+    assert images.image(icon) is None  # still the cached failure
+    images.clear()
+    assert images.image(icon) is not None

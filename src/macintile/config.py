@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from macintile import color
+from macintile import color, paths
 from macintile.bar.config import POSITIONS, Bar
 from macintile.options import check_choice
 
@@ -113,7 +113,8 @@ class Screen:
     its bars, or None for none. Displays without an entry in ``screens``
     get no bar.
 
-    ``wallpaper``: a picture's path (``~`` allowed) for the display's
+    ``wallpaper``: a picture's path (``~`` allowed; a relative one is
+    from the config's folder) for the display's
     desktop, set as the config loads (None: left as it is);
     ``wallpaper_mode``: how it fills the display, as System Settings
     offers: "fill" (cropped to cover it), "fit", "stretch" or
@@ -136,7 +137,7 @@ class Screen:
                 raise ValueError(
                     f"Screen: wallpaper must be a path: {wallpaper!r}"
                 )
-            wallpaper = os.path.abspath(os.path.expanduser(wallpaper))
+            wallpaper = paths.resolve(wallpaper)
         self.wallpaper = wallpaper
         check_choice(
             "Screen", "wallpaper_mode", wallpaper_mode, WALLPAPER_MODES

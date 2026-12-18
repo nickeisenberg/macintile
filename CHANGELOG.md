@@ -21,9 +21,14 @@ macintile master branch:
         `Picture`) below a `thresholds` value
       - `VPN`'s `connected_foreground` and `disconnected_foreground` are
         gone: give `text` and `disconnected_text` as `Text` in their
-        colours; `disconnected_text` defaults to `text`, so a VPN that
-        is off no longer turns red unless told to
+        colours. Without a `disconnected_text`, a VPN that is off shows
+        `text` faded (text or picture), no longer red
+      - a relative path to a picture (`Picture`, `Image`) or a
+        `wallpaper` is from the config's folder, not from wherever
+        macintile was started
     * bugfixes
+      - a config reload reads pictures again, so an image file changed
+        or made since (one that was missing) shows, without a restart
       - a widget's backgrounds (a GroupBox's highlighted group, a
         `Text`'s `background`, the widget's own) keep inside its `Pill`
         or `Border` (a grouped one's whole run), as they keep to a
