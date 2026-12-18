@@ -545,6 +545,26 @@ widget.Image("~/.config/macintile/assets/start.png")
 widget.Image(symbol="wifi", foreground="#5a6fbf")
 ```
 
+`Volume`, `Battery`, `Wlan` and `VPN` show pictures too: an image file
+goes where `{image}` is in the widget's text, so it can come before,
+after or between the text. Given only the picture, the text defaults to
+`"{image}"`, the picture alone. Each state has its own picture
+(`mute_image`, `charge_image`, `off_image`, ...), and `Battery` and
+`Wlan` take `images`, a list lowest level first, picked like `icons`.
+A picture without an `{image}` to go in, or an `{image}` without a
+picture, fails the config rather than being left out:
+
+```python
+widget.Volume(image="~/icons/speaker.png")  # the speaker alone
+widget.Volume(
+    image="~/icons/speaker.png",
+    mute_image="~/icons/speaker-muted.png",
+    format="{image} {percent:2.0%}",  # the speaker, then 40%
+)
+widget.Battery(images=["~/icons/empty.png", "~/icons/half.png", "~/icons/full.png"])
+widget.VPN(image="~/icons/lock.png")  # faded while off
+```
+
 | Widget | |
 | --- | --- |
 | `GroupBox` | the groups; groups with windows in `active`, empty ones in `inactive`; the shown one highlighted in `this_current_screen_border` (its screen has focus) or `this_screen_border`, one shown on another screen in `other_screen_border`; `highlight_method="block"` (fill) or `"text"`; `block_highlight_text_color`; `visible_groups` (names; default: the groups that belong on this display); `hide_unused`; `spacing` |
@@ -558,11 +578,11 @@ widget.Image(symbol="wifi", foreground="#5a6fbf")
 | `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
 | `AppleLogo` | the Apple logo; a click opens the Apple menu under it |
 | `AppMenu` | the front app's menus, as the macOS menu bar shows them: its name in bold, then File, Edit, View, ... (the Apple menu is `AppleLogo`'s); any app works. A click on a title opens that menu under it, in the widget's `popup` style, and the item picked does what it does in the app. `show_app_name=False` leaves the name out; `spacing` (7) is the room around each title. On an empty group it shows nothing (the last app's menus would act on its windows hidden in another group); with `click_desktop_on_empty_group`, Finder's. An app with many menus can push the widgets after it off the bar |
-| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm), `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty) and `{icon}` (one of `icons` by the signal, see below); `disconnected_message`, `off_message`; `interface`; a click opens its own menu: Wi-Fi on/off, the network, signal, IP address and router, Wi-Fi Settings… (to join another network) |
-| `Volume` | the output volume: `format` with `{percent}` (0..1) and `{icon}` (one of `icons` by the volume), `mute_message` while muted; or pictures: `image` (an image file) in place of `format`, `mute_image` in place of `mute_message`, `image_size` points square; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
-| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{icon}` (one of `icons` by the charge), `{hour}` and `{min}` (to empty, or to full while charging); below `low_percentage` on battery, in `low_foreground`; a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
+| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm), `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty) and `{icon}` (one of `icons` by the signal, see below); `disconnected_message`, `off_message`; pictures: `{image}` in `format` for one of `images` by the signal, in the messages for `disconnected_image` and `off_image`, `image_size`; `interface`; a click opens its own menu: Wi-Fi on/off, the network, signal, IP address and router, Wi-Fi Settings… (to join another network) |
+| `Volume` | the output volume: `format` with `{percent}` (0..1) and `{icon}` (one of `icons` by the volume), `mute_message` while muted; pictures: `{image}` in `format` for `image`, in `mute_message` for `mute_image`, `image_size` points square; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
+| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{icon}` (one of `icons` by the charge), `{hour}` and `{min}` (to empty, or to full while charging), `{image}` (one of `images` by the charge, or `charge_image` while charging; `image_size`); below `low_percentage` on battery, its text in `low_foreground`; a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
 | `ControlCenter` | `text` (default `☰`); a click opens a menu of System Settings pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control Center |
-| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (`"VPN"`) in `connected_foreground` when it is, `disconnected_text` (default: `text`) in `disconnected_foreground` when not. Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
+| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (`"VPN"`) in `connected_foreground` when it is, `disconnected_text` (default: `text`) in `disconnected_foreground` when not; pictures: `{image}` in `text` for `image`, in `disconnected_text` for `disconnected_image` (or else `image`, faded), `image_size`. Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
 
 `Wlan`, `Volume` and `Battery` take `icons`, a list lowest level first,
 for `{icon}`: 0..100% is cut into as many equal slices as there are

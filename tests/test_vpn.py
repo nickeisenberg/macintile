@@ -9,7 +9,7 @@ import pytest
 
 from macintile import widget
 from macintile.native import vpn
-from macintile.widget.base import Context, Piece, Text
+from macintile.widget.base import Context, Icon, Piece, Text
 
 NO_CTX = cast(Context, None)  # the widget ignores it
 
@@ -231,3 +231,32 @@ def test_vpn_widget_bad_options():
         widget.VPN(exclude=cast(Any, [1]))
     with pytest.raises(ValueError, match="interface"):
         widget.VPN(interface=cast(Any, 4))
+
+
+def test_vpn_widget_images(monkeypatch):
+    from macintile.widget import vpn as vpn_widget
+
+    def pic(path, alpha=1.0):
+        return Piece(path, image=Icon("file", path, 16.0, None, alpha))
+
+    backend = FakeVPN(True)
+    monkeypatch.setattr(vpn_widget, "_backend", backend)
+    w = widget.VPN(image="/v.png")  # text defaults to "{image}"
+    wait_for(w)
+    assert w.pieces(NO_CTX) == [pic("/v.png")]
+    backend.value = False
+    wait_for(w)
+    # off, without a disconnected_image: the same picture, faded
+    assert w.pieces(NO_CTX) == [pic("/v.png", vpn_widget.FADED)]
+
+    w = widget.VPN(
+        image="/v.png",
+        disconnected_image="/x.png",
+        text="{image} VPN",
+        disconnected_text="{image} off",
+    )
+    wait_for(w)
+    assert w.pieces(NO_CTX) == [pic("/x.png"), Piece(" off", RED)]
+    backend.value = True
+    wait_for(w)
+    assert w.pieces(NO_CTX) == [pic("/v.png"), Piece(" VPN", GREEN)]

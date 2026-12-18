@@ -1071,30 +1071,130 @@ def test_volume_icon(monkeypatch):
     assert v.pieces(NO_CTX) == [Piece("M")]
 
 
+def pic(path, size=16.0, alpha=1.0):
+    """The piece a widget's ``{image}`` becomes (size 16: the default,
+    from the default fontsize 13)."""
+    return Piece(path, image=Icon("file", path, size, None, alpha))
+
+
+def test_render_puts_the_picture_where_image_is():
+    from macintile.widget.image import render
+
+    sp = Icon("file", "/s.png", 16.0)
+    fields = {"percent": 0.4}
+    assert render("{image}", sp, fields=fields) == [pic("/s.png")]
+    assert render("{image} {percent:2.0%}", sp, fields=fields) == [
+        pic("/s.png"),
+        Piece(" 40%"),
+    ]
+    assert render("{percent:2.0%} {image}", sp, fields=fields) == [
+        Piece("40% "),
+        pic("/s.png"),
+    ]
+    red = (1.0, 0.0, 0.0, 1.0)
+    assert render("a {image} b", sp, red) == [  # plain text
+        Piece("a ", red),
+        pic("/s.png"),
+        Piece(" b", red),
+    ]
+    assert render("vol {percent:2.0%}", None, fields=fields) == [
+        Piece("vol 40%")
+    ]
+
+
 def test_volume_image(monkeypatch):
     from macintile.native.volume import VolumeStatus
     from macintile.widget import volume
 
-    backend = FakeBattery(VolumeStatus(0.5, False))
+    backend = FakeBattery(VolumeStatus(0.4, False))
     monkeypatch.setattr(volume, "_backend", backend)
-    v = widget.Volume(image="~/s.png", mute_image="/m.png", image_size=16)
-    v.poll()
+    # an image alone: format defaults to "{image}"
+    v = widget.Volume(image="~/s.png", mute_image="/m.png", image_size=20)
     home = v.image
     assert home is not None and "~" not in home
-    assert v.pieces(NO_CTX) == [Piece(home, image=Icon("file", home, 16.0))]
-    backend.value = VolumeStatus(0.5, True)
     v.poll()
-    assert v.pieces(NO_CTX) == [
-        Piece("/m.png", image=Icon("file", "/m.png", 16.0))
-    ]
-    # no mute_image: muted shows mute_message
-    w = widget.Volume(image="/s.png", mute_message="M")
-    w.poll()
-    assert w.pieces(NO_CTX) == [Piece("M")]
+    assert v.pieces(NO_CTX) == [pic(home, 20.0)]
+    backend.value = VolumeStatus(0.4, True)
+    v.poll()
+    assert v.pieces(NO_CTX) == [pic("/m.png", 20.0)]
+    # the picture, then the text
+    backend.value = VolumeStatus(0.4, False)
+    v = widget.Volume(image="/s.png", format="{image} {percent:2.0%}")
+    v.poll()
+    assert v.pieces(NO_CTX) == [pic("/s.png"), Piece(" 40%")]
+    # muted without a mute_image: the text, as before
+    backend.value = VolumeStatus(0.4, True)
+    v.poll()
+    assert v.pieces(NO_CTX) == [Piece("muted")]
+
+
+def test_an_image_without_its_place_or_a_place_without_its_image_fails():
+    with pytest.raises(ValueError, match="image is set, but format"):
+        widget.Volume(image="/s.png", format="{percent:2.0%}")
+    with pytest.raises(ValueError, match=r"has \{image\}, but image"):
+        widget.Volume(format="{image} {percent:2.0%}")
+    with pytest.raises(ValueError, match="mute_image is set, but"):
+        widget.Volume(mute_image="/m.png", mute_message="muted")
     with pytest.raises(ValueError, match="image_size"):
         widget.Volume(image="/s.png", image_size=-1)
     with pytest.raises(ValueError, match="mute_image"):
         widget.Volume(mute_image="")
+    with pytest.raises(ValueError, match="images is set, but format"):
+        widget.Battery(images=["/e.png"], format="{percent:2.0%}")
+    with pytest.raises(ValueError, match="charge_image needs images"):
+        widget.Battery(charge_image="/c.png", format="{percent:2.0%}")
+    with pytest.raises(ValueError, match="off_image is set, but"):
+        widget.Wlan(off_image="/o.png", off_message="off")
+    with pytest.raises(ValueError, match="image is set, but text"):
+        widget.VPN(image="/v.png", text="VPN")
+    with pytest.raises(ValueError, match="disconnected_image or image"):
+        widget.VPN(disconnected_text="{image} off")
+
+
+def test_battery_images(monkeypatch):
+    from macintile.native.battery import BatteryStatus
+    from macintile.widget import battery
+
+    backend = FakeBattery(BatteryStatus(0.3, False, False, False, 95))
+    monkeypatch.setattr(battery, "_backend", backend)
+    b = widget.Battery(
+        images=["/e.png", "/l.png", "/h.png", "/f.png"],
+        charge_image="/c.png",
+        format="{image} {percent:2.0%}",
+    )
+    b.poll()
+    assert b.pieces(NO_CTX) == [pic("/l.png"), Piece(" 30%")]
+    backend.value = BatteryStatus(0.05, False, False, False, 10)
+    b.poll()
+    red = (1.0, 0.0, 0.0, 1.0)
+    assert b.pieces(NO_CTX) == [pic("/e.png"), Piece(" 5%", red)]  # low
+    backend.value = BatteryStatus(0.3, True, False, True, 60)
+    b.poll()
+    assert b.pieces(NO_CTX) == [pic("/c.png"), Piece(" 30%")]  # charging
+    one = widget.Battery(images="/b.png")  # one file: always it
+    one.poll()
+    assert one.pieces(NO_CTX) == [pic("/b.png")]
+
+
+def test_wlan_images(monkeypatch):
+    from macintile.widget import wlan
+
+    backend = FakeWifi(WifiStatus(True, True, "home", -60))
+    monkeypatch.setattr(wlan, "_backend", backend)
+    w = widget.Wlan(
+        images=["/1.png", "/2.png"],
+        disconnected_image="/d.png",
+        off_image="/o.png",
+        off_message="{image} off",
+    )
+    w.poll()
+    assert w.pieces(NO_CTX) == [pic("/2.png")]  # 80%: the strong one
+    backend.value = WifiStatus(True, False, "", 0)
+    w.poll()
+    assert w.pieces(NO_CTX) == [pic("/d.png")]
+    backend.value = WifiStatus(False, False, "", 0)
+    w.poll()
+    assert w.pieces(NO_CTX) == [pic("/o.png"), Piece(" off")]
 
 
 def test_control_center_shows_settings_pages():
