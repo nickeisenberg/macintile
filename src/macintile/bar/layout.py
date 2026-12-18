@@ -194,6 +194,8 @@ def truncate(text: str, width: float, measure: Callable[[str], float]) -> str:
 
 
 def _piece_width(p: Piece, w: Widget, measure: Measure) -> float:
+    if p.image is not None:
+        return p.image.size + 2 * p.pad
     return _width(p.text, w, p, measure) + 2 * p.pad
 
 
@@ -310,6 +312,8 @@ def _place_pieces(
     for p in b.pieces:
         pw = _piece_width(p, b.widget, measure)
         if px + pw > end + 0.5:
+            if p.image is not None:  # a picture is never cut short
+                break
             space = end - px - 2 * p.pad
             text = truncate(
                 p.text, space, lambda t, p=p: _width(t, b.widget, p, measure)

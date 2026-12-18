@@ -10,6 +10,7 @@ from macintile.widget.controlcenter import ControlCenter
 from macintile.widget.currentlayout import CurrentLayout
 from macintile.widget.generic_poll_text import GenPollText
 from macintile.widget.groupbox import GroupBox
+from macintile.widget.image import Image
 from macintile.widget.sep import Sep
 from macintile.widget.spacer import Spacer
 from macintile.widget.textbox import TextBox
@@ -28,6 +29,7 @@ __all__ = [
     "CurrentLayout",
     "GenPollText",
     "GroupBox",
+    "Image",
     "Sep",
     "Spacer",
     "Text",

@@ -186,7 +186,7 @@ def bar_of(*widgets, width=400.0):
 
     blocks = [Block(i, w, w.safe_pieces(CTX)) for i, w in enumerate(widgets)]
     lay = layout(blocks, [(0, width)], measure, 30)
-    fills, _ = _drawing(list(widgets), lay)
+    fills, _, _ = _drawing(list(widgets), lay)
     return lay, fills, _decorations(list(widgets), lay, 30, BG)
 
 

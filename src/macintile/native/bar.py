@@ -36,7 +36,9 @@ from AppKit import (
 from macintile.canvas import Op, replay
 from macintile.color import RGBA
 from macintile.geometry import Rect
+from macintile.native import image as images
 from macintile.native.canvas import NativeCanvas, colour, string
+from macintile.widget.base import Icon
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +50,11 @@ class Text(NamedTuple):
     font: str | None
     size: float
     bold: bool = False
+
+
+class Image(NamedTuple):
+    x: float
+    icon: Icon
 
 
 class Fill(NamedTuple):
@@ -95,6 +102,7 @@ class _BarView(NSView):
         self.overlays: list[Op] = []  # and over them
         self.fills: list[Fill] = []
         self.texts: list[Text] = []
+        self.images: list[Image] = []
         self.shape: Shape | None = None
         self.on_click: Callable[[float, int], None] | None = None
         return self
@@ -131,6 +139,8 @@ class _BarView(NSView):
             s = string(t.text, t.color, t.font, t.size, t.bold)
             th = s.size().height
             s.drawAtPoint_((t.x, top + (h - th) / 2))
+        for i in self.images:
+            images.draw(i.icon, i.x, top + (h - i.icon.size) / 2)
         if pieces is not None:
             NSGraphicsContext.restoreGraphicsState()
             self._outline(shape, top, h)
@@ -269,12 +279,14 @@ class BarWindow:
         shapes: Sequence[Op] = (),
         overlays: Sequence[Op] = (),
         shape: Shape | None = None,
+        pictures: Sequence[Image] = (),
     ) -> None:
         """Draw the bar: ``background``, ``shapes`` (decorations recorded
         on a ``macintile.canvas.Recording``), ``fills``, ``overlays`` (the
-        decorations drawn over the fills), then ``texts``; only when that
-        changed. ``shape``: a floating, rounded or outlined bar's (None:
-        the background fills the window)."""
+        decorations drawn over the fills), then ``texts`` and
+        ``pictures``; only when that changed. ``shape``: a floating,
+        rounded or outlined bar's (None: the background fills the
+        window)."""
         drawing = (
             background,
             tuple(fills),
@@ -282,6 +294,7 @@ class BarWindow:
             tuple(shapes),
             tuple(overlays),
             shape,
+            tuple(pictures),
         )
         if drawing == self._drawn:
             return
@@ -292,6 +305,7 @@ class BarWindow:
         self.view.shape = shape
         self.view.fills = list(fills)
         self.view.texts = list(texts)
+        self.view.images = list(pictures)
         self.view.setNeedsDisplay_(True)
 
     def close(self) -> None:

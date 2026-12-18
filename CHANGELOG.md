@@ -1,4 +1,9 @@
 macintile master branch:
+    * features
+      - `widget.Image`: a picture in the bar, as qtile's `Image`: an
+        image file (`filename`), an app's own colour icon (`app`, by
+        name, bundle id or path) or an SF Symbol (`symbol`); with
+        `mouse_callbacks` it is a button, e.g. a quick-launch icon
 
 macintile 0.7.0, released 2026-12-17:
     * features
