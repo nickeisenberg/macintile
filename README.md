@@ -545,27 +545,41 @@ widget.Image("~/.config/macintile/assets/start.png")
 widget.Image(symbol="wifi", foreground="#5a6fbf")
 ```
 
-`Volume`, `Battery`, `Wlan` and `VPN` show pictures too: an image file
-goes where `{image}` is in the widget's text, so it can come before,
-after or between the text. Given only the picture, the text defaults to
-`"{image}"`, the picture alone. Each state has its own picture
-(`mute_image`, `charge_image`, `off_image`, ...), and `Battery` and
-`Wlan` take `images`, a list lowest level first, picked like `icons`.
-A picture without an `{image}` to go in, or an `{image}` without a
-picture, fails the config rather than being left out. An empty text
-shows nothing in that state (`VPN(image=..., disconnected_text="")`:
-the icon only while connected):
+**Labels.** Wherever a widget shows something (`Battery`'s `*_char`
+and `icons`, `Volume`'s `mute_message`, `VPN`'s `text`, a `TextBox`,
+...), it takes a `Label`: a string, a `Text` (text in its own colours)
+or a `Picture` (an image file). A widget's `format` says what is shown
+and in what order; each field shows its own option, text or picture,
+right where the field is:
 
 ```python
-widget.Volume(image="~/icons/speaker.png")  # the speaker alone
-widget.Volume(
-    image="~/icons/speaker.png",
-    mute_image="~/icons/speaker-muted.png",
-    format="{image} {percent:2.0%}",  # the speaker, then 40%
+from macintile.widget import Picture, Text
+
+plug = Picture("~/icons/plug.png", size=20)
+battery = Picture("~/icons/battery.png", size=20)
+widget.Battery(  # the plug on power, the battery off it
+    format="{char}",
+    charge_char=plug,
+    full_char=plug,
+    not_charging_char=plug,
+    discharge_char=battery,
 )
-widget.Battery(images=["~/icons/empty.png", "~/icons/half.png", "~/icons/full.png"])
-widget.VPN(image="~/icons/lock.png")  # faded while off
+widget.Battery(format="{char} {percent:2.0%}", discharge_char=battery)
+widget.Volume(
+    format="{icon}",
+    icons=[Picture("~/icons/speaker.png")],
+    mute_message=Picture("~/icons/speaker-muted.png"),
+)
+widget.VPN(text=Picture("~/icons/lock.png"))  # faded while off
+widget.VPN(text=Text("VPN", color="#7ec27e"), disconnected_text=Text("VPN", color="#c25670"))
+widget.AppleLogo([Picture("~/icons/flag.png"), " Start"])
 ```
+
+`Picture(path, size=None, alpha=1.0)`: `size` in points, square
+(None: a bit taller than the text), `alpha` how opaque, 0..1. A field
+that may hold a `Text` or a `Picture` takes no format spec
+(`{char:>3}`), and fails the config if given one. An empty string
+shows nothing.
 
 | Widget | |
 | --- | --- |
@@ -575,20 +589,22 @@ widget.VPN(image="~/icons/lock.png")  # faded while off
 | `Clock` | `format` for `strftime`, default `"%H:%M"` |
 | `Spacer` | free room (`length=None`), or `length` points |
 | `Sep` | a vertical line: `linewidth` (1), `size_percent` of the bar's height (80), `padding` either side (2), in `foreground` |
-| `TextBox` | fixed text |
+| `TextBox` | fixed text: a `Label` or a list of them |
 | `Image` | a picture, `size` points square (default: `fontsize` × 1.25): `filename` (png, icns, pdf, svg, ...; `~` expanded), `app` (an app's icon: its name, bundle id or .app path) or `symbol` (an SF Symbol's name, drawn in `foreground`); one that can't be found draws nothing and is logged. Give it `mouse_callbacks` to make it a button |
 | `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
-| `AppleLogo` | the Apple logo (`text`, default U+F8FF); a click opens the Apple menu under it. `image` goes where `{image}` is in `text`, `image_size`: e.g. a Start button, `AppleLogo(text="{image} Start", image="flag.png")`, one widget, so the menu opens under all of it |
+| `AppleLogo` | the Apple logo (`text`, default U+F8FF; a `Label` or a list of them); a click opens the Apple menu under it. A Start button: `AppleLogo([Picture("flag.png"), " Start"])`, one widget, so the menu opens under all of it |
 | `AppMenu` | the front app's menus, as the macOS menu bar shows them: its name in bold, then File, Edit, View, ... (the Apple menu is `AppleLogo`'s); any app works. A click on a title opens that menu under it, in the widget's `popup` style, and the item picked does what it does in the app. `show_app_name=False` leaves the name out; `spacing` (7) is the room around each title. On an empty group it shows nothing (the last app's menus would act on its windows hidden in another group); with `click_desktop_on_empty_group`, Finder's. An app with many menus can push the widgets after it off the bar |
-| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm), `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty) and `{icon}` (one of `icons` by the signal, see below); `disconnected_message`, `off_message`; pictures: `{image}` in `format` for one of `images` by the signal, in the messages for `disconnected_image` and `off_image`, `image_size`; `interface`; a click opens its own menu: Wi-Fi on/off, the network, signal, IP address and router, Wi-Fi Settings… (to join another network) |
-| `Volume` | the output volume: `format` with `{percent}` (0..1) and `{icon}` (one of `icons` by the volume), `mute_message` while muted; pictures: `{image}` in `format` for `image`, in `mute_message` for `mute_image`, `image_size` points square; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
-| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{icon}` (one of `icons` by the charge), `{hour}` and `{min}` (to empty, or to full while charging), `{image}` (one of `images` by the charge, or `charge_image` while charging; `image_size`); below `low_percentage` on battery, its text in `low_foreground`; a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
+| `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm), `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty) and `{icon}` (one of `icons` by the signal, see below); `disconnected_message`, `off_message` (`Label`s); `interface`; a click opens its own menu: Wi-Fi on/off, the network, signal, IP address and router, Wi-Fi Settings… (to join another network) |
+| `Volume` | the output volume: `format` with `{percent}` (0..1) and `{icon}` (one of `icons` by the volume), `mute_message` (a `Label`) while muted; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
+| `Battery` | the battery: `format` with `{char}` (`charge_char` `^`, `discharge_char` `V`, `full_char` `=`, `not_charging_char` `*`), `{percent}` (0..1), `{icon}` (one of `icons` by the charge), `{hour}` and `{min}` (to empty, or to full while charging); the `*_char` are `Label`s: `charge_char` while charging, `discharge_char` on battery, `full_char` full on power, `not_charging_char` on power but not charging (held, e.g. at 80%); a click opens its own menu: the charge, the power source, the time left, Battery Settings… |
 | `ControlCenter` | `text` (default `☰`); a click opens a menu of System Settings pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control Center |
-| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (`"VPN"`) in `connected_foreground` when it is, `disconnected_text` (default: `text`) in `disconnected_foreground` when not; pictures: `{image}` in `text` for `image`, in `disconnected_text` for `disconnected_image` (or else `image`, faded), `image_size`. Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
+| `VPN` | whether a VPN is connected, every `update_interval` seconds (5), checked in a thread: `text` (a `Label`, default `Text("VPN", color="#7ec27e")`) when it is, `disconnected_text` when not (default: `text`, a `Picture` faded). Connected: a VPN registered with the system (System Settings → VPN, apps' Network Extension VPNs) is Connected, or else a tunnel a client makes itself (OpenVPN, openconnect, wireguard-go, ...) is: a `utunN` that is UP, has an IPv4 address and carries IPv4 traffic (the default route, or a network route for a split tunnel); one left behind after a disconnect is off. `service` (a registered VPN's name): only it counts; `interface` (e.g. `"utun4"`): only that tunnel; `exclude`: interface or service names never to count. On or off only (no connecting or login states); with several VPNs up, pick one with `service`, `interface` or `exclude`; a firewall kill switch is not seen. Give it `mouse_callbacks` to open your VPN client |
 
-`Wlan`, `Volume` and `Battery` take `icons`, a list lowest level first,
-for `{icon}`: 0..100% is cut into as many equal slices as there are
-icons (4 icons: below 25%, below 50%, below 75%, the rest). Off,
+`Wlan`, `Volume` and `Battery` take `icons`, a list of `Label`s lowest
+level first, for `{icon}`: 0..100% is cut into as many equal slices as
+there are icons (4 icons: below 25%, below 50%, below 75%, the rest), or
+where `thresholds` says each but the first starts, one fewer than
+`icons` (`icons=[low, ok], thresholds=[0.1]`: `low` below 10%). Off,
 disconnected and muted keep their own messages, charging its `{char}`:
 
 ```python
@@ -597,6 +613,11 @@ widget.Battery(
 )
 widget.Volume(
     format="{icon} {percent:2.0%}", icons=["🔈", "🔉", "🔊"], mute_message="🔇"
+)
+widget.Battery(  # a red warning below 10%, a picture above
+    format="{icon}",
+    icons=[Text("low", color="#ff0000"), Picture("~/icons/battery.png")],
+    thresholds=[0.1],
 )
 ```
 

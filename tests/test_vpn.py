@@ -9,7 +9,7 @@ import pytest
 
 from macintile import widget
 from macintile.native import vpn
-from macintile.widget.base import Context, Icon, Piece, Text
+from macintile.widget.base import Context, Icon, Picture, Piece, Text
 
 NO_CTX = cast(Context, None)  # the widget ignores it
 
@@ -205,16 +205,19 @@ def test_vpn_widget(monkeypatch):
     ]
     backend.value = False
     wait_for(w)
-    assert w.pieces(NO_CTX) == [Piece("VPN", RED)]
+    # no disconnected_text: the same as text
+    assert w.pieces(NO_CTX) == [Piece("VPN", GREEN)]
 
     w = widget.VPN(
-        text="on",
-        disconnected_text="off",
-        connected_foreground="#f00",
-        disconnected_foreground="#00f",
+        text=Text("on", color="#f00"),
+        disconnected_text=Text("off", color="#c25670"),
     )
     wait_for(w)
-    assert w.pieces(NO_CTX) == [Piece("off", (0.0, 0.0, 1.0, 1.0))]
+    assert w.pieces(NO_CTX) == [Piece("off", RED)]
+    w = widget.VPN(text="on")  # a string: the widget's foreground
+    backend.value = True
+    wait_for(w)
+    assert w.pieces(NO_CTX) == [Piece("on")]
 
 
 def test_vpn_widget_keeps_mouse_callbacks():
@@ -225,53 +228,38 @@ def test_vpn_widget_keeps_mouse_callbacks():
 
 
 def test_vpn_widget_bad_options():
-    with pytest.raises(ValueError, match="connected_foreground"):
-        widget.VPN(connected_foreground="green")
+    with pytest.raises(ValueError, match="text"):
+        widget.VPN(text=cast(Any, 3))
     with pytest.raises(ValueError, match="exclude"):
         widget.VPN(exclude=cast(Any, [1]))
     with pytest.raises(ValueError, match="interface"):
         widget.VPN(interface=cast(Any, 4))
+    with pytest.raises(TypeError, match="connected_foreground"):
+        widget.VPN(**cast(Any, {"connected_foreground": "#0f0"}))
 
 
-def test_vpn_widget_images(monkeypatch):
+def test_vpn_widget_pictures(monkeypatch):
     from macintile.widget import vpn as vpn_widget
 
     def pic(path, alpha=1.0):
-        return Piece(path, image=Icon("file", path, 16.0, None, alpha))
+        return Piece(path, image=Icon("file", path, 20.0, None, alpha))
 
     backend = FakeVPN(True)
     monkeypatch.setattr(vpn_widget, "_backend", backend)
-    w = widget.VPN(image="/v.png")  # text defaults to "{image}"
+    w = widget.VPN(text=Picture("/v.png", size=20))
     wait_for(w)
     assert w.pieces(NO_CTX) == [pic("/v.png")]
     backend.value = False
     wait_for(w)
-    # off, without a disconnected_image: the same picture, faded
+    # off, with no disconnected_text: the same picture, faded
     assert w.pieces(NO_CTX) == [pic("/v.png", vpn_widget.FADED)]
 
     w = widget.VPN(
-        image="/v.png",
-        disconnected_image="/x.png",
-        text="{image} VPN",
-        disconnected_text="{image} off",
+        text=Picture("/v.png", size=20),
+        disconnected_text=Picture("/x.png", size=20),
     )
     wait_for(w)
-    assert w.pieces(NO_CTX) == [pic("/x.png"), Piece(" off", RED)]
-    backend.value = True
+    assert w.pieces(NO_CTX) == [pic("/x.png")]
+    w = widget.VPN(text=Picture("/v.png", size=20), disconnected_text="")
     wait_for(w)
-    assert w.pieces(NO_CTX) == [pic("/v.png"), Piece(" VPN", GREEN)]
-
-
-def test_vpn_widget_hidden_while_off(monkeypatch):
-    from macintile.widget import vpn as vpn_widget
-
-    backend = FakeVPN(True)
-    monkeypatch.setattr(vpn_widget, "_backend", backend)
-    w = widget.VPN(image="/v.png", disconnected_text="")
-    wait_for(w)
-    assert w.pieces(NO_CTX) == [
-        Piece("/v.png", image=Icon("file", "/v.png", 16.0))
-    ]
-    backend.value = False
-    wait_for(w)
-    assert w.pieces(NO_CTX) == []  # nothing: no room, no decorations
+    assert w.pieces(NO_CTX) == []  # hidden while off
