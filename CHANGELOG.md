@@ -12,6 +12,11 @@ macintile master branch:
         a VPN that is off without a `disconnected_image` shows its
         `image` faded. A picture without an `{image}`, or the reverse,
         fails the config; an empty text shows nothing in that state
+    * bugfixes
+      - a submenu of a menu on a bottom bar (e.g. the Apple menu's
+        Recent Items) opens up from its line, as the menu does, and
+        stays off the bar, instead of hanging down to the display's
+        bottom edge
 
 macintile 0.7.0, released 2026-12-17:
     * features

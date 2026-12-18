@@ -329,16 +329,21 @@ def place_beside(
     row: Rect,
     first_row: float,
     screen: Rect | None,
+    last_row: float = 0.0,
 ) -> tuple[float, float]:
     """Where a submenu of ``size`` goes (its top-left, screen coordinates,
     y down): right of its menu ``parent``, its first line (``first_row``
-    points from its top) level with the line ``row`` it opened from; left
-    of the menu if it doesn't fit on the right; kept on ``screen``."""
+    points from its top) level with the line ``row`` it opened from; up
+    from the row if it doesn't fit below it, its last line (``last_row``
+    points from its bottom) level with the row; left of the menu if it
+    doesn't fit on the right; kept on ``screen``."""
     w, h = size
     x, y = parent.right, row.y - first_row
     if screen is not None:
         if x + w > screen.right:
             x = max(screen.x, parent.x - w)
+        if y + h > screen.bottom:
+            y = row.bottom + last_row - h
         y = max(screen.y, min(y, screen.bottom - h))
     return x, y
 

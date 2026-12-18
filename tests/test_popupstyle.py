@@ -497,6 +497,16 @@ def test_place_beside_lines_a_submenu_up_with_its_line():
     assert place_beside((150, 100), far, row, 16, screen) == (650, 44)
 
 
+def test_place_beside_opens_a_submenu_up_when_it_doesnt_fit_below():
+    screen = Rect(0, 0, 1000, 800)
+    parent = Rect(100, 450, 200, 300)
+    row = Rect(108, 700, 184, 16)  # its line, near the bottom
+    # its last line (8 up from its bottom) level with the row
+    assert place_beside((150, 200), parent, row, 8, screen, 8) == (300, 524)
+    # too tall to open up either: kept on the screen
+    assert place_beside((150, 790), parent, row, 8, screen, 8) == (300, 0)
+
+
 def test_terminal_style_marks_a_submenu_line():
     style = TerminalStyle()
     entries = sub_menu()
