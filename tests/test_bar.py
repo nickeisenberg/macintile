@@ -30,7 +30,7 @@ from macintile.layout import Columns, MonadTall
 from macintile.native.bar import Fill
 from macintile.native.wifi import WifiStatus
 from macintile.screen import Screen
-from macintile.widget.base import Context, Piece, Text
+from macintile.widget.base import Context, Icon, Piece, Text
 
 WHITE = (1.0, 1.0, 1.0, 1.0)
 NO_CTX = cast(Context, None)  # widgets that ignore it
@@ -257,9 +257,46 @@ def test_drawing_fills_piece_backgrounds_under_the_text():
     gb = widget.GroupBox(padding=0)
     red = (1.0, 0.0, 0.0, 1.0)
     bl = [Block(0, gb, [Piece("1", WHITE, red, "1", pad=4)])]
-    fills, texts = _drawing([gb], layout(bl, [(0, 100)], measure))
+    fills, texts, _ = _drawing([gb], layout(bl, [(0, 100)], measure))
     assert [(f.x, f.w, f.color) for f in fills] == [(0, 18, red)]
     assert [(t.x, t.text) for t in texts] == [(4, "1")]
+
+
+def test_an_image_takes_its_size_and_is_drawn_not_written():
+    img = widget.Image(app="Safari", size=20, padding=3)
+    clock = widget.TextBox("12", padding=0)
+    bl = [Block(0, img, img.pieces(NO_CTX)), Block(1, clock, [Piece("12")])]
+    lay = layout(bl, [(0, 100)], measure)
+    assert [(p.x, p.w) for p in lay.placed] == [(3, 20), (26, 20)]
+    assert hit(lay, 10) == (0, None)
+    _, texts, pictures = _drawing([img, clock], lay)
+    assert [t.text for t in texts] == ["12"]
+    assert [(i.x, i.icon) for i in pictures] == [
+        (3, Icon("app", "Safari", 20.0))
+    ]
+
+
+def test_an_image_that_does_not_fit_is_left_out_not_cut():
+    img = widget.Image("~/x.png", size=20, padding=0)
+    lay = layout([Block(0, img, img.pieces(NO_CTX))], [(0, 15)], measure)
+    assert lay.placed == []
+
+
+def test_image_options():
+    a = widget.Image("~/pics/start.png")
+    assert a.value.endswith("/pics/start.png") and "~" not in a.value
+    a.configure({"fontsize": 16})
+    assert a.icon() == Icon("file", a.value, 20.0)  # fontsize * 1.25
+    s = widget.Image(symbol="wifi", size=14, foreground="#ff0000")
+    assert s.icon() == Icon("symbol", "wifi", 14.0, (1.0, 0.0, 0.0, 1.0))
+    with pytest.raises(ValueError, match="one of"):
+        widget.Image()
+    with pytest.raises(ValueError, match="one of"):
+        widget.Image("a.png", app="Safari")
+    with pytest.raises(ValueError, match="size"):
+        widget.Image(app="Safari", size=0)
+    with pytest.raises(ValueError, match="non-empty"):
+        widget.Image(symbol="")
 
 
 def test_sep_is_a_centred_line():
@@ -269,7 +306,7 @@ def test_sep_is_a_centred_line():
     bl = [Block(0, sep, sep.pieces(NO_CTX))]
     lay = layout(bl, [(0, 100)], measure)
     assert [(b.x, b.w) for b in lay.boxes] == [(0, 12)]  # 5 + 2 + 5
-    fills, texts = _drawing([sep], lay)
+    fills, texts, _ = _drawing([sep], lay)
     assert fills == [Fill(5, 2, WHITE, 0.6)] and texts == []
     with pytest.raises(ValueError):
         widget.Sep(size_percent=150)
@@ -833,7 +870,7 @@ def test_bold_pieces_are_measured_bold():
     lay = layout([Block(0, w, pieces)], [(0, 200)], bold_wide)
     a, b = lay.placed
     assert (a.x, a.w) == (6, 24) and (b.x, b.w) == (30, 22)
-    _, texts = _drawing([w], lay)
+    _, texts, _ = _drawing([w], lay)
     assert [t.bold for t in texts] == [True, False]
 
 

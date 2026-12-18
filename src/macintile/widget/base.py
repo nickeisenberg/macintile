@@ -38,12 +38,25 @@ STYLE_DEFAULTS: dict[str, Any] = {
 }
 
 
+class Icon(NamedTuple):
+    """A picture for the bar to draw, ``size`` points square: ``kind``
+    "file" (``value`` an image file's path: png, icns, pdf, svg, ...),
+    "app" (an app's own icon: ``value`` its name, bundle id or .app
+    path) or "symbol" (an SF Symbol's name, drawn in ``color``)."""
+
+    kind: str
+    value: str
+    size: float
+    color: RGBA | None = None
+
+
 class Piece(NamedTuple):
     """A run of text in a widget. ``color`` None: the widget's
     foreground; ``background`` None: none of its own; ``key``: what a
     click on it means to its widget (a group's name, ...); ``pad``:
     points of room left and right of the text, inside its background;
-    ``bold``: in the bold version of the widget's font."""
+    ``bold``: in the bold version of the widget's font; ``image``: an
+    ``Icon`` drawn in place of the text (which is then only its name)."""
 
     text: str
     color: RGBA | None = None
@@ -51,6 +64,7 @@ class Piece(NamedTuple):
     key: Any = None
     pad: float = 0
     bold: bool = False
+    image: Icon | None = None
 
 
 class Text:

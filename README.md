@@ -530,6 +530,21 @@ client's menu bar item:
 widget.VPN(mouse_callbacks={"Button1": lazy.open_menu_bar_item("SomeVPN")})
 ```
 
+**Pictures.** `Image` draws a picture: an image file (`filename`, as
+qtile's `Image`), an app's own colour icon (`app`, by name, bundle id or
+.app path) or an SF Symbol (`symbol`, in `foreground`). With
+`mouse_callbacks` it is a button, e.g. a quick-launch bar:
+
+```python
+widget.Image(
+    app="Safari",
+    size=20,
+    mouse_callbacks={"Button1": lazy.spawn("open -a Safari")},
+)
+widget.Image("~/.config/macintile/assets/start.png")
+widget.Image(symbol="wifi", foreground="#5a6fbf")
+```
+
 | Widget | |
 | --- | --- |
 | `GroupBox` | the groups; groups with windows in `active`, empty ones in `inactive`; the shown one highlighted in `this_current_screen_border` (its screen has focus) or `this_screen_border`, one shown on another screen in `other_screen_border`; `highlight_method="block"` (fill) or `"text"`; `block_highlight_text_color`; `visible_groups` (names; default: the groups that belong on this display); `hide_unused`; `spacing` |
@@ -539,6 +554,7 @@ widget.VPN(mouse_callbacks={"Button1": lazy.open_menu_bar_item("SomeVPN")})
 | `Spacer` | free room (`length=None`), or `length` points |
 | `Sep` | a vertical line: `linewidth` (1), `size_percent` of the bar's height (80), `padding` either side (2), in `foreground` |
 | `TextBox` | fixed text |
+| `Image` | a picture, `size` points square (default: `fontsize` × 1.25): `filename` (png, icns, pdf, svg, ...; `~` expanded), `app` (an app's icon: its name, bundle id or .app path) or `symbol` (an SF Symbol's name, drawn in `foreground`); one that can't be found draws nothing and is logged. Give it `mouse_callbacks` to make it a button |
 | `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
 | `AppleLogo` | the Apple logo; a click opens the Apple menu under it |
 | `AppMenu` | the front app's menus, as the macOS menu bar shows them: its name in bold, then File, Edit, View, ... (the Apple menu is `AppleLogo`'s); any app works. A click on a title opens that menu under it, in the widget's `popup` style, and the item picked does what it does in the app. `show_app_name=False` leaves the name out; `spacing` (7) is the room around each title. On an empty group it shows nothing (the last app's menus would act on its windows hidden in another group); with `click_desktop_on_empty_group`, Finder's. An app with many menus can push the widgets after it off the bar |

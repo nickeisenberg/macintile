@@ -58,6 +58,7 @@ class NSURL(NSObject):
     @classmethod
     def fileURLWithPath_(cls, path: str) -> NSURL: ...
     def lastPathComponent(self) -> str | None: ...
+    def path(self) -> str | None: ...
 
 class NSRunningApplication(NSObject):
     @classmethod
@@ -78,6 +79,11 @@ class NSWorkspace(NSObject):
     def frontmostApplication(self) -> NSRunningApplication | None: ...
     def runningApplications(self) -> list[NSRunningApplication]: ...
     def notificationCenter(self) -> NSNotificationCenter: ...
+    def fullPathForApplication_(self, name: str) -> str | None: ...
+    def URLForApplicationWithBundleIdentifier_(
+        self, bundle_id: str
+    ) -> NSURL | None: ...
+    def iconForFile_(self, path: str) -> NSImage: ...
     def setDesktopImageURL_forScreen_options_error_(
         self,
         url: NSURL,
@@ -345,3 +351,40 @@ NSWorkspaceDidLaunchApplicationNotification: str
 NSWorkspaceDidTerminateApplicationNotification: str
 NSWorkspaceDidActivateApplicationNotification: str
 NSWorkspaceApplicationKey: str
+
+# Pictures (native/image.py)
+class NSImageSymbolConfiguration(NSObject):
+    @classmethod
+    def configurationWithPointSize_weight_(
+        cls, size: float, weight: float
+    ) -> NSImageSymbolConfiguration: ...
+    @classmethod
+    def configurationWithHierarchicalColor_(
+        cls, color: NSColor
+    ) -> NSImageSymbolConfiguration: ...
+    def configurationByApplyingConfiguration_(
+        self, config: NSImageSymbolConfiguration
+    ) -> NSImageSymbolConfiguration: ...
+
+class NSImage(NSObject):
+    @classmethod
+    def imageWithSystemSymbolName_accessibilityDescription_(
+        cls, name: str, description: str | None
+    ) -> NSImage | None: ...
+    def initWithContentsOfFile_(self, path: str) -> NSImage | None: ...
+    def imageWithSymbolConfiguration_(
+        self, config: NSImageSymbolConfiguration
+    ) -> NSImage | None: ...
+    def size(self) -> NSSize: ...
+    def drawInRect_fromRect_operation_fraction_respectFlipped_hints_(
+        self,
+        rect: NSRect,
+        from_rect: NSRect,
+        operation: int,
+        fraction: float,
+        respect_flipped: bool,
+        hints: dict[str, Any] | None,
+    ) -> None: ...
+
+NSZeroRect: NSRect
+NSCompositingOperationSourceOver: int

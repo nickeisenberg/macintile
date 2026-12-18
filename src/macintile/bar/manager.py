@@ -26,7 +26,14 @@ from macintile.native import (
     vpn,
     wifi,
 )
-from macintile.native.bar import BarWindow, Fill, Shape, Text, measure
+from macintile.native.bar import (
+    BarWindow,
+    Fill,
+    Image,
+    Shape,
+    Text,
+    measure,
+)
 from macintile.widget import appmenu as appmenu_widget
 from macintile.widget import battery as battery_widget
 from macintile.widget import volume as volume_widget
@@ -173,7 +180,7 @@ class BarManager:
             blocks, _inner(geo.spans, bar.radius, height), _measure, height
         )
         widgets = bar.widgets
-        fills, texts = _drawing(widgets, drawn.layout)
+        fills, texts, pictures = _drawing(widgets, drawn.layout)
         under, over = _decorations(
             widgets, drawn.layout, height, bar.background, geo.inset
         )
@@ -186,7 +193,9 @@ class BarManager:
                 bar.border,
                 bar.border_width,
             )
-        drawn.window.draw(bar.background, fills, texts, under, over, shape)
+        drawn.window.draw(
+            bar.background, fills, texts, under, over, shape, pictures
+        )
 
     # -- timers -------------------------------------------------------------
 
@@ -354,11 +363,12 @@ def _decorations(
 
 def _drawing(
     widgets: Sequence[Widget], lay: Layout
-) -> tuple[list[Fill], list[Text]]:
+) -> tuple[list[Fill], list[Text], list[Image]]:
     """What to draw for a laid out bar: widget and piece backgrounds, then
-    the text."""
+    the text and the pictures."""
     fills: list[Fill] = []
     texts: list[Text] = []
+    pictures: list[Image] = []
     for box in lay.boxes:
         bg = widgets[box.slot].background
         w = box.w - box.left - box.right  # not its decorations' room
@@ -375,6 +385,9 @@ def _drawing(
             continue
         if p.piece.background is not None:
             fills.append(Fill(p.x, p.w, p.piece.background))
+        if p.piece.image is not None:
+            pictures.append(Image(p.x + p.piece.pad, p.piece.image))
+            continue
         texts.append(
             Text(
                 p.x + p.piece.pad,
@@ -385,4 +398,4 @@ def _drawing(
                 p.piece.bold,
             )
         )
-    return fills, texts
+    return fills, texts, pictures
