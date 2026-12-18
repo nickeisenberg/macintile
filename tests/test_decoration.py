@@ -11,14 +11,17 @@ from macintile import widget
 from macintile.bar.layout import Block, layout
 from macintile.canvas import Recording, replay
 from macintile.decoration import (
+    Area,
     Border,
     Pill,
     Powerline,
     Slot,
     Underline,
+    clips,
     draw_all,
     shape_points,
 )
+from macintile.geometry import Rect
 
 BG = (0.0, 0.0, 0.0, 0.0)
 CTX: Any = None  # TextBox ignores the context
@@ -232,3 +235,81 @@ def test_grouped_powerline_takes_room_only_at_the_group_end():
 def test_decorations_keep_to_a_floating_bars_band():
     under, _ = draw_all([slot(0, 40, [Pill(margin_y=2)])], 20, BG, top=6)
     assert under[0][2:5] == (8, 36, 16)  # y, w, h inside the band
+
+
+# -- the areas a widget's backgrounds are kept to ----------------------------
+
+
+def test_a_pill_keeps_content_inside_it():
+    pill = Pill(radius=8, margin_x=2, margin_y=3)
+    assert pill.area(Rect(10, 0, 40, 30)) == Area(Rect(12, 3, 36, 24), 8)
+    bordered = Pill(margin_y=3, radius=4, border="#000000", border_width=1)
+    assert bordered.area(Rect(0, 0, 40, 30)) == Area(Rect(3, 4, 34, 22), 3)
+    # a border's width only counts with a border to draw
+    assert Pill(margin_y=3, radius=4, border_width=1).area(
+        Rect(0, 0, 40, 30)
+    ) == Area(Rect(2, 3, 36, 24), 4)
+
+
+def test_a_border_keeps_content_inside_its_line():
+    border = Border(width=1, radius=0, margin_x=2, margin_y=4)
+    assert border.area(Rect(0, 0, 40, 36)) == Area(Rect(3, 5, 34, 26), 0)
+
+
+def test_lines_and_powerlines_keep_nothing_in():
+    box = Rect(0, 0, 40, 30)
+    assert Underline().area(box) is None and Powerline().area(box) is None
+
+
+def test_too_small_an_area_is_empty_not_inside_out():
+    area = Border(width=5, margin_y=3).area(Rect(0, 0, 40, 10))
+    assert area is not None and area.rect.w == 0 and area.rect.h == 0
+
+
+def test_clips_of_a_group_are_the_whole_groups_pill():
+    pill = Pill(group=True, margin_x=2, margin_y=3, radius=0)
+    line = Underline()
+    slots = [
+        slot(0, 20, [pill]),
+        slot(20, 30, [pill, line]),
+        slot(60, 10, [line]),  # not touching: on its own
+        slot(70, 10),
+    ]
+    a, b, c, d = clips(slots, 30, top=4)
+    whole = Area(Rect(2, 7, 46, 24), 0)  # 0..50, inside the margins
+    assert a == b == (whole,)
+    assert c == () and d == ()
+
+
+def test_clips_with_several_decorations_keep_to_all_of_them():
+    outer = Pill(group=True, margin_x=0, margin_y=2, radius=0)
+    inner = Border(width=1, margin_x=1, margin_y=5)
+    (only,) = clips([slot(0, 40, [outer, inner])], 30)
+    assert only == (Area(Rect(0, 2, 40, 26), 0), Area(Rect(2, 6, 36, 18), 0))
+
+
+def test_a_groupbox_highlight_keeps_inside_its_pill():
+    """The win95 case: GroupBox and CurrentLayout in one pill; the shown
+    group's block is kept inside it, as is the widget's background."""
+    from macintile.bar.manager import _clips, _drawing
+
+    pill = Pill(group=True, margin_x=2, margin_y=3, radius=6)
+    a = widget.TextBox(
+        [widget.Text("1", background="#c0c0c0")],
+        background="#333333",
+        decorations=[pill],
+    )
+    b = widget.TextBox("tile", decorations=[pill])
+    other = widget.TextBox([widget.Text("x", background="#c0c0c0")])
+    ws = [a, b, other]
+    blocks = [Block(i, w, w.safe_pieces(CTX)) for i, w in enumerate(ws)]
+    lay = layout(blocks, [(0, 400)], measure, 30)
+    areas = _clips(ws, lay, 30)
+    first, last = lay.boxes[0], lay.boxes[1]
+    group = Rect(first.x, 0, last.x + last.w - first.x, 30)
+    want = (Area(Rect(group.x + 2, 3, group.w - 4, 24), 6),)
+    assert areas == {0: want, 1: want}  # not the third: no pill
+    fills, _, _ = _drawing(ws, lay, areas)
+    assert [f.clip for f in fills] == [want, want, ()]
+    plain, _, _ = _drawing(ws, lay)  # without areas: as before
+    assert all(f.clip == () for f in plain)

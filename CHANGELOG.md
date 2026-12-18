@@ -24,6 +24,12 @@ macintile master branch:
         colours; `disconnected_text` defaults to `text`, so a VPN that
         is off no longer turns red unless told to
     * bugfixes
+      - a widget's backgrounds (a GroupBox's highlighted group, a
+        `Text`'s `background`, the widget's own) keep inside its `Pill`
+        or `Border` (a grouped one's whole run), as they keep to a
+        floating bar's shape, instead of running the bar's full height
+        past the pill's edge. A decoration says where its content goes
+        with `area(box)`; `Underline` and `Powerline` keep nothing in
       - a submenu of a menu on a bottom bar (e.g. the Apple menu's
         Recent Items) opens up from its line, as the menu does, and
         stays off the bar, instead of hanging down to the display's
