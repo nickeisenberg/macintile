@@ -743,6 +743,22 @@ def test_apple_logo_opens_the_apple_menu():
     assert opened == [1]
 
 
+def test_apple_logo_as_a_start_button():
+    logo = widget.AppleLogo(
+        text="{image} Start", image="/flag.png", image_size=20
+    )
+    flag = Icon("file", "/flag.png", 20.0)
+    assert logo.pieces(NO_CTX) == [
+        Piece("/flag.png", image=flag),
+        Piece(" Start"),
+    ]
+    assert widget.AppleLogo(image="/flag.png").pieces(NO_CTX) == [
+        Piece("/flag.png", image=Icon("file", "/flag.png", 16.0))
+    ]
+    with pytest.raises(ValueError, match="image is set, but text"):
+        widget.AppleLogo(text="Start", image="/flag.png")
+
+
 class FakeMenuBar:
     """Stands in for ``native.menubaritem``: each app's menu titles."""
 
