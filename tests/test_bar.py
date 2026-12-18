@@ -1126,6 +1126,10 @@ def test_volume_image(monkeypatch):
     backend.value = VolumeStatus(0.4, True)
     v.poll()
     assert v.pieces(NO_CTX) == [Piece("muted")]
+    # an empty text shows nothing, even with a picture
+    v = widget.Volume(image="/s.png", mute_image="/m.png", mute_message="")
+    v.poll()
+    assert v.pieces(NO_CTX) == []
 
 
 def test_an_image_without_its_place_or_a_place_without_its_image_fails():

@@ -552,7 +552,9 @@ after or between the text. Given only the picture, the text defaults to
 (`mute_image`, `charge_image`, `off_image`, ...), and `Battery` and
 `Wlan` take `images`, a list lowest level first, picked like `icons`.
 A picture without an `{image}` to go in, or an `{image}` without a
-picture, fails the config rather than being left out:
+picture, fails the config rather than being left out. An empty text
+shows nothing in that state (`VPN(image=..., disconnected_text="")`:
+the icon only while connected):
 
 ```python
 widget.Volume(image="~/icons/speaker.png")  # the speaker alone

@@ -145,7 +145,9 @@ def text_option(
     """A widget's text option, checked against its picture option as the
     config loads: the picture goes where ``{image}`` is in the text, so
     each needs the other; given only one, the config fails rather than
-    the bar silently leaving it out."""
+    the bar silently leaving it out. An empty text is the exception: it
+    shows nothing in that state, picture or not (a VPN's icon only
+    while connected)."""
     if not isinstance(text, str):
         raise ValueError(f"{widget}: {option} must be a string: {text!r}")
     has = has_image(text, formatted)
@@ -154,7 +156,7 @@ def text_option(
             f"{widget}: {option} {text!r} has {{image}}, but {image_option} "
             "is not set"
         )
-    if image and not has:
+    if image and not has and text:
         raise ValueError(
             f"{widget}: {image_option} is set, but {option} {text!r} has no "
             "{image} to put it in"

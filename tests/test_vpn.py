@@ -260,3 +260,18 @@ def test_vpn_widget_images(monkeypatch):
     backend.value = True
     wait_for(w)
     assert w.pieces(NO_CTX) == [pic("/v.png"), Piece(" VPN", GREEN)]
+
+
+def test_vpn_widget_hidden_while_off(monkeypatch):
+    from macintile.widget import vpn as vpn_widget
+
+    backend = FakeVPN(True)
+    monkeypatch.setattr(vpn_widget, "_backend", backend)
+    w = widget.VPN(image="/v.png", disconnected_text="")
+    wait_for(w)
+    assert w.pieces(NO_CTX) == [
+        Piece("/v.png", image=Icon("file", "/v.png", 16.0))
+    ]
+    backend.value = False
+    wait_for(w)
+    assert w.pieces(NO_CTX) == []  # nothing: no room, no decorations
