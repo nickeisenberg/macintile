@@ -1071,6 +1071,32 @@ def test_volume_icon(monkeypatch):
     assert v.pieces(NO_CTX) == [Piece("M")]
 
 
+def test_volume_image(monkeypatch):
+    from macintile.native.volume import VolumeStatus
+    from macintile.widget import volume
+
+    backend = FakeBattery(VolumeStatus(0.5, False))
+    monkeypatch.setattr(volume, "_backend", backend)
+    v = widget.Volume(image="~/s.png", mute_image="/m.png", image_size=16)
+    v.poll()
+    home = v.image
+    assert home is not None and "~" not in home
+    assert v.pieces(NO_CTX) == [Piece(home, image=Icon("file", home, 16.0))]
+    backend.value = VolumeStatus(0.5, True)
+    v.poll()
+    assert v.pieces(NO_CTX) == [
+        Piece("/m.png", image=Icon("file", "/m.png", 16.0))
+    ]
+    # no mute_image: muted shows mute_message
+    w = widget.Volume(image="/s.png", mute_message="M")
+    w.poll()
+    assert w.pieces(NO_CTX) == [Piece("M")]
+    with pytest.raises(ValueError, match="image_size"):
+        widget.Volume(image="/s.png", image_size=-1)
+    with pytest.raises(ValueError, match="mute_image"):
+        widget.Volume(mute_image="")
+
+
 def test_control_center_shows_settings_pages():
     from macintile.native.settings import PAGES
 
