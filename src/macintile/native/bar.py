@@ -35,6 +35,7 @@ from AppKit import (
 
 from macintile.canvas import Op, replay
 from macintile.color import RGBA
+from macintile.decoration import Area
 from macintile.geometry import Rect
 from macintile.native import image as images
 from macintile.native.canvas import NativeCanvas, colour, string
@@ -62,6 +63,7 @@ class Fill(NamedTuple):
     w: float
     color: RGBA
     height: float = 1.0  # of the bar's height, centred
+    clip: tuple[Area, ...] = ()  # kept inside all of these (a pill's)
 
 
 def measure(
@@ -76,6 +78,23 @@ def measure(
 def _fill(rgba: RGBA, x: float, y: float, w: float, h: float) -> None:
     colour(rgba).set()
     NSBezierPath.fillRect_(NSMakeRect(x, y, w, h))
+
+
+def _clipped_fill(
+    rgba: RGBA, x: float, y: float, w: float, h: float, clip: Sequence[Area]
+) -> None:
+    """A fill kept inside every area of ``clip``."""
+    if not clip:
+        _fill(rgba, x, y, w, h)
+        return
+    NSGraphicsContext.saveGraphicsState()
+    for area in clip:
+        r = area.rect
+        NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
+            NSMakeRect(r.x, r.y, r.w, r.h), area.radius, area.radius
+        ).addClip()
+    _fill(rgba, x, y, w, h)
+    NSGraphicsContext.restoreGraphicsState()
 
 
 class Shape(NamedTuple):
@@ -133,7 +152,7 @@ class _BarView(NSView):
         self._replay(self.shapes)
         for f in self.fills:
             fh = h * f.height
-            _fill(f.color, f.x, top + (h - fh) / 2, f.w, fh)
+            _clipped_fill(f.color, f.x, top + (h - fh) / 2, f.w, fh, f.clip)
         self._replay(self.overlays)
         for t in self.texts:
             s = string(t.text, t.color, t.font, t.size, t.bold)

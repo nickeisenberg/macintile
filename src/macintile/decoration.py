@@ -18,6 +18,14 @@ A decoration is a frozen dataclass with two methods to fill in:
   bar's points (y down from the bar's top), with what ``ctx`` gives:
   the widget's box, the bar's height, the neighbours' colours.
 
+and one it may fill in:
+
+- ``area(box)``: where the widget's content goes inside it, an ``Area``
+  (a rectangle, its corners rounded), or None (the default): anywhere.
+  A pill's is inside its edge: the widget's backgrounds (a GroupBox's
+  highlight, a ``Text`` 's ``background``) are kept to it, as the bar
+  keeps them to its own shape.
+
 With ``group=True``, neighbouring widgets that have the same decoration
 (the same object) share one: one pill around all of them.
 
@@ -31,7 +39,7 @@ import dataclasses
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NamedTuple
 
 from macintile.canvas import Canvas, Op, Recording
 from macintile.color import RGBA
@@ -62,6 +70,14 @@ class Context:
     bar_background: RGBA
 
 
+class Area(NamedTuple):
+    """Where a widget's content goes inside a decoration: ``rect``, its
+    corners rounded by ``radius``."""
+
+    rect: Rect
+    radius: float = 0.0
+
+
 @dataclass(frozen=True)
 class Decoration:
     """What every decoration is; see the module's docstring. ``over``: drawn
@@ -81,6 +97,11 @@ class Decoration:
     def draw(self, canvas: Canvas, ctx: Context) -> None:
         raise NotImplementedError
 
+    def area(self, box: Rect) -> Area | None:
+        """Where the content of a widget (or group) in ``box`` goes
+        inside it; None: anywhere."""
+        return None
+
     def replace(self, **changes: Any) -> Any:
         """A copy with ``changes`` (checked like the original)."""
         return dataclasses.replace(self, **changes)
@@ -88,6 +109,15 @@ class Decoration:
 
 def _inset(box: Rect, x: float, y: float) -> Rect:
     return Rect(box.x + x, box.y + y, box.w - 2 * x, box.h - 2 * y)
+
+
+def _inside(r: Rect, radius: float, edge: float) -> Area:
+    """The area inside ``r`` (corners ``radius``) and its ``edge`` (a
+    border's width): nothing if none is left."""
+    inner = _inset(r, edge, edge)
+    if inner.w <= 0 or inner.h <= 0:
+        return Area(Rect(r.x, r.y, 0, 0))
+    return Area(inner, max(0.0, radius - edge))
 
 
 @dataclass(frozen=True)
@@ -122,6 +152,12 @@ class Pill(Decoration):
         if border is not None and self.border_width > 0:
             canvas.frame(r.x, r.y, r.w, r.h, border, self.border_width, radius)
 
+    def area(self, box: Rect) -> Area | None:
+        r = _inset(box, self.margin_x, self.margin_y)
+        radius = min(self.radius, max(0.0, r.h / 2), max(0.0, r.w / 2))
+        edge = self.border_width if self.border is not None else 0.0
+        return _inside(r, radius, edge)
+
 
 @dataclass(frozen=True)
 class Border(Decoration):
@@ -147,6 +183,11 @@ class Border(Decoration):
         colour = check_colour(self.name, "color", self.color)
         radius = min(self.radius, r.h / 2, r.w / 2)
         canvas.frame(r.x, r.y, r.w, r.h, colour, self.width, radius)
+
+    def area(self, box: Rect) -> Area | None:
+        r = _inset(box, self.margin_x, self.margin_y)
+        radius = min(self.radius, max(0.0, r.h / 2), max(0.0, r.w / 2))
+        return _inside(r, radius, self.width)
 
 
 SIDES = ("bottom", "top")
@@ -272,6 +313,40 @@ def _touching(a: Slot, b: Slot) -> bool:
     return abs(a.x + a.w - b.x) < 0.5
 
 
+def _extent(
+    slots: Sequence[Slot], i: int, deco: Decoration
+) -> tuple[int, int]:
+    """The first and last of the slots that share ``slots[i]`` 's
+    decoration ``deco``: the run of touching widgets a grouped one is
+    drawn once over (just ``i`` for one not grouped)."""
+    first = last = i
+    if deco.group:
+        while (
+            first > 0
+            and _touching(slots[first - 1], slots[first])
+            and _has(slots[first - 1], deco)
+        ):
+            first -= 1
+        while (
+            last + 1 < len(slots)
+            and _touching(slots[last], slots[last + 1])
+            and _has(slots[last + 1], deco)
+        ):
+            last += 1
+    return first, last
+
+
+def _boxes(
+    slots: Sequence[Slot], first: int, last: int, top: float, height: float
+) -> tuple[Rect, Rect]:
+    """The outer box of slots ``first``..``last``, and the box inside the
+    decorations' room."""
+    a, b = slots[first], slots[last]
+    outer = Rect(a.x, top, b.x + b.w - a.x, height)
+    box = Rect(outer.x + a.left, top, outer.w - a.left - b.right, height)
+    return outer, box
+
+
 def draw_all(
     slots: Sequence[Slot],
     height: float,
@@ -287,27 +362,11 @@ def draw_all(
     under, over = Recording(), Recording()
     for i, slot in enumerate(slots):
         for deco in slot.decorations:
+            first, j = _extent(slots, i, deco)
+            if first != i:
+                continue  # drawn with the group's first
             rec = over if deco.over else under
-            if deco.group and i > 0:
-                prev = slots[i - 1]
-                if _touching(prev, slot) and _has(prev, deco):
-                    continue  # drawn with the group's first
-            j = i
-            while (
-                deco.group
-                and j + 1 < len(slots)
-                and _touching(slots[j], slots[j + 1])
-                and _has(slots[j + 1], deco)
-            ):
-                j += 1
-            last = slots[j]
-            outer = Rect(slot.x, top, last.x + last.w - slot.x, height)
-            box = Rect(
-                outer.x + slot.left,
-                top,
-                outer.w - slot.left - last.right,
-                height,
-            )
+            outer, box = _boxes(slots, i, j, top, height)
             before = (
                 slots[i - 1].background
                 if i > 0 and _touching(slots[i - 1], slot)
@@ -315,7 +374,7 @@ def draw_all(
             )
             after = (
                 slots[j + 1].background
-                if j + 1 < len(slots) and _touching(last, slots[j + 1])
+                if j + 1 < len(slots) and _touching(slots[j], slots[j + 1])
                 else None
             )
             ctx = Context(
@@ -330,6 +389,25 @@ def draw_all(
             if box.w > 0:
                 deco.draw(rec, ctx)
     return under.ops, over.ops
+
+
+def clips(
+    slots: Sequence[Slot], height: float, top: float = 0.0
+) -> list[tuple[Area, ...]]:
+    """For each slot, the areas its widget's backgrounds are kept to:
+    one per decoration with an ``area`` (a grouped one's over its whole
+    group), all of which they must be inside; () for none."""
+    out = []
+    for i, slot in enumerate(slots):
+        areas = []
+        for deco in slot.decorations:
+            first, last = _extent(slots, i, deco)
+            _, box = _boxes(slots, first, last, top, height)
+            area = deco.area(box)
+            if area is not None:
+                areas.append(area)
+        out.append(tuple(areas))
+    return out
 
 
 def _has(slot: Slot, deco: Decoration) -> bool:

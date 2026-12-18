@@ -15,7 +15,7 @@ from typing import Any
 from macintile.bar.config import Bar
 from macintile.bar.layout import BarGeometry, Block, Layout, hit, layout
 from macintile.canvas import Op
-from macintile.decoration import Slot, draw_all
+from macintile.decoration import Area, Slot, clips, draw_all
 from macintile.geometry import Rect
 from macintile.native import (
     battery,
@@ -180,7 +180,8 @@ class BarManager:
             blocks, _inner(geo.spans, bar.radius, height), _measure, height
         )
         widgets = bar.widgets
-        fills, texts, pictures = _drawing(widgets, drawn.layout)
+        areas = _clips(widgets, drawn.layout, height, geo.inset)
+        fills, texts, pictures = _drawing(widgets, drawn.layout, areas)
         under, over = _decorations(
             widgets, drawn.layout, height, bar.background, geo.inset
         )
@@ -329,17 +330,14 @@ def _inner(
     return [(a + pad, max(a + pad, b - pad)) for a, b in spans]
 
 
-def _decorations(
-    widgets: Sequence[Widget],
-    lay: Layout,
-    height: float,
-    background: Any,
-    top: float = 0.0,
-) -> tuple[list[Op], list[Op]]:
-    """The widgets' decorations, as recorded drawing: under the widgets'
-    backgrounds, and over them. Only widgets that show something (have
-    text placed) have them: not a Spacer, an empty WindowName."""
+def _slots(
+    widgets: Sequence[Widget], lay: Layout
+) -> tuple[list[int], list[Slot]]:
+    """The widgets that show something (have text placed), for the
+    decorations: their indexes, and their slots. Not a Spacer, an empty
+    WindowName."""
     shown = {p.slot for p in lay.placed}
+    boxes = [box for box in lay.boxes if box.slot in shown]
     slots = [
         Slot(
             box.x,
@@ -349,9 +347,22 @@ def _decorations(
             widgets[box.slot].decorations,
             widgets[box.slot].background,
         )
-        for box in lay.boxes
-        if box.slot in shown
+        for box in boxes
     ]
+    return [box.slot for box in boxes], slots
+
+
+def _decorations(
+    widgets: Sequence[Widget],
+    lay: Layout,
+    height: float,
+    background: Any,
+    top: float = 0.0,
+) -> tuple[list[Op], list[Op]]:
+    """The widgets' decorations, as recorded drawing: under the widgets'
+    backgrounds, and over them. Only widgets that show something have
+    them."""
+    _, slots = _slots(widgets, lay)
     if not any(s.decorations for s in slots):
         return [], []
     try:
@@ -361,11 +372,32 @@ def _decorations(
         return [], []
 
 
+def _clips(
+    widgets: Sequence[Widget], lay: Layout, height: float, top: float = 0.0
+) -> dict[int, tuple[Area, ...]]:
+    """By widget index, the areas its backgrounds are kept to: inside its
+    pills and borders (``Decoration.area``); a widget not here has
+    none."""
+    indexes, slots = _slots(widgets, lay)
+    if not any(s.decorations for s in slots):
+        return {}
+    try:
+        found = clips(slots, height, top)
+    except Exception:
+        log.exception("working out the decorations' areas failed")
+        return {}
+    return {i: a for i, a in zip(indexes, found, strict=True) if a}
+
+
 def _drawing(
-    widgets: Sequence[Widget], lay: Layout
+    widgets: Sequence[Widget],
+    lay: Layout,
+    areas: dict[int, tuple[Area, ...]] | None = None,
 ) -> tuple[list[Fill], list[Text], list[Image]]:
-    """What to draw for a laid out bar: widget and piece backgrounds, then
-    the text and the pictures."""
+    """What to draw for a laid out bar: widget and piece backgrounds (kept
+    to the widget's ``areas``, from ``_clips``), then the text and the
+    pictures."""
+    areas = areas or {}
     fills: list[Fill] = []
     texts: list[Text] = []
     pictures: list[Image] = []
@@ -373,18 +405,28 @@ def _drawing(
         bg = widgets[box.slot].background
         w = box.w - box.left - box.right  # not its decorations' room
         if bg is not None and w > 0:
-            fills.append(Fill(box.x + box.left, w, bg))
+            fills.append(
+                Fill(box.x + box.left, w, bg, 1.0, areas.get(box.slot, ()))
+            )
     for p in lay.placed:
         w = widgets[p.slot]
         if isinstance(w, Sep):
             if w.linewidth > 0:
                 x = p.x + p.w / 2 - w.linewidth / 2
                 fills.append(
-                    Fill(x, w.linewidth, w.foreground, w.size_percent / 100)
+                    Fill(
+                        x,
+                        w.linewidth,
+                        w.foreground,
+                        w.size_percent / 100,
+                        areas.get(p.slot, ()),
+                    )
                 )
             continue
         if p.piece.background is not None:
-            fills.append(Fill(p.x, p.w, p.piece.background))
+            fills.append(
+                Fill(p.x, p.w, p.piece.background, 1.0, areas.get(p.slot, ()))
+            )
         if p.piece.image is not None:
             pictures.append(Image(p.x + p.piece.pad, p.piece.image))
             continue
