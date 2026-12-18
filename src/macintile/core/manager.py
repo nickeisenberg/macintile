@@ -8,7 +8,9 @@ functions in the config call.
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from typing import Any
@@ -22,7 +24,6 @@ from macintile.geometry import Rect, hide_position
 from macintile.group import Group
 from macintile.layout import Layout
 from macintile.native import (
-    autostart,
     ax,
     desktop,
     displays,
@@ -345,15 +346,16 @@ class WindowManager:
         self.update_status()
 
     def restart(self) -> None:
-        """Restart macintile, picking up its code and config afresh, like
-        ``macintile service restart``. Only the service can be restarted;
-        run another way, this reloads the config."""
-        if not autostart.is_service_process():
-            log.warning("not running as the service: reloading the config")
-            self.reload_config()
-            return
+        """Restart macintile in place, picking up its code and config
+        afresh: restore the windows, then exec the same command again.
+        Same process, so the service's launcher (and its Accessibility
+        permission) stays, and launchd doesn't hold the restart back."""
         log.info("restarting")
-        autostart.restart_from_service()
+        self.stop()
+        logging.shutdown()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
 
     def shutdown(self) -> None:
         log.info("shutting down")

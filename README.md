@@ -229,7 +229,7 @@ manager.
 | `lazy.next_layout()`, `lazy.prev_layout()` | |
 | `lazy.focus_screen(1)`, `lazy.next_screen()`, `lazy.prev_screen()` | |
 | `lazy.reload_config()`, `lazy.retile()`, `lazy.shutdown()` | |
-| `lazy.restart()` | restart macintile, code and config, like `macintile service restart`; not run as the service, reloads the config |
+| `lazy.restart()` | restart macintile in place, code and config, like `macintile service restart` |
 | `lazy.function(fn, *args)` | `fn(wm, *args)`; `wm` has qtile's `groups_map`, `current_group`, `current_window`, `screens`, ... |
 
 ### Groups
