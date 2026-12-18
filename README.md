@@ -554,8 +554,12 @@ icons (4 icons: below 25%, below 50%, below 75%, the rest). Off,
 disconnected and muted keep their own messages, charging its `{char}`:
 
 ```python
-widget.Battery(format="{icon}", icons=["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"])
-widget.Volume(format="{icon} {percent:2.0%}", icons=["🔈", "🔉", "🔊"], mute_message="🔇")
+widget.Battery(
+    format="{icon}", icons=["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"]
+)
+widget.Volume(
+    format="{icon} {percent:2.0%}", icons=["🔈", "🔉", "🔊"], mute_message="🔇"
+)
 ```
 
 Every widget also takes `font`, `fontsize`, `foreground`, `background`,
