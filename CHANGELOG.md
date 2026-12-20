@@ -15,7 +15,28 @@ macintile master branch:
       - `thresholds` for `Battery`, `Volume` and `Wlan`: where each of
         `icons` but the first starts (`icons=[low, ok],
         thresholds=[0.1]`), in place of equal slices
+      - `widget.Menu`: a button that opens a menu of your own:
+        `Item`, `Submenu` and `Separator` from `macintile.popup`; an
+        `Item`'s action may be a lazy command
+      - ready-made menu lines, made as the menu opens: `AppleMenu()`,
+        `Applications()`, `Folder(path)`, `RecentItems(kind)`,
+        `RecentFiles()`, `Windows()`; each line with the icon Finder
+        shows for it, or one of yours (`icon=`, a table or a function)
+      - menu lines have an `icon`; `RetroStyle`'s `icon_size` (two
+        numbers: the menu's and its submenus'); the macOS menu shows
+        them too
+      - `AppIcon`, `FileIcon` and `Symbol`: pictures of an app, a
+        file's Finder icon and an SF Symbol, wherever a `Picture` goes;
+        `pixelated=True` keeps pixel art sharp
+      - a `Submenu` takes a function in place of its list of lines,
+        called each time the submenu opens. A menu with nothing in it
+        shows a greyed "(Empty)" line; a function that fails, a greyed
+        "(Error)" line (the error is logged)
     * changes
+      - `AppleLogo` is a `Menu` of `AppleMenu()`: a click shows the
+        Apple menu through `wm.show_popup`, like any menu
+      - `macintile.popup` is a package (`entries`, `lists`); imports
+        from `macintile.popup` are unchanged
       - `Battery`'s `low_percentage` and `low_foreground` are gone: for a
         low warning, give `icons` a `Text` in its own colour (or a
         `Picture`) below a `thresholds` value

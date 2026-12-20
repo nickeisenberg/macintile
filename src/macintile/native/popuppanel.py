@@ -46,7 +46,7 @@ from AppKit import (
 from macintile.geometry import Rect
 from macintile.native import runloop
 from macintile.native.canvas import NativeCanvas, measure
-from macintile.popup import Entry, Submenu
+from macintile.popup import Entry, Submenu, contents
 from macintile.popupstyle.base import (
     Controller,
     DrawnStyle,
@@ -215,6 +215,11 @@ class _Popup:
         self.parent = parent
         self.index = index
         self.root: _Popup = parent.root if parent is not None else self
+        self.depth: int = parent.depth + 1 if parent is not None else 0
+        # the style as given: each submenu's is made from it
+        self.style_at_root: DrawnStyle = (
+            parent.style_at_root if parent is not None else style
+        )
         self.child: _Popup | None = None
         self.layout = style.layout(self.entries, measure)
         self.closed = False
@@ -375,9 +380,11 @@ class _Popup:
         if child is None or child.index != index:
             self._close_child()
             entry = self.entries[index]
-            if not isinstance(entry, Submenu) or not entry.entries:
+            if not isinstance(entry, Submenu):
                 return
-            child = _Popup(self.style, entry.entries, None, self, index)
+            lines = contents(entry.entries)  # filled now, as it opens
+            style = self.style_at_root.at_depth(self.depth + 1)
+            child = _Popup(style, lines, None, self, index)
             self.child = child
             self.controller.child_open = True
             child.open()
@@ -457,7 +464,7 @@ def show(
             return
     elif closing_click(owner, *_closed):
         return
-    popup = _Popup(style, entries, anchor, owner=owner)
+    popup = _Popup(style.at_depth(0), entries, anchor, owner=owner)
     _open = popup
     popup.open()
 

@@ -118,6 +118,12 @@ class DrawnStyle(PopupStyle):
         """Draw the whole popup (background, border, every entry)."""
         raise NotImplementedError
 
+    def at_depth(self, depth: int) -> DrawnStyle:
+        """The style of a menu ``depth`` submenus deep (0 the menu
+        itself): itself, unless it changes with depth (``RetroStyle``'s
+        ``icon_size``)."""
+        return self
+
 
 # -- behaviour, the same for every drawn style -------------------------------
 

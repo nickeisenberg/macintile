@@ -15,7 +15,9 @@ from typing import Any
 
 from AppKit import (
     NSCompositingOperationSourceOver,
+    NSGraphicsContext,
     NSImage,
+    NSImageInterpolationNone,
     NSImageSymbolConfiguration,
     NSMakeRect,
     NSWorkspace,
@@ -51,6 +53,11 @@ def _load(icon: Icon) -> Any:
     if icon.kind == "app":
         path = _app_path(icon.value)
         if path is None:
+            return None
+        return NSWorkspace.sharedWorkspace().iconForFile_(path)
+    if icon.kind == "path":
+        path = os.path.expanduser(icon.value)
+        if not os.path.exists(path):
             return None
         return NSWorkspace.sharedWorkspace().iconForFile_(path)
     if icon.kind == "symbol":
@@ -105,11 +112,19 @@ def draw(icon: Icon, x: float, y: float) -> None:
     if s.width > 0 and s.height > 0:  # fit, centred, aspect kept
         scale = min(side / s.width, side / s.height)
         w, h = s.width * scale, s.height * scale
-    found.drawInRect_fromRect_operation_fraction_respectFlipped_hints_(
-        NSMakeRect(x + (side - w) / 2, y + (side - h) / 2, w, h),
-        NSZeroRect,
-        NSCompositingOperationSourceOver,
-        icon.alpha,
-        True,
-        None,
-    )
+    context = NSGraphicsContext.currentContext()
+    if icon.pixelated and context is not None:  # pixel art: no smoothing
+        NSGraphicsContext.saveGraphicsState()
+        context.setImageInterpolation_(NSImageInterpolationNone)
+    try:
+        found.drawInRect_fromRect_operation_fraction_respectFlipped_hints_(
+            NSMakeRect(x + (side - w) / 2, y + (side - h) / 2, w, h),
+            NSZeroRect,
+            NSCompositingOperationSourceOver,
+            icon.alpha,
+            True,
+            None,
+        )
+    finally:
+        if icon.pixelated and context is not None:
+            NSGraphicsContext.restoreGraphicsState()

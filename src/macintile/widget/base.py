@@ -14,6 +14,7 @@ changes.
 
 from __future__ import annotations
 
+import copy
 import logging
 import math
 from bisect import bisect_right
@@ -46,14 +47,17 @@ class Icon(NamedTuple):
     """A picture for the bar to draw, ``size`` points square: ``kind``
     "file" (``value`` an image file's path: png, icns, pdf, svg, ...),
     "app" (an app's own icon: ``value`` its name, bundle id or .app
+    path), "path" (Finder's icon for a file or folder: ``value`` its
     path) or "symbol" (an SF Symbol's name, drawn in ``color``);
-    ``alpha``: how opaque, 0..1 (a VPN that is off: faded)."""
+    ``alpha``: how opaque, 0..1 (a VPN that is off: faded);
+    ``pixelated``: scaled without smoothing (pixel art stays sharp)."""
 
     kind: str
     value: str
     size: float
     color: RGBA | None = None
     alpha: float = 1.0
+    pixelated: bool = False
 
 
 class Piece(NamedTuple):
@@ -108,11 +112,17 @@ class Text:
 
 
 class Picture:
-    """An image file, shown wherever a widget shows text (a ``Label``):
-    ``Picture("~/icons/battery.png", size=20)``; a relative path is from
-    the config's folder. ``size``: points square
-    (None: a bit taller than the widget's text); ``alpha``: how opaque,
-    0..1. A bad one fails here, where the Picture is made."""
+    """An image file, shown wherever a widget shows text (a ``Label``),
+    and as a menu line's ``icon``: ``Picture("~/icons/battery.png",
+    size=20)``; a relative path is from the config's folder. ``size``:
+    points square (None: a bit taller than the widget's text; in a menu,
+    the style's ``icon_size``); ``alpha``: how opaque, 0..1;
+    ``pixelated``: scaled without smoothing, so pixel art (old icons)
+    stays sharp. A bad one fails here, where the Picture is made.
+
+    ``AppIcon``, ``FileIcon`` and ``Symbol`` are pictures too."""
+
+    kind = "file"  # the Icon kind it draws as
 
     def __init__(
         self,
@@ -120,9 +130,25 @@ class Picture:
         *,
         size: float | None = None,
         alpha: float = 1.0,
+        pixelated: bool = False,
     ) -> None:
-        if not isinstance(path, str) or not path:
-            raise ValueError(f"Picture: path must be an image file: {path!r}")
+        self._check(path, size, alpha)
+        self.path = paths.resolve(path)
+        self.size = None if size is None else float(size)
+        self.alpha = float(alpha)
+        self.pixelated = bool(pixelated)
+        self.color: RGBA | None = None
+
+    def _check(self, value: object, size: object, alpha: object) -> None:
+        name = type(self).__name__
+        if not isinstance(value, str) or not value:
+            what = {
+                "file": "an image file",
+                "app": "an app's name, bundle id or path",
+                "path": "a file or folder",
+                "symbol": "an SF Symbol's name",
+            }[self.kind]
+            raise ValueError(f"{name}: must be {what}: {value!r}")
         if size is not None and (
             isinstance(size, bool)
             or not isinstance(size, (int, float))
@@ -130,40 +156,110 @@ class Picture:
             or size <= 0
         ):
             raise ValueError(
-                f"Picture: size must be a positive number: {size!r}"
+                f"{name}: size must be a positive number: {size!r}"
             )
         if (
             isinstance(alpha, bool)
             or not isinstance(alpha, (int, float))
             or not 0 <= alpha <= 1
         ):
-            raise ValueError(f"Picture: alpha must be 0..1: {alpha!r}")
-        self.path = paths.resolve(path)
-        self.size = None if size is None else float(size)
-        self.alpha = float(alpha)
+            raise ValueError(f"{name}: alpha must be 0..1: {alpha!r}")
 
     def faded(self, alpha: float) -> Picture:
         """This picture, ``alpha`` times as opaque."""
-        return Picture(self.path, size=self.size, alpha=self.alpha * alpha)
+        out = copy.copy(self)
+        out.alpha = self.alpha * alpha
+        return out
+
+    def icon(self, size: float) -> Icon:
+        """What to draw, ``size`` points square unless it has its own."""
+        side = self.size if self.size is not None else size
+        return Icon(
+            self.kind, self.path, side, self.color, self.alpha, self.pixelated
+        )
 
     def piece(self, default_size: float) -> Piece:
-        side = self.size if self.size is not None else default_size
-        return Piece(
+        return Piece(self.path, image=self.icon(default_size))
+
+    def _key(self) -> tuple[Any, ...]:
+        return (
+            type(self),
             self.path,
-            image=Icon("file", self.path, side, None, self.alpha),
+            self.size,
+            self.alpha,
+            self.pixelated,
+            self.color,
         )
 
     def __eq__(self, other: object) -> bool:
-        return isinstance(other, Picture) and (
-            (self.path, self.size, self.alpha)
-            == (other.path, other.size, other.alpha)
-        )
+        return isinstance(other, Picture) and self._key() == other._key()
 
     def __hash__(self) -> int:
-        return hash((self.path, self.size, self.alpha))
+        return hash(self._key())
 
     def __repr__(self) -> str:
-        return f"Picture({self.path!r})"
+        return f"{type(self).__name__}({self.path!r})"
+
+
+class AppIcon(Picture):
+    """An app's own icon: ``AppIcon("Safari")``, by its name, bundle id
+    ("com.apple.Safari") or path ("/Applications/Safari.app")."""
+
+    kind = "app"
+
+    def __init__(
+        self,
+        app: str,
+        *,
+        size: float | None = None,
+        alpha: float = 1.0,
+        pixelated: bool = False,
+    ) -> None:
+        self._check(app, size, alpha)
+        self.path = app
+        self.size = None if size is None else float(size)
+        self.alpha = float(alpha)
+        self.pixelated = bool(pixelated)
+        self.color = None
+
+
+class FileIcon(Picture):
+    """The icon Finder shows for a file or folder: ``FileIcon("~/notes.txt")``
+    (a document's icon by its type, a folder's, an app's)."""
+
+    kind = "path"
+
+    def __init__(
+        self,
+        path: str,
+        *,
+        size: float | None = None,
+        alpha: float = 1.0,
+        pixelated: bool = False,
+    ) -> None:
+        super().__init__(path, size=size, alpha=alpha, pixelated=pixelated)
+
+
+class Symbol(Picture):
+    """An SF Symbol by name, ``Symbol("wifi")``, in ``color`` (None:
+    black; "#rrggbb", "#rgb" or "#rrggbbaa")."""
+
+    kind = "symbol"
+
+    def __init__(
+        self,
+        name: str,
+        *,
+        color: str | None = None,
+        size: float | None = None,
+        alpha: float = 1.0,
+    ) -> None:
+        self._check(name, size, alpha)
+        self.path = name
+        self.size = None if size is None else float(size)
+        self.alpha = float(alpha)
+        self.pixelated = False
+        self.color = optional_colour("Symbol", "color", color)
 
 
 # What a widget shows in one place: text, text in its own colours, or a
