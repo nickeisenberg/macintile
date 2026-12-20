@@ -212,3 +212,125 @@ def test_windows_in_a_submenu_get_the_window_manager():
     # without one, its menu says it couldn't be made
     assert titles(contents(Windows())) == ["(Error)"]
     assert isinstance(Separator(), Separator)
+
+
+# -- review fixes -------------------------------------------------------------
+
+
+def test_a_link_to_a_folder_above_doesnt_loop(tmp_path):
+    apps = tmp_path / "Applications"
+    make(apps, "Tools/Thing.app/", "Safari.app/")
+    os.symlink(apps, apps / "Tools" / "up")  # Tools/up -> Applications
+    os.symlink(apps / "Tools", apps / "Tools" / "here")  # Tools/here -> Tools
+    make(apps, "Empty/")
+    os.symlink(apps, apps / "Empty" / "up")  # only a link: not followed
+    lines = contents(Applications(str(apps)))
+    assert titles(lines) == ["Tools", "Safari"]  # no endless search
+
+
+def test_apps_are_looked_for_only_a_few_folders_deep(tmp_path):
+    from macintile.popup import lists
+
+    apps = tmp_path / "Applications"
+    make(apps, "a/b/c/d/e/Deep.app/", "Shallow/Near.app/")
+    lines = contents(Applications(str(apps)))
+    assert lists.APP_DEPTH == 4
+    assert titles(lines) == ["Shallow"]  # Deep.app is 6 folders down
+
+
+def test_slow_lists_are_kept_a_few_seconds(monkeypatch):
+    from macintile.native import recent
+    from macintile.popup import lists
+
+    searches = []
+    monkeypatch.setattr(
+        recent,
+        "changed_files",
+        lambda folders, days: searches.append(1) or ["/a.txt"],
+    )
+    clock = [100.0]
+    monkeypatch.setattr(lists.time, "monotonic", lambda: clock[0])
+    files = RecentFiles()
+    contents(files)
+    clock[0] += 2  # the pointer back over its line
+    assert titles(contents(files)) == ["a.txt"]
+    assert searches == [1]
+    clock[0] += lists.KEEP + 1  # later: made afresh
+    contents(files)
+    assert searches == [1, 1]
+
+
+def test_recent_files_searches_every_folder_at_once(monkeypatch):
+    from macintile.native import recent
+
+    runs = []
+
+    def run(command, capture_output, timeout):
+        runs.append(command)
+        return SimpleNamespace(stdout=b"")
+
+    monkeypatch.setattr(recent.subprocess, "run", run)
+    recent.changed_files(["/a", "/b"], 7)
+    ((command,),) = [runs]
+    assert command[:6] == ["mdfind", "-0", "-onlyin", "/a", "-onlyin", "/b"]
+
+
+def test_an_icon_that_isnt_a_picture_is_left_out(tmp_path, caplog):
+    make(tmp_path, "a.txt")
+    (line,) = contents(
+        Folder(str(tmp_path), icon=cast(Any, lambda p: "a.png"))
+    )
+    assert isinstance(line, Item)
+    assert line.icon == FileIcon(str(tmp_path / "a.txt"))  # the usual one
+    assert "must be a Picture" in caplog.text
+    # lines a function makes are checked as the menu opens
+    (bad,) = contents(lambda: [Item("x", icon=cast(Any, "x.png"))])
+    assert isinstance(bad, Item) and bad.icon is None
+
+
+@pytest.mark.skipif(
+    __import__("sys").platform != "darwin", reason="AppKit drawing"
+)
+def test_pixelated_drawing_sets_smoothing_back():
+    import importlib
+
+    from macintile.native import image
+    from macintile.widget.base import Icon
+
+    appkit: Any = importlib.import_module("AppKit")  # names not in typings
+    high = appkit.NSImageInterpolationHigh
+    canvas = appkit.NSImage.alloc().initWithSize_((32, 32))
+    canvas.lockFocus()
+    try:
+        context = appkit.NSGraphicsContext.currentContext()
+        context.setImageInterpolation_(high)
+        image.draw(Icon("app", "Finder", 16, pixelated=True), 0, 0)
+        assert context.imageInterpolation() == high
+    finally:
+        canvas.unlockFocus()
+
+
+@pytest.mark.skipif(
+    __import__("sys").platform != "darwin", reason="AppKit images"
+)
+def test_listed_icons_are_kept_within_a_limit(monkeypatch):
+    from macintile.native import image
+    from macintile.widget.base import Icon
+
+    image.clear()
+    monkeypatch.setattr(image, "LISTED_KEPT", 2)
+    loads = []
+    monkeypatch.setattr(
+        image, "_load", lambda icon: loads.append(icon.value) or object()
+    )
+    for name in ("a", "b", "a", "c", "a", "b"):
+        image.image(Icon("app", name, 16))
+    # a kept (used lately), b dropped for c, then loaded again
+    assert loads == ["a", "b", "c", "b"]
+    assert len(image._listed) == 2
+    # a file that isn't there: not remembered, so found once it is
+    monkeypatch.setattr(image, "_load", lambda icon: None)
+    assert image.image(Icon("path", "/gone.txt", 16)) is None
+    monkeypatch.setattr(image, "_load", lambda icon: "found")
+    assert image.image(Icon("path", "/gone.txt", 16)) == "found"
+    image.clear()

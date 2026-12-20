@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from macintile.popup import AppleMenu
-from macintile.widget.base import Label
+from macintile.widget.base import Context, Label
 from macintile.widget.menu import Menu
 
 
@@ -17,9 +17,20 @@ class AppleLogo(Menu):
     the logo in Apple's fonts): a ``Label`` (a string, a ``Text`` or a
     ``Picture``) or a list of them, e.g. a Start button,
     ``[Picture("flag.png"), " Start"]``: one widget, so its menu opens
-    under the whole of it."""
+    under the whole of it. When the Apple menu can't be read, the click
+    opens the real one."""
 
     def __init__(
         self, text: Label | Sequence[Label] = "\uf8ff", **kwargs: Any
     ) -> None:
-        super().__init__(text, entries=AppleMenu(), **kwargs)
+        self._apple = AppleMenu()
+        super().__init__(text, entries=self._apple, **kwargs)
+
+    def button_press(self, ctx: Context, key: Any, button: int) -> None:
+        if button != 1:
+            return
+        lines = self._apple()
+        if lines:
+            ctx.wm.show_popup(lines, self.popup)
+        else:  # nothing could be read (an app that fills it as it opens)
+            ctx.wm.open_apple_menu()  # the real one

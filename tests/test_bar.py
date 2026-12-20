@@ -736,26 +736,32 @@ def test_option_alternates_are_left_out_of_menu_copies():
 
 def test_apple_logo_is_a_menu_of_the_apple_menu(monkeypatch):
     from macintile.native import menubaritem
-    from macintile.popup import Item, contents
+    from macintile.popup import Item
 
+    opened = []
     wm = SettingsWM()
+    wm.open_apple_menu = lambda: opened.append(1)  # type: ignore[attr-defined]
     c = cast(Context, SimpleNamespace(wm=wm))
     logo = widget.AppleLogo(popup=TerminalStyle())
     assert isinstance(logo, widget.Menu)
-    assert logo.pieces(c) == [Piece("")]
-    logo.click(c, None, 3)
-    assert wm.shown == []
-    logo.click(c, None, 1)
-    ((lines,), (style,)) = wm.shown, wm.styles
-    assert isinstance(style, TerminalStyle)
-    # its lines are read as it opens: the front app's Apple menu
+    assert logo.pieces(c) == [Piece("\uf8ff")]
     entry = menubaritem.Entry("About This Mac", True, False, "el", [])
     monkeypatch.setattr(menubaritem, "apple_menu", lambda: "apple")
     monkeypatch.setattr(menubaritem, "read_menu", lambda item: [entry])
-    (about,) = contents(lines)
+    logo.click(c, None, 3)
+    assert wm.shown == []
+    logo.click(c, None, 1)  # the front app's Apple menu, read now
+    ((about,),), (style,) = wm.shown, wm.styles
     assert isinstance(about, Item) and about.title == "About This Mac"
+    assert isinstance(style, TerminalStyle)
+    assert opened == []
+    # nothing to read (no app in front, or a menu made as it opens): the
+    # real Apple menu, as before AppleLogo was a Menu
+    monkeypatch.setattr(menubaritem, "read_menu", lambda item: [])
+    logo.click(c, None, 1)
     monkeypatch.setattr(menubaritem, "apple_menu", lambda: None)
-    assert titles(contents(lines)) == ["(Empty)"]  # no app in front
+    logo.click(c, None, 1)
+    assert opened == [1, 1] and len(wm.shown) == 1
 
 
 def test_apple_logo_as_a_start_button():
@@ -1515,7 +1521,10 @@ def test_lazy_commands_in_a_menu_run_on_the_window_manager():
     from macintile.popup import Item, Submenu, bind, contents
 
     ran = []
-    wm = SimpleNamespace(spawn=lambda cmd: ran.append(cmd))
+    wm = SimpleNamespace(
+        spawn=lambda cmd: ran.append(cmd),
+        after_command=lambda: ran.append("after"),
+    )
     lines = bind(
         [
             Item("Terminal", lazy.spawn("open -a Terminal")),
@@ -1536,7 +1545,17 @@ def test_lazy_commands_in_a_menu_run_on_the_window_manager():
     (safari,) = contents(more.entries)  # bound as the submenu opens
     assert isinstance(safari, Item) and safari.action is not None
     safari.action()
-    assert ran == ["open -a Terminal", "open ~", "plain", "safari"]
+    # a lazy command relayouts and redraws after, as from a key; a plain
+    # function is left as it is
+    assert ran == [
+        "open -a Terminal",
+        "after",
+        "open ~",
+        "after",
+        "plain",
+        "safari",
+        "after",
+    ]
 
 
 def test_show_popup_takes_a_function_and_binds_its_lines(monkeypatch):
@@ -1549,10 +1568,14 @@ def test_show_popup_takes_a_function_and_binds_its_lines(monkeypatch):
         manager.native_popup, "show", lambda lines, anchor: shown.append(lines)
     )
     ran = []
-    wm = SimpleNamespace(click_anchor=None, spawn=ran.append)
+    wm = SimpleNamespace(
+        click_anchor=None,
+        spawn=ran.append,
+        after_command=lambda: ran.append("after"),
+    )
     manager.WindowManager.show_popup(
         cast(Any, wm), lambda: [Item("Terminal", lazy.spawn("term"))]
     )
     ((terminal,),) = shown
     terminal.action()
-    assert ran == ["term"]
+    assert ran == ["term", "after"]

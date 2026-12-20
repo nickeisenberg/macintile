@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import os
 import subprocess
+import time
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, TypeAlias
 
@@ -38,6 +39,8 @@ log = logging.getLogger(__name__)
 Lines = Callable[..., list[Entry]]
 Icons: TypeAlias = "Mapping[str, Picture] | Callable[[str], Picture | None]"
 FOLDER_LIMIT = 300  # lines a folder's menu shows at most
+APP_DEPTH = 4  # folders deep an app is looked for, to make a program group
+KEEP = 5.0  # seconds a slow list's lines are kept (hovering back and forth)
 
 
 def needs_wm(fn: Lines) -> Lines:
@@ -75,6 +78,7 @@ def Applications(*folders: str, icon: Icons | None = None) -> Lines:
     )
     _check_icons("Applications", icon)
 
+    @_kept
     def lines() -> list[Entry]:
         apps: dict[str, str] = {}
         subfolders: dict[str, list[str]] = {}
@@ -177,6 +181,7 @@ def RecentFiles(
         raise ValueError(f"RecentFiles: days must be above 0: {days!r}")
     _check_icons("RecentFiles", icon)
 
+    @_kept
     def lines() -> list[Entry]:
         from macintile.native import recent
 
@@ -238,15 +243,37 @@ def _by_name(pair: tuple[str, Any]) -> str:
     return pair[0].casefold()
 
 
-def _has_apps(folder: str) -> bool:
-    """Whether a folder holds an app, here or deeper (a folder of
-    helpers' files isn't a program group)."""
+def _has_apps(folder: str, depth: int = APP_DEPTH) -> bool:
+    """Whether a folder holds an app, here or up to ``depth`` folders
+    deeper (a folder of helpers' files isn't a program group). Linked
+    folders aren't followed: a link to a folder above would never end."""
     for name, path in _listing(folder):
         if name.endswith(".app"):
             return True
-        if os.path.isdir(path) and _has_apps(path):
+        if (
+            depth > 1
+            and os.path.isdir(path)
+            and not os.path.islink(path)
+            and _has_apps(path, depth - 1)
+        ):
             return True
     return False
+
+
+def _kept(make: Callable[[], list[Entry]]) -> Callable[[], list[Entry]]:
+    """``make``, its lines kept ``KEEP`` seconds: a menu opened again
+    soon (the pointer passing over its line) isn't made again."""
+    made: list[Entry] | None = None
+    when = 0.0
+
+    def lines() -> list[Entry]:
+        nonlocal made, when
+        now = time.monotonic()
+        if made is None or now - when > KEEP:
+            made, when = make(), now
+        return list(made)
+
+    return lines
 
 
 def _is_package(name: str) -> bool:
@@ -321,7 +348,7 @@ def _icon(
                 break
         else:
             chosen = icon.get("*")
-    return chosen if chosen is not None else FileIcon(path)
+    return _picture(chosen, path) or FileIcon(path)
 
 
 def _app_icon(icon: Icons | None, app: str) -> Picture | None:
@@ -336,6 +363,22 @@ def _app_icon(icon: Icons | None, app: str) -> Picture | None:
             log.exception("an icon function failed for %s", app)
     elif icon is not None:
         chosen = icon.get(app, icon.get("*"))
-    if chosen is not None:
-        return chosen
+    found = _picture(chosen, app)
+    if found is not None:
+        return found
     return AppIcon(app) if app else None
+
+
+def _picture(chosen: object, what: str) -> Picture | None:
+    """What an ``icon=`` table or function chose, if it is a picture;
+    anything else is logged and the usual icon used."""
+    from macintile.widget.base import Picture
+
+    if chosen is None or isinstance(chosen, Picture):
+        return chosen
+    log.error(
+        "icon for %s must be a Picture, AppIcon, FileIcon or Symbol, not %r",
+        what,
+        chosen,
+    )
+    return None
