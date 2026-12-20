@@ -579,10 +579,15 @@ widget.VPN(
 widget.AppleLogo([Picture("~/icons/flag.png"), " Start"])
 ```
 
-`Picture(path, size=None, alpha=1.0)`: `path` an image file (`~`
-allowed; a relative one is from the config's folder), `size` in points,
-square (None: a bit taller than the text), `alpha` how opaque, 0..1. A
-config reload reads changed pictures again. A field
+`Picture(path, size=None, alpha=1.0, pixelated=False)`: `path` an image
+file (`~` allowed; a relative one is from the config's folder), `size` in
+points, square (None: a bit taller than the text), `alpha` how opaque,
+0..1, `pixelated` scaled without smoothing (pixel art stays sharp). Three
+more pictures go wherever a `Picture` does: `AppIcon("Safari")` (an app's
+icon: its name, bundle id or .app path), `FileIcon("~/notes.txt")` (the
+icon Finder shows for a file or folder) and `Symbol("wifi",
+color="#000")` (an SF Symbol). A config reload reads changed pictures
+again. A field
 that may hold a `Text` or a `Picture` takes no format spec
 (`{char:>3}`), and fails the config if given one. An empty string
 shows nothing.
@@ -598,7 +603,8 @@ shows nothing.
 | `TextBox` | fixed text: a `Label` or a list of them |
 | `Image` | a picture, `size` points square (default: `fontsize` × 1.25): `filename` (png, icns, pdf, svg, ...; `~` expanded), `app` (an app's icon: its name, bundle id or .app path) or `symbol` (an SF Symbol's name, drawn in `foreground`); one that can't be found draws nothing and is logged. Give it `mouse_callbacks` to make it a button |
 | `GenPollText` | what `func()` returns, every `update_interval` seconds: a string, a `Text("...", color=..., background=...)`, a list of them, or None; `func` runs in a thread, so a slow one doesn't hold macintile up; an error shows `!` |
-| `AppleLogo` | the Apple logo (`text`, default U+F8FF; a `Label` or a list of them); a click opens the Apple menu under it. A Start button: `AppleLogo([Picture("flag.png"), " Start"])`, one widget, so the menu opens under all of it |
+| `Menu` | a button that opens a menu of your own (see [Menus](#menus)): `text` (a `Label` or a list of them), `entries` (its lines) |
+| `AppleLogo` | the Apple logo (`text`, default U+F8FF; a `Label` or a list of them); a click opens the Apple menu under it: a `Menu` of `AppleMenu()`. A Start button: `AppleLogo([Picture("flag.png"), " Start"])`, one widget, so the menu opens under all of it |
 | `AppMenu` | the front app's menus, as the macOS menu bar shows them: its name in bold, then File, Edit, View, ... (the Apple menu is `AppleLogo`'s); any app works. A click on a title opens that menu under it, in the widget's `popup` style, and the item picked does what it does in the app. `show_app_name=False` leaves the name out; `spacing` (7) is the room around each title. On an empty group it shows nothing (the last app's menus would act on its windows hidden in another group); with `click_desktop_on_empty_group`, Finder's. An app with many menus can push the widgets after it off the bar |
 | `Wlan` | the Wi-Fi signal: `format` with `{percent}` (0..1, e.g. `"{percent:2.0%}"`), `{rssi}` (dBm), `{essid}` (the network's name, which macOS gives only with Location Services permission, else empty) and `{icon}` (one of `icons` by the signal, see below); `disconnected_message`, `off_message` (`Label`s); `interface`; a click opens its own menu: Wi-Fi on/off, the network, signal, IP address and router, Wi-Fi Settings… (to join another network) |
 | `Volume` | the output volume: `format` with `{percent}` (0..1) and `{icon}` (one of `icons` by the volume), `mute_message` (a `Label`) while muted; a click opens its own menu: a volume slider, mute, the outputs to play through, Sound Settings… |
@@ -705,7 +711,7 @@ To give every widget one look, put it in `widget_defaults`
 | `NativeStyle` | the standard macOS menu (the default) | none |
 | `TerminalStyle` | a terminal program: a box-drawn border, a block cursor, `[████░░]` sliders | `foreground`, `background`, `dim` (headings), `highlight` (the cursor), `cursor` (`"block"`, `"arrow"`, `"underline"`), `border` (its colour), `border_style` (`"single"`, `"double"`, `"rounded"`, `"heavy"`, `"ascii"`, `"none"`), `check` (the mark of a checked item, `"✓"`), `arrow` (the mark of a line that opens a submenu, `"▸"`), `bar` (a slider's filled and empty characters, `"█░"`), `slider_width` (16 cells), `padding` (cells, 1), `font` (monospaced, `"Menlo"`), `fontsize` |
 | `FlatStyle` | a plain list, like dmenu or rofi: no border, the selected line filled | as `TerminalStyle` |
-| `RetroStyle` | an old desktop's menus: `theme="mac"` (classic Mac OS: white, a black border and hard shadow, the selection inverted) or `theme="win95"` (grey bevels, the selection in navy) | `theme`, and to change the theme's: `foreground`, `background`, `dim`, `highlight`, `highlight_text`, `border`, `font`, `fontsize` |
+| `RetroStyle` | an old desktop's menus: `theme="mac"` (classic Mac OS: white, a black border and hard shadow, the selection inverted) or `theme="win95"` (grey bevels, the selection in navy) | `theme`, and to change the theme's: `foreground`, `background`, `dim`, `highlight`, `highlight_text`, `border`, `font`, `fontsize`; `icon_size` (points square of a line's icon, 16; two numbers, `(32, 16)`, for the menu and its submenus) |
 
 Styles are frozen: `style.replace(option=...)` makes a changed copy. A
 drawn popup closes on Escape, a click outside it, or a second click on
@@ -713,6 +719,63 @@ its widget; the arrow keys move and adjust sliders, Return picks. A
 submenu (the Apple menu's Recent Items) opens beside its line on hover,
 a click, → or Return, in the same style; ← or Escape goes back. A popup
 taller than its display scrolls (the wheel, or the arrow keys).
+
+### Menus
+
+`widget.Menu` is a button that opens a menu of your own, in its `popup`
+style. Its lines come from `macintile.popup`:
+
+```python
+from macintile.popup import (
+    AppleMenu, Applications, Folder, Item, RecentFiles, RecentItems,
+    Separator, Submenu, Windows,
+)
+from macintile.widget import AppIcon, Picture
+
+widget.Menu(
+    [Picture("start.png"), " Start"],
+    entries=[
+        Submenu("Programs", Applications(), icon=Picture("programs.png")),
+        Submenu("Documents", RecentFiles()),
+        Submenu("Windows", Windows()),
+        Submenu("Apple", AppleMenu()),
+        Separator(),
+        Item("Terminal", lazy.spawn("open -a Terminal"), icon=AppIcon("Terminal")),
+    ],
+    popup=RetroStyle(theme="win95", icon_size=(32, 16)),
+)
+```
+
+- `Item(title, action=None, checked=False, icon=None)`: a line; picking
+  it runs `action`, a function or a lazy command. Without one it is a
+  greyed heading.
+- `Submenu(title, entries, icon=None)`: a line that opens `entries`
+  beside it.
+- `Separator()`: a line between groups of lines.
+- `icon`: a picture before the title (`Picture`, `AppIcon`, `FileIcon`,
+  `Symbol`), drawn at the style's `icon_size`. Titles line up whether or
+  not a line has one.
+
+Where a list of lines goes, a function returning them may go instead:
+it is called each time its menu opens, so the lines are up to date.
+These ready-made ones are:
+
+| Lines | What they list |
+| --- | --- |
+| `AppleMenu()` | the Apple menu (About This Mac, Sleep, ...), copied from the app in front; a line picked is pressed in the real menu |
+| `Applications(*folders)` | your apps (default: /Applications, the system's, ~/Applications, together); each folder of apps a submenu, first |
+| `Folder(path)` | a folder's files, its folders first, each a submenu; a file picked opens as a double-click in Finder |
+| `RecentItems(kind)` | macOS's own recent `"applications"` or `"documents"`, as the Apple menu's Recent Items lists them |
+| `RecentFiles(*folders, count=15, days=7)` | the files you changed lately (by any app, a terminal's too), newest first, by Spotlight (default: your home folder; hidden files, ~/Library and the insides of packages left out) |
+| `Windows()` | the open windows by group; one picked is shown and focused |
+
+Each line gets the icon Finder shows for it. `icon=` changes them: a
+table, `{"folder": Picture(...), "Terminal": Picture(...), ".txt":
+Picture(...), "*": Picture(...)}` (every folder; by name, an app's
+without `.app`; by file type; everything else), or a function given
+each path that returns a picture (None: the usual icon). A list that
+can't be read shows a greyed "(Error)" line, and the error is logged; an
+empty one, "(Empty)".
 
 ### A floating bar
 
@@ -843,11 +906,11 @@ shows its groups); its menu (Retile / Reload / Quit) stays. Set
 | `group`, `screen`, `window` | groups, screens and managed windows at run time |
 | `rules`, `status`, `geometry` | which windows tile or float, the screen indicator's text, rectangles and parking spots |
 | `bar/config.py`, `bar/layout.py`, `widget/` | the bar's config (`Bar`), where it and its widgets go (notch included), the widgets (one module each, as in qtile): pure, no OS |
-| `popup`, `popupstyle/` | what a widget's popup menu holds; how it looks: the styles, and the behaviour all drawn ones share (`Controller`): pure, no OS |
+| `popup/`, `popupstyle/` | what a popup menu holds (`entries.py`) and the ready-made lines made as it opens (`lists.py`, which reaches `native/` only when its lines are made); how it looks: the styles, and the behaviour all drawn ones share (`Controller`): pure, no OS |
 | `decoration`, `canvas`, `options` | the bar's decorations; the drawing API popups and decorations share (and `Recording`, which keeps drawing as data); the option checks of styles and decorations: pure, no OS |
 | `core/manager.py`, `bar/manager.py` | `WindowManager` (as qtile's `core/manager.py`): joins the native layer to the pure modules, runs commands; `BarManager`: the bars at run time (windows, timers, clicks) |
 | `core/state.py` | which group each window was in, kept across a restart (as qtile's `core/state.py`) |
-| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the `Canvas` drawn with AppKit (`canvas.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
+| `native/` | everything that calls macOS: AX wrappers (`ax.py`), private APIs (`skylight.py`), displays, app tracking (`apps.py`), notifications (`events.py`), hotkeys and input (`input.py`), the run loop, the screen indicator (`statusbar.py`), the bar's window (`bar.py`), other apps' menu bar items (`menubaritem.py`), what the bar's Wlan, Battery, Volume and VPN read and set (`wifi.py`, `battery.py`, `volume.py`, `vpn.py`), recent apps, documents and files (`recent.py`), widgets' popup menus (`popup.py` the macOS menu, `popuppanel.py` the drawn ones), the `Canvas` drawn with AppKit (`canvas.py`), the focus border (`border.py`), start at login (`autostart.py`, `launcher.swift`) |
 | `cli/` | the `macintile` command: `main.py`, `parser.py`, one module per command in `commands/` |
 | `errors`, `instance`, `permission`, `paths`, `log_utils` | the error users see, one-copy-at-a-time lock, the Accessibility check, file locations, logging |
 | `typings/` (repo root) | type stubs for the pyobjc names `native/` uses |

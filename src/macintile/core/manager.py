@@ -197,17 +197,18 @@ class WindowManager:
         self._open_menu_at_click(found)
 
     def show_popup(
-        self, entries: list[popup.Entry], style: PopupStyle | None = None
+        self, entries: popup.Entries, style: PopupStyle | None = None
     ) -> None:
         """Show a widget's own menu (``macintile.popup``) in ``style``
         (None: the standard macOS menu): under the clicked widget while a
-        click in the bar runs, else at the pointer."""
+        click in the bar runs, else at the pointer. ``entries``: its
+        lines, or a function returning them (called now); their lazy
+        commands run on this window manager."""
+        lines = popup.bind(popup.contents(popup.given(entries, self)), self)
         if isinstance(style, DrawnStyle):
-            popuppanel.show(
-                style, entries, self.click_anchor, self.click_owner
-            )
+            popuppanel.show(style, lines, self.click_anchor, self.click_owner)
         else:
-            native_popup.show(entries, self.click_anchor)
+            native_popup.show(lines, self.click_anchor)
 
     def open_settings(self, page: str = "") -> None:
         """Open System Settings at ``page``: "wifi", "bluetooth", "sound",

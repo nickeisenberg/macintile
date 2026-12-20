@@ -8,8 +8,9 @@ selected line in navy and etched separators.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from macintile.canvas import Canvas
 from macintile.color import RGBA
@@ -57,6 +58,9 @@ CHECK_W = 14.0  # points for the check mark, when an item has one
 SLIDER_W = 150.0  # points of a slider's track
 SEPARATOR_H = 8.0
 ARROW_W = 16.0  # points for a submenu's arrow, when a line has one
+ICON_PAD = 4.0  # points left of a line's icon
+ICON_GAP = 6.0  # points between a line's icon and its title
+ICON_ROOM = 4.0  # points above and below an icon, in its line
 
 
 @dataclass(frozen=True)
@@ -65,7 +69,12 @@ class RetroStyle(DrawnStyle):
     "win95". Each colour, and the font, defaults to the theme's; set one
     to change it: ``foreground``, ``background``, ``dim`` (headings),
     ``highlight`` (the selected line), ``highlight_text`` (its text),
-    ``border``, ``font``, ``fontsize``."""
+    ``border``, ``font``, ``fontsize``.
+
+    ``icon_size``: points square of a line's ``icon``; two numbers,
+    ``(32, 16)``, for the menu itself and its submenus (Windows 95's
+    Start menu: large icons, small ones in Programs). Lines line up
+    whether or not they have an icon, and grow to fit it."""
 
     theme: str = "mac"
     font: str | None = None
@@ -76,11 +85,30 @@ class RetroStyle(DrawnStyle):
     highlight: str | None = None
     highlight_text: str | None = None
     border: str | None = None
+    icon_size: float | tuple[float, float] = 16
+    # how deep in submenus this copy draws (``at_depth``)
+    depth: int = field(default=0, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         name = type(self).__name__
         check_choice(name, "theme", self.theme, tuple(THEMES))
         check_font(name, self.font, self.fontsize)
+        sizes = (
+            self.icon_size
+            if isinstance(self.icon_size, tuple)
+            else (self.icon_size,)
+        )
+        if not 1 <= len(sizes) <= 2 or not all(
+            isinstance(v, (int, float))
+            and not isinstance(v, bool)
+            and math.isfinite(v)
+            and v > 0
+            for v in sizes
+        ):
+            raise ValueError(
+                f"{name}: icon_size must be a positive number, or two "
+                f"(the menu's, its submenus'): {self.icon_size!r}"
+            )
         for option in (
             "foreground",
             "background",
@@ -97,6 +125,17 @@ class RetroStyle(DrawnStyle):
         value = getattr(self, option, None) or THEMES[self.theme][option]
         return check_colour(type(self).__name__, option, value)
 
+    def at_depth(self, depth: int) -> RetroStyle:
+        return self.replace(depth=depth)
+
+    @property
+    def side(self) -> float:
+        """Points square of an icon at this depth."""
+        if isinstance(self.icon_size, tuple):
+            top, deeper = (*self.icon_size, self.icon_size[-1])[:2]
+            return float(top if self.depth == 0 else deeper)
+        return float(self.icon_size)
+
     @property
     def face(self) -> str | None:
         return self.font or THEMES[self.theme]["font"]
@@ -111,6 +150,13 @@ class RetroStyle(DrawnStyle):
         line_h = measure("Mg", self.face, self.fontsize)[1]
         item_h = round(line_h + 4)
         lead = CHECK_W if has_checks(entries) else 0.0
+        icons = any(getattr(e, "icon", None) is not None for e in entries)
+        icon = self.side if icons else 0.0
+        if icons:  # the icon's column, then the title
+            item_h = max(item_h, round(icon + 2 * ICON_ROOM))
+            title_x = lead + ICON_PAD + icon + ICON_GAP
+        else:
+            title_x = lead + PAD_X
         text_w = 0.0
         has_sub = any(isinstance(e, Submenu) for e in entries)
         arrow = ARROW_W if has_sub else 0.0
@@ -121,7 +167,7 @@ class RetroStyle(DrawnStyle):
                 )
             elif isinstance(e, Slider):
                 text_w = max(text_w, SLIDER_W)
-        inner_w = lead + text_w + arrow + 2 * PAD_X
+        inner_w = title_x + text_w + arrow + PAD_X
         w = inner_w + 2 * EDGE
         y = EDGE
         rows = []
@@ -132,12 +178,15 @@ class RetroStyle(DrawnStyle):
             rect = Rect(EDGE, y, inner_w, h)
             track = None
             if isinstance(e, Slider):
-                track = Rect(EDGE + PAD_X + lead, y, SLIDER_W, h)
+                track = Rect(EDGE + title_x, y, SLIDER_W, h)
             rows.append(Row(i, rect, track))
             y += h
         h = y + EDGE
         return Layout(
-            w + self.shadow, h + self.shadow, tuple(rows), (w, h, lead, line_h)
+            w + self.shadow,
+            h + self.shadow,
+            tuple(rows),
+            (w, h, lead, line_h, icon, title_x),
         )
 
     # -- drawing --------------------------------------------------------------
@@ -149,7 +198,7 @@ class RetroStyle(DrawnStyle):
         layout: Layout,
         state: State,
     ) -> None:
-        w, h, lead, line_h = layout.data
+        w, h, lead, line_h, icon, title_x = layout.data
         self._frame(canvas, w, h)
         for row in layout.rows:
             entry = entries[row.index]
@@ -161,10 +210,28 @@ class RetroStyle(DrawnStyle):
                     canvas, row, state.value(entries, row.index), selected
                 )
             elif isinstance(entry, Item):
-                self._item(canvas, row.rect, entry, lead, line_h, selected)
+                self._item(
+                    canvas,
+                    row.rect,
+                    entry,
+                    lead,
+                    line_h,
+                    icon,
+                    title_x,
+                    selected,
+                )
             elif isinstance(entry, Submenu):
-                line = Item(entry.title, _opens)  # drawn as an item
-                fg = self._item(canvas, row.rect, line, lead, line_h, selected)
+                line = Item(entry.title, _opens, icon=entry.icon)  # as an item
+                fg = self._item(
+                    canvas,
+                    row.rect,
+                    line,
+                    lead,
+                    line_h,
+                    icon,
+                    title_x,
+                    selected,
+                )
                 r = row.rect
                 mark = "▸" if self.theme == "mac" else "▶"
                 y = r.y + (r.h - line_h) / 2
@@ -211,9 +278,12 @@ class RetroStyle(DrawnStyle):
         item: Item,
         lead: float,
         line_h: float,
+        icon: float,
+        title_x: float,
         selected: bool,
     ) -> RGBA:
-        """Draw an item's line; the colour of its text."""
+        """Draw an item's line (its icon in a column ``icon`` points
+        wide, its title at ``title_x``); the colour of its text."""
         if item.action is None:
             fg = self.colour("dim")
         elif selected:
@@ -224,7 +294,19 @@ class RetroStyle(DrawnStyle):
         y = r.y + (r.h - line_h) / 2
         if item.checked:
             c.text(r.x + 4, y, "✓", fg, self.face, self.fontsize)
-        c.text(r.x + PAD_X + lead, y, item.title, fg, self.face, self.fontsize)
+        if item.icon is not None and icon > 0:
+            picture = item.icon.icon(icon)
+            if picture.size > icon:  # its own size, within the column
+                picture = picture._replace(size=icon)
+            if item.action is None:  # greyed, as its title
+                picture = picture._replace(alpha=picture.alpha * 0.5)
+            side = picture.size
+            c.image(
+                picture,
+                r.x + lead + ICON_PAD + (icon - side) / 2,
+                r.y + (r.h - side) / 2,
+            )
+        c.text(r.x + title_x, y, item.title, fg, self.face, self.fontsize)
         return fg
 
     def _separator(self, c: Canvas, r: Rect) -> None:

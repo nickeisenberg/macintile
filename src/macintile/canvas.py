@@ -10,9 +10,12 @@ its decorations that way.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from macintile.color import RGBA
+
+if TYPE_CHECKING:
+    from macintile.widget.base import Icon
 
 
 class Canvas(Protocol):
@@ -72,6 +75,11 @@ class Canvas(Protocol):
         self, points: Sequence[tuple[float, float]], color: RGBA
     ) -> None:
         """A filled polygon through ``points``."""
+        ...
+
+    def image(self, icon: Icon, x: float, y: float) -> None:
+        """A picture (an app's icon, an image file, ...) in the
+        ``icon.size`` square with its top-left at (x, y)."""
         ...
 
     def measure(
@@ -143,6 +151,9 @@ class Recording:
         self, points: Sequence[tuple[float, float]], color: RGBA
     ) -> None:
         self.ops.append(("polygon", tuple(points), color))
+
+    def image(self, icon: Icon, x: float, y: float) -> None:
+        self.ops.append(("image", icon, x, y))
 
     def measure(
         self, s: str, font: str | None, size: float

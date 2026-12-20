@@ -20,6 +20,7 @@ from AppKit import (
 )
 
 from macintile.color import RGBA
+from macintile.widget.base import Icon
 
 log = logging.getLogger(__name__)
 
@@ -157,6 +158,11 @@ class NativeCanvas:
             path.lineToPoint_((x, y + self.dy))
         path.closePath()
         path.fill()
+
+    def image(self, icon: Icon, x: float, y: float) -> None:
+        from macintile.native import image  # it draws with this module
+
+        image.draw(icon, x, y + self.dy)
 
     def measure(
         self, s: str, font: str | None, size: float

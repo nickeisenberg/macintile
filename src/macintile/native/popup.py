@@ -22,13 +22,37 @@ from AppKit import (
 )
 
 from macintile.geometry import Rect
-from macintile.popup import Entry, Item, Separator, Slider, Submenu
+from macintile.popup import (
+    EMPTY,
+    Entries,
+    Entry,
+    Item,
+    Separator,
+    Slider,
+    Submenu,
+    contents,
+)
 from macintile.popupstyle.base import opens_up
 
 log = logging.getLogger(__name__)
 
 SLIDER_SIZE = (240, 30)  # points, the slider's line of the menu
 SLIDER_INSET = 18  # points left and right of it
+ICON_SIZE = 16.0  # points square of a line's icon, as macOS menus have
+
+
+def _set_icon(mi: Any, entry: Item | Submenu) -> None:
+    """Show the line's icon, if it has one, before its title."""
+    if entry.icon is None:
+        return
+    from macintile.native import image  # loads (and keeps) pictures
+
+    found = image.image(entry.icon.icon(ICON_SIZE))
+    if found is None:
+        return
+    found = found.copy()  # a sized copy: the kept one stays as it is
+    found.setSize_((ICON_SIZE, ICON_SIZE))
+    mi.setImage_(found)
 
 
 class _Target(NSObject):
@@ -55,12 +79,37 @@ class _Target(NSObject):
             log.exception("a popup menu's action failed")
 
 
+class _Filler(NSObject):
+    """A submenu's delegate: fills it with its lines each time it is about
+    to open, so a function's lines are made then, not when the menu is."""
+
+    def initWithEntries_target_actions_(
+        self,
+        entries: Entries,
+        target: Any,
+        actions: list[Callable[..., Any]],
+    ) -> Any:
+        self = objc.super(_Filler, self).init()
+        if self is None:
+            return None
+        self.entries = entries
+        self.target = target
+        self.actions = actions
+        return self
+
+    def menuNeedsUpdate_(self, menu: Any) -> None:
+        menu.removeAllItems()
+        for entry in contents(self.entries):
+            menu.addItem_(_item(entry, self.target, self.actions))
+
+
 def show(entries: list[Entry], anchor: Rect | None) -> None:
     """Show the menu with its top-left at the widget's bottom-left (at the
     pointer without one; over the widget if it doesn't fit under it);
     returns once it closes."""
     actions: list[Callable[..., Any]] = []
     target = _Target.alloc().initWithActions_(actions)
+    target.fillers = []  # a menu's delegate is weak: they live as long
     menu = _menu(entries, target, actions)
     if anchor is not None:
         point = menu_point(menu, anchor)
@@ -109,7 +158,17 @@ def _item(entry: Entry, target: Any, actions: list[Callable[..., Any]]) -> Any:
         mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
             entry.title, None, ""
         )
-        mi.setSubmenu_(_menu(entry.entries, target, actions))
+        submenu = NSMenu.alloc().init()
+        submenu.setAutoenablesItems_(False)
+        # one line until it opens, so macOS shows the line's arrow
+        submenu.addItem_(_item(Item(EMPTY), target, actions))
+        filler = _Filler.alloc().initWithEntries_target_actions_(
+            entry.entries, target, actions
+        )
+        submenu.setDelegate_(filler)
+        target.fillers.append(filler)
+        mi.setSubmenu_(submenu)
+        _set_icon(mi, entry)
         return mi
     if isinstance(entry, Slider):
         mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
@@ -143,4 +202,5 @@ def _item(entry: Entry, target: Any, actions: list[Callable[..., Any]]) -> Any:
         mi.setTarget_(target)
         mi.setTag_(len(actions))
         actions.append(entry.action)
+    _set_icon(mi, entry)
     return mi

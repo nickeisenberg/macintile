@@ -30,6 +30,7 @@ from macintile.group import Group
 from macintile.layout import Columns, MonadTall
 from macintile.native.bar import Fill
 from macintile.native.wifi import WifiStatus
+from macintile.popupstyle import TerminalStyle
 from macintile.screen import Screen
 from macintile.widget.base import Context, Icon, Picture, Piece, Text
 
@@ -733,15 +734,28 @@ def test_option_alternates_are_left_out_of_menu_copies():
     assert not alternate(("W", 13, 8), ("W", 13, 0))
 
 
-def test_apple_logo_opens_the_apple_menu():
-    opened = []
-    wm = SimpleNamespace(open_apple_menu=lambda: opened.append(1))
+def test_apple_logo_is_a_menu_of_the_apple_menu(monkeypatch):
+    from macintile.native import menubaritem
+    from macintile.popup import Item, contents
+
+    wm = SettingsWM()
     c = cast(Context, SimpleNamespace(wm=wm))
-    logo = widget.AppleLogo()
+    logo = widget.AppleLogo(popup=TerminalStyle())
+    assert isinstance(logo, widget.Menu)
     assert logo.pieces(c) == [Piece("")]
     logo.click(c, None, 3)
+    assert wm.shown == []
     logo.click(c, None, 1)
-    assert opened == [1]
+    ((lines,), (style,)) = wm.shown, wm.styles
+    assert isinstance(style, TerminalStyle)
+    # its lines are read as it opens: the front app's Apple menu
+    entry = menubaritem.Entry("About This Mac", True, False, "el", [])
+    monkeypatch.setattr(menubaritem, "apple_menu", lambda: "apple")
+    monkeypatch.setattr(menubaritem, "read_menu", lambda item: [entry])
+    (about,) = contents(lines)
+    assert isinstance(about, Item) and about.title == "About This Mac"
+    monkeypatch.setattr(menubaritem, "apple_menu", lambda: None)
+    assert titles(contents(lines)) == ["(Empty)"]  # no app in front
 
 
 def test_apple_logo_as_a_start_button():
@@ -1460,3 +1474,85 @@ def test_clearing_the_image_cache_reads_files_again(tmp_path):
     assert images.image(icon) is None  # still the cached failure
     images.clear()
     assert images.image(icon) is not None
+
+
+# -- Menu ---------------------------------------------------------------------
+
+
+def test_menu_checks_its_lines_as_the_config_loads():
+    from macintile.popup import Item, Separator, Submenu
+
+    widget.Menu("Start", entries=[Item("a"), Separator()])
+    widget.Menu("Start", entries=lambda: [])  # made as it opens
+    with pytest.raises(ValueError, match="Menu: entries must be a list"):
+        widget.Menu("Start", entries=cast(Any, "Item"))
+    with pytest.raises(ValueError, match="Menu: entries: a line must be"):
+        widget.Menu("Start", entries=cast(Any, ["Terminal"]))
+    with pytest.raises(ValueError, match="'Programs': a line must be"):
+        widget.Menu(
+            "Start",
+            entries=[Submenu("Programs", cast(Any, [Item("a"), 5]))],
+        )
+    with pytest.raises(ValueError, match="Menu"):
+        widget.Menu(cast(Any, 5))
+
+
+def test_menu_opens_its_lines_in_its_style_on_a_left_click():
+    from macintile.popup import Item
+
+    wm = SettingsWM()
+    c = cast(Context, SimpleNamespace(wm=wm))
+    lines = [Item("Terminal")]
+    m = widget.Menu([Picture("/flag.png", size=20), " Start"], entries=lines)
+    assert m.pieces(c) == [pic("/flag.png", 20.0), Piece(" Start")]
+    m.click(c, None, 3)
+    m.click(c, None, 1)
+    assert wm.shown == [lines] and wm.styles == [None]
+
+
+def test_lazy_commands_in_a_menu_run_on_the_window_manager():
+    from macintile.lazy import lazy
+    from macintile.popup import Item, Submenu, bind, contents
+
+    ran = []
+    wm = SimpleNamespace(spawn=lambda cmd: ran.append(cmd))
+    lines = bind(
+        [
+            Item("Terminal", lazy.spawn("open -a Terminal")),
+            Item("Finder", lazy.spawn("open ~")),
+            Item("plain", lambda: ran.append("plain")),
+            Submenu("More", lambda: [Item("Safari", lazy.spawn("safari"))]),
+        ],
+        wm,
+    )
+    terminal, finder, plain, more = lines
+    assert isinstance(terminal, Item) and terminal.action is not None
+    terminal.action()  # its own command, not the last line's
+    assert isinstance(finder, Item) and finder.action is not None
+    finder.action()
+    assert isinstance(plain, Item) and plain.action is not None
+    plain.action()
+    assert isinstance(more, Submenu)
+    (safari,) = contents(more.entries)  # bound as the submenu opens
+    assert isinstance(safari, Item) and safari.action is not None
+    safari.action()
+    assert ran == ["open -a Terminal", "open ~", "plain", "safari"]
+
+
+def test_show_popup_takes_a_function_and_binds_its_lines(monkeypatch):
+    from macintile.core import manager
+    from macintile.lazy import lazy
+    from macintile.popup import Item
+
+    shown = []
+    monkeypatch.setattr(
+        manager.native_popup, "show", lambda lines, anchor: shown.append(lines)
+    )
+    ran = []
+    wm = SimpleNamespace(click_anchor=None, spawn=ran.append)
+    manager.WindowManager.show_popup(
+        cast(Any, wm), lambda: [Item("Terminal", lazy.spawn("term"))]
+    )
+    ((terminal,),) = shown
+    terminal.action()
+    assert ran == ["term"]

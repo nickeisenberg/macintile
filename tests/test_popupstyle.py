@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from types import SimpleNamespace
 from typing import Any, cast
+from unittest.mock import ANY
 
 import pytest
 
@@ -59,6 +60,9 @@ class Recorder:
         radius: float = 0,
     ) -> None:
         self.calls.append(("rect", x, y, w, h, color))
+
+    def image(self, icon: Any, x: float, y: float) -> None:
+        self.calls.append(("image", icon, x, y))
 
     def frame(
         self,
@@ -559,6 +563,7 @@ def test_an_apps_menu_becomes_popup_entries(monkeypatch):
     assert isinstance(renew, Item) and renew.title == "Renew"
     assert renew.checked
     assert isinstance(more, Submenu) and more.title == "More"
+    assert isinstance(more.entries, list)
     (help_,) = more.entries
     assert isinstance(help_, Item)
     for item in (renew, help_):
@@ -661,3 +666,221 @@ def test_back_from_a_submenu_then_hovering_its_line_reopens_it():
     c.child_open = False  # back with ← or Escape
     effect = c.hover(20, 2 * 16 + 8)
     assert (effect.open, effect.delay) == (1, True)
+
+
+# -- lines made as a menu opens -----------------------------------------------
+
+
+def test_a_menus_lines_are_the_list_or_what_its_function_returns():
+    from macintile.popup import EMPTY, contents
+
+    lines = [Item("a", lambda: None), Separator()]
+    assert contents(lines) == lines
+    assert contents(lambda: lines) == lines
+    assert contents(lambda: iter(lines)) == lines  # any iterable
+    assert contents([]) == [Item(EMPTY)]  # greyed: no action
+    assert contents(lambda: []) == [Item(EMPTY)]
+
+
+def test_a_function_is_called_each_time_its_menu_opens():
+    from macintile.popup import contents
+
+    opened = []
+
+    def recent():
+        opened.append(1)
+        return [Item(f"file {len(opened)}", lambda: None)]
+
+    sub = Submenu("Recent", recent)
+    assert opened == []  # not when the menu is made
+    assert contents(sub.entries) == [Item("file 1", ANY)]
+    assert contents(sub.entries) == [Item("file 2", ANY)]
+
+
+def test_a_failing_menu_function_shows_a_greyed_error(caplog):
+    from macintile.popup import ERROR, contents
+
+    def broken():
+        raise OSError("no such folder")
+
+    assert contents(broken) == [Item(ERROR)]
+    assert "could not be made" in caplog.text
+    assert contents(cast(Any, lambda: ["not a line"])) == [Item(ERROR)]
+    assert contents(cast(Any, lambda: None)) == [Item(ERROR)]  # no list
+
+
+def test_a_submenu_from_a_function_opens_like_any_other():
+    c = Controller(
+        entries := [Submenu("Recent", lambda: [Item("x", lambda: None)])],
+        TerminalStyle().layout(entries, measure),
+    )
+    assert c.press(20, 16 + 4).open == 0
+    assert c.key("right").open == 0
+
+
+def test_terminal_style_marks_a_function_submenu_line_without_calling_it():
+    called = []
+
+    def recent():
+        called.append(1)
+        return []
+
+    entries = [Submenu("Recent", recent)]
+    style = TerminalStyle()
+    layout = style.layout(entries, measure)
+    canvas = Recorder()
+    style.draw(canvas, entries, layout, State())
+    assert called == []
+    assert canvas.lines(style, layout)[1] == "│ Recent ▸ │"
+
+
+@pytest.mark.skipif(
+    __import__("sys").platform != "darwin", reason="AppKit menus"
+)
+def test_a_native_submenu_is_filled_only_as_it_opens():
+    from macintile.native import popup as native_popup
+    from macintile.popup import EMPTY
+
+    opened = []
+
+    def recent():
+        opened.append(1)
+        return [Item("notes.txt", lambda: None), Item("todo.md")]
+
+    actions: list[Any] = []
+    target = native_popup._Target.alloc().initWithActions_(actions)
+    target.fillers = []
+    menu = native_popup._menu([Submenu("Recent", recent)], target, actions)
+    submenu = menu.itemAtIndex_(0).submenu()
+    assert opened == []
+    assert [i.title() for i in submenu.itemArray()] == [EMPTY]
+    filler = submenu.delegate()
+    filler.menuNeedsUpdate_(submenu)  # macOS: about to show it
+    assert opened == [1]
+    titles = [i.title() for i in submenu.itemArray()]
+    assert titles == ["notes.txt", "todo.md"]
+    assert not submenu.itemAtIndex_(1).isEnabled()  # no action: greyed
+    filler.menuNeedsUpdate_(submenu)  # opened again: made again
+    assert opened == [1, 1]
+    assert len(submenu.itemArray()) == 2
+
+
+# -- icons --------------------------------------------------------------------
+
+
+def test_pictures_for_menus_and_bars():
+    from macintile.widget.base import AppIcon, FileIcon, Picture, Symbol
+
+    assert AppIcon("Safari").icon(16) == (
+        "app",
+        "Safari",
+        16,
+        None,
+        1.0,
+        False,
+    )
+    assert FileIcon("/tmp/notes.txt", size=20).icon(16).kind == "path"
+    assert FileIcon("/tmp/notes.txt", size=20).icon(16).size == 20
+    red = Symbol("wifi", color="#ff0000").icon(16)
+    assert (red.kind, red.color) == ("symbol", (1.0, 0.0, 0.0, 1.0))
+    sharp = Picture("/i/start.png", pixelated=True)
+    assert sharp.icon(32).pixelated
+    assert sharp.faded(0.5).icon(32).alpha == 0.5
+    assert isinstance(sharp.faded(0.5), Picture)
+    assert isinstance(AppIcon("Safari").faded(0.5), AppIcon)
+    assert AppIcon("Safari") == AppIcon("Safari") != Picture("Safari")
+    with pytest.raises(ValueError, match="AppIcon: must be an app"):
+        AppIcon("")
+    with pytest.raises(ValueError, match="Symbol: size must be"):
+        Symbol("wifi", size=-1)
+    with pytest.raises(ValueError, match="Symbol: color"):
+        Symbol("wifi", color="red")
+
+
+def test_a_line_icon_must_be_a_picture():
+    from macintile.widget.base import AppIcon
+
+    widget.Menu(entries=[Item("Safari", icon=AppIcon("Safari"))])
+    with pytest.raises(ValueError, match="'Safari': icon must be"):
+        widget.Menu(entries=[Item("Safari", icon=cast(Any, "safari.png"))])
+    with pytest.raises(ValueError, match="'Programs': icon must be"):
+        widget.Menu(entries=[Submenu("Programs", [], icon=cast(Any, 5))])
+
+
+def test_retro_style_lines_up_titles_in_an_icon_column():
+    from macintile.widget.base import AppIcon, Picture
+
+    style = RetroStyle(theme="win95", icon_size=32)
+    entries = [
+        Item("Programs", lambda: None, icon=Picture("/i/programs.png")),
+        Item("Help", lambda: None),  # no icon: its title still lines up
+        Separator(),
+        Item("Safari", lambda: None, icon=AppIcon("Safari", size=64)),
+    ]
+    layout = style.layout(entries, measure)
+    rows = {r.index: r.rect for r in layout.rows}
+    assert rows[0].h == rows[1].h == 32 + 8  # grown to fit the icon
+    canvas = Recorder()
+    style.draw(canvas, entries, layout, State())
+    texts = [c for c in canvas.calls if c[0] == "text"]
+    assert len({c[1] for c in texts}) == 1  # one column of titles
+    images = [c for c in canvas.calls if c[0] == "image"]
+    assert [i[1].size for i in images] == [32, 32]  # 64 kept to the column
+    assert images[0][2] < texts[0][1]  # the icon before the title
+    without = style.layout([Item("Help", lambda: None)], measure)
+    assert without.rows[0].rect.h < rows[1].h  # no icons: no room for them
+
+
+def test_retro_icon_size_by_depth():
+    from macintile.widget.base import Picture
+
+    style = RetroStyle(theme="win95", icon_size=(32, 16))
+    entries = [Item("Run...", lambda: None, icon=Picture("/i/run.png"))]
+    top = style.at_depth(0).layout(entries, measure)
+    sub = style.at_depth(1).layout(entries, measure)
+    deeper = style.at_depth(2).layout(entries, measure)
+    assert top.rows[0].rect.h == 40
+    assert sub.rows[0].rect.h == deeper.rows[0].rect.h == 24
+    assert RetroStyle(icon_size=20).at_depth(3).side == 20
+    assert style.at_depth(1) == style  # the same style, at another depth
+    with pytest.raises(ValueError, match="icon_size"):
+        RetroStyle(icon_size=(32, 16, 8))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="icon_size"):
+        RetroStyle(icon_size=0)
+
+
+def test_a_greyed_lines_icon_is_faded_too():
+    from macintile.widget.base import Picture
+
+    style = RetroStyle(theme="win95")
+    entries = [Item("(Empty)", icon=Picture("/i/folder.png"))]
+    canvas = Recorder()
+    style.draw(canvas, entries, style.layout(entries, measure), State())
+    (image,) = [c for c in canvas.calls if c[0] == "image"]
+    assert image[1].alpha == 0.5
+
+
+@pytest.mark.skipif(
+    __import__("sys").platform != "darwin", reason="AppKit menus"
+)
+def test_a_native_menu_shows_line_icons():
+    from macintile.native import popup as native_popup
+    from macintile.widget.base import AppIcon, Symbol
+
+    actions: list[Any] = []
+    target = native_popup._Target.alloc().initWithActions_(actions)
+    target.fillers = []
+    menu = native_popup._menu(
+        [
+            Item("Finder", lambda: None, icon=AppIcon("Finder")),
+            Submenu("Wi-Fi", [], icon=Symbol("wifi")),
+            Item("Plain", lambda: None),
+        ],
+        target,
+        actions,
+    )
+    finder, wifi, plain = (menu.itemAtIndex_(i) for i in range(3))
+    assert finder.image() is not None
+    assert finder.image().size().width == 16
+    assert wifi.image() is not None
+    assert plain.image() is None
