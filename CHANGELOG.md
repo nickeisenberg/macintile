@@ -64,6 +64,11 @@ macintile master branch:
         screen, with no `screen_affinity`), its floating windows go
         with it, to the same spot on the new screen, instead of staying
         behind and joining the other group
+      - a parked floating window keeps its size when its group is shown
+        on another screen (one with no `screen_affinity`): it goes to
+        the same spot there, or centred if its display is gone, instead
+        of being made 60% x 70% of the screen; quitting or restarting
+        puts parked windows back on the display they were on
 
 macintile 0.7.0, released 2026-12-17:
     * features

@@ -424,8 +424,13 @@ class WindowManager:
             log.exception("could not save the groups")
         for win in list(self.windows.values()):
             if win.hidden and win.group is not None:
+                # back where it was, if that display is still there
+                r = win.saved_rect
+                was_on = self._screen_at(*r.center) if r else None
                 try:
-                    self.restore_window(win, self.home_screen(win.group))
+                    self.restore_window(
+                        win, was_on or self.home_screen(win.group)
+                    )
                 except Exception:
                     log.exception("could not restore %r", win)
         log.info("restored windows; bye")
@@ -936,11 +941,20 @@ class WindowManager:
         win.hidden = True
 
     def restore_window(self, win: Window, screen: Screen) -> None:
-        """Bring a parked window back where it was, or centre it on
-        ``screen``."""
+        """Bring a parked window back onto ``screen``: where it was; else,
+        if it was on another screen, to the same spot on this one; else
+        centred. Its size is kept (cut to fit)."""
         r = win.saved_rect
-        if r is None or not screen.rect.contains_point(*r.center):
+        if r is None:
             r = screen.rect.centered(*FLOAT_SIZE)
+        elif not screen.rect.contains_point(*r.center):
+            was_on = self._screen_at(*r.center)
+            if was_on is not None:
+                r = r.moved_between(was_on.rect, screen.rect)
+            else:  # that display is gone
+                r = screen.rect.centered_size(
+                    min(r.w, screen.rect.w), min(r.h, screen.rect.h)
+                )
         win.ax.set_frame(r)
         win.hidden = False
 
