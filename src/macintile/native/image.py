@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections import OrderedDict
 from typing import Any
 
 from AppKit import (
@@ -30,6 +31,11 @@ from macintile.widget.base import Icon
 log = logging.getLogger(__name__)
 
 _images: dict[Icon, Any] = {}
+# the icons of what menus list (files, apps): many, and changing, so
+# only the LISTED_KEPT used last are kept
+LISTED = ("path", "app")
+LISTED_KEPT = 500
+_listed: OrderedDict[Icon, Any] = OrderedDict()
 
 
 def _app_path(value: str) -> str | None:
@@ -82,21 +88,31 @@ def _load(icon: Icon) -> Any:
 def clear() -> None:
     """Forget every loaded image, and every one that failed."""
     _images.clear()
+    _listed.clear()
 
 
 def image(icon: Icon) -> Any:
     """``icon`` as an NSImage, None if it can't be loaded."""
     icon = icon._replace(alpha=1.0)  # one image, however faded
-    if icon in _images:
-        return _images[icon]
+    kept = _listed if icon.kind in LISTED else _images
+    if icon in kept:
+        if kept is _listed:
+            _listed.move_to_end(icon)  # used lately: kept longest
+        return kept[icon]
     try:
         found = _load(icon)
     except Exception:
         log.exception("could not load %s %r", icon.kind, icon.value)
         found = None
+    if found is None and icon.kind == "path":
+        # a file listed in a menu that is gone: it may come back
+        log.debug("no file %r for its icon", icon.value)
+        return None
     if found is None:
         log.warning("bar: no %s %r to draw", icon.kind, icon.value)
-    _images[icon] = found
+    kept[icon] = found
+    if kept is _listed and len(_listed) > LISTED_KEPT:
+        _listed.popitem(last=False)  # the one unused longest
     return found
 
 
@@ -112,9 +128,11 @@ def draw(icon: Icon, x: float, y: float) -> None:
     if s.width > 0 and s.height > 0:  # fit, centred, aspect kept
         scale = min(side / s.width, side / s.height)
         w, h = s.width * scale, s.height * scale
-    context = NSGraphicsContext.currentContext()
-    if icon.pixelated and context is not None:  # pixel art: no smoothing
-        NSGraphicsContext.saveGraphicsState()
+    context = NSGraphicsContext.currentContext() if icon.pixelated else None
+    before = 0
+    if context is not None:  # pixel art: no smoothing. Not part of the
+        # graphics state (restoreGraphicsState leaves it): set back by hand
+        before = context.imageInterpolation()
         context.setImageInterpolation_(NSImageInterpolationNone)
     try:
         found.drawInRect_fromRect_operation_fraction_respectFlipped_hints_(
@@ -126,5 +144,5 @@ def draw(icon: Icon, x: float, y: float) -> None:
             None,
         )
     finally:
-        if icon.pixelated and context is not None:
-            NSGraphicsContext.restoreGraphicsState()
+        if context is not None:
+            context.setImageInterpolation_(before)

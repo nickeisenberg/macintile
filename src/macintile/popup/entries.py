@@ -89,7 +89,28 @@ def contents(entries: Entries) -> list[Entry]:
             wrong[0],
         )
         return [Item(ERROR)]
-    return found or [Item(EMPTY)]
+    return [_checked_icon(e) for e in found] or [Item(EMPTY)]
+
+
+def _checked_icon(entry: Entry) -> Entry:
+    """``entry``, without its icon if that isn't a picture (made by a
+    function, so not checked as the config loaded): logged, and the line
+    shown without one rather than failing to draw."""
+    from macintile.widget.base import Picture  # (it imports this module)
+
+    if (
+        isinstance(entry, (Item, Submenu))
+        and entry.icon is not None
+        and not isinstance(entry.icon, Picture)
+    ):
+        log.error(
+            "menu line %r: icon must be a Picture, AppIcon, FileIcon or "
+            "Symbol, not %r",
+            entry.title,
+            entry.icon,
+        )
+        return dataclasses.replace(entry, icon=None)
+    return entry
 
 
 def given(entries: Entries, wm: Any) -> Entries:
@@ -106,9 +127,7 @@ def bind(entries: Sequence[Entry], wm: Any) -> list[Entry]:
     out: list[Entry] = []
     for e in entries:
         if isinstance(e, Item) and isinstance(e.action, LazyCall):
-            e = dataclasses.replace(
-                e, action=lambda command=e.action: command(wm)
-            )
+            e = dataclasses.replace(e, action=_command(e.action, wm))
         elif isinstance(e, Submenu):
             inner = e.entries
             e = dataclasses.replace(
@@ -119,6 +138,18 @@ def bind(entries: Sequence[Entry], wm: Any) -> list[Entry]:
             )
         out.append(e)
     return out
+
+
+def _command(command: LazyCall, wm: Any) -> Callable[[], None]:
+    """A lazy command as a line's action: run on ``wm``, then what a
+    command from a key does after (relayout, redraw the bars): a drawn
+    menu runs it after its click is done."""
+
+    def run() -> None:
+        command(wm)
+        wm.after_command()
+
+    return run
 
 
 def check_entries(owner: str, option: str, value: object) -> Entries:

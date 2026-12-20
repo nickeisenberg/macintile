@@ -89,21 +89,21 @@ def changed_files(folders: Iterable[str], days: float) -> list[str]:
         '&& kMDItemContentTypeTree != "com.apple.application-bundle"'
     )
     library = os.path.expanduser("~/Library") + os.sep
+    command = ["mdfind", "-0"]
+    for folder in folders:  # one search of them all: one time limit
+        command += ["-onlyin", os.path.expanduser(folder)]
+    try:
+        done = subprocess.run(
+            [*command, query], capture_output=True, timeout=SPOTLIGHT_TIMEOUT
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        log.warning("Spotlight didn't answer in %ss", SPOTLIGHT_TIMEOUT)
+        return []
     paths: list[str] = []
-    for folder in folders:
-        try:
-            done = subprocess.run(
-                ["mdfind", "-0", "-onlyin", os.path.expanduser(folder), query],
-                capture_output=True,
-                timeout=SPOTLIGHT_TIMEOUT,
-            )
-        except (OSError, subprocess.TimeoutExpired):
-            log.warning("Spotlight didn't answer for %s", folder)
-            continue
-        for raw in done.stdout.split(b"\0"):
-            p = raw.decode("utf-8", "replace")
-            if p and p not in paths and _wanted(p, library):
-                paths.append(p)
+    for raw in done.stdout.split(b"\0"):
+        p = raw.decode("utf-8", "replace")
+        if p and p not in paths and _wanted(p, library):
+            paths.append(p)
     stamped = []
     for p in paths:
         try:
