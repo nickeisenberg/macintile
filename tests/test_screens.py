@@ -111,6 +111,31 @@ def test_floating_stays_floating_and_where_dropped():
     assert dragged not in wm.placed
 
 
+def test_floating_windows_go_with_their_group_when_screens_swap():
+    wm = WM()
+    one, two = wm.groups
+    big, laptop = wm.screens
+    tiled = Win(Rect(0, -1080, 1920, 1080))
+    calc = Win(Rect(1520, -1080, 400, 300))  # big screen's top-right
+    other = Win(Rect(0, 0, 1728, 1117))
+    note = Win(Rect(0, 817, 300, 300))  # laptop's bottom-left
+    wm.manage(one, tiled)
+    wm.manage(one, calc, floating=True)
+    wm.manage(two, other)
+    wm.manage(two, note, floating=True)
+
+    wm.show_group(one, laptop, focus=False)  # the screens trade groups
+    wm.adopt_moved_windows()
+
+    assert laptop.group is one and big.group is two
+    assert calc.group is one and calc in one.floating
+    assert note.group is two and note in two.floating
+    # the same corner of the other screen, size kept
+    assert calc.ax.frame() == Rect(1328, 0, 400, 300)
+    assert note.ax.frame() == Rect(0, -300, 300, 300)
+    assert tiled.group is one and other.group is two
+
+
 def test_windows_on_their_screen_or_hidden_stay():
     wm = WM()
     big, _ = wm.groups

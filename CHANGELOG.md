@@ -60,6 +60,10 @@ macintile master branch:
         Recent Items) opens up from its line, as the menu does, and
         stays off the bar, instead of hanging down to the display's
         bottom edge
+      - when two screens trade groups (a group shown on the other
+        screen, with no `screen_affinity`), its floating windows go
+        with it, to the same spot on the new screen, instead of staying
+        behind and joining the other group
 
 macintile 0.7.0, released 2026-12-17:
     * features
