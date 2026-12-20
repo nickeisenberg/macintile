@@ -944,6 +944,13 @@ class WindowManager:
         win.ax.set_frame(r)
         win.hidden = False
 
+    def carry_window(self, win: Window, src: Screen, dest: Screen) -> None:
+        """Take a floating window from ``src`` to the same spot on
+        ``dest``, as its group moves there."""
+        frame = win.ax.frame()
+        if frame is not None:
+            win.ax.set_frame(frame.moved_between(src.rect, dest.rect))
+
     def raise_window(self, win: Window) -> None:
         win.ax.raise_()
 
@@ -1026,14 +1033,12 @@ class WindowManager:
             other = group.screen
             other.group = old
             if old is not None:
-                old.screen = other
-                old.layout_all()
+                old.move_to(other)
         elif old is not None:
             old.hide()
             old.screen = None
         target.group = group
-        group.screen = target
-        group.layout_all()
+        group.move_to(target)
 
     def move_window_to_group(
         self, win: Window, name: str, switch_group: bool = False

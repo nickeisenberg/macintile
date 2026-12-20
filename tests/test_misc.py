@@ -35,6 +35,24 @@ def test_hide_position_avoids_neighbour():
     assert Rect(x, y, 400, 300).intersection_area(below) == 0
 
 
+def test_moved_between_keeps_the_spot_on_the_screen():
+    src, dest = Rect(0, 0, 1000, 1000), Rect(2000, 0, 500, 500)
+    # halfway across the room it has stays halfway
+    assert Rect(400, 400, 200, 200).moved_between(src, dest) == Rect(
+        2150, 150, 200, 200
+    )
+    # a corner stays that corner
+    assert Rect(800, 0, 200, 200).moved_between(src, dest) == Rect(
+        2300, 0, 200, 200
+    )
+    # partly off its screen: kept inside the new one
+    assert Rect(900, -50, 200, 200).moved_between(src, dest) == Rect(
+        2300, 0, 200, 200
+    )
+    # too big for the new screen: cut to fit
+    assert Rect(0, 0, 800, 800).moved_between(src, dest) == dest
+
+
 class FakeAXWindow:
     def __init__(self, app_name, title, bundle_id=None):
         self.app_name, self.title, self.bundle_id = app_name, title, bundle_id

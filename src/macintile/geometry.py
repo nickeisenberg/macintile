@@ -67,6 +67,21 @@ class Rect:
             self.x + (self.w - w) / 2, self.y + (self.h - h) / 2, w, h
         ).rounded()
 
+    def moved_between(self, src: Rect, dest: Rect) -> Rect:
+        """This rect, inside ``src``, taken to the same spot in ``dest``:
+        as far across the room it has to move in, its size kept (cut to
+        fit ``dest``), so a window in a corner stays in that corner."""
+        w, h = min(self.w, dest.w), min(self.h, dest.h)
+
+        def frac(pos: float, start: float, room: float) -> float:
+            return min(1.0, max(0.0, (pos - start) / room)) if room > 0 else 0
+
+        fx = frac(self.x, src.x, src.w - self.w)
+        fy = frac(self.y, src.y, src.h - self.h)
+        return Rect(
+            dest.x + fx * (dest.w - w), dest.y + fy * (dest.h - h), w, h
+        ).rounded()
+
     def centered(self, frac_w: float, frac_h: float) -> Rect:
         """A rect of the given fraction of this one's size, centred in it."""
         w, h = self.w * frac_w, self.h * frac_h

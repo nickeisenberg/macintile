@@ -155,6 +155,21 @@ class Group:
             self.wm.place_window(self.fullscreen, rect)
             self.wm.raise_window(self.fullscreen)
 
+    def move_to(self, screen: Screen) -> None:
+        """Show this group on ``screen``, all its windows with it: tiled
+        ones laid out there, floating ones taken to the same spot on it
+        (layouts don't place them), hidden ones kept hidden."""
+        old, self.screen = self.screen, screen
+        if old is not None and old is not screen:
+            for win in self.windows:
+                if (
+                    win in self.floating
+                    and not win.hidden
+                    and win is not self.fullscreen
+                ):
+                    self.wm.carry_window(win, old, screen)
+        self.layout_all()
+
     def hide(self) -> None:
         if self.screen is None:
             return
