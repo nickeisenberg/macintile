@@ -394,6 +394,53 @@ def test_a_floating_window_left_parked_comes_back_to_its_hidden_group():
     )
 
 
+def _parked_float_in_unpinned_group(saved):
+    """Group 3 (no screen_affinity), hidden, with a floating window that
+    was at ``saved`` before it was parked."""
+    wm = ParkingWM()
+    three = Group(wm, GroupSpec("3"), [Columns()])
+    wm.groups.append(three)
+    term: Any = Win(Rect(5000, 5000, 400, 300))
+    wm.manage(three, term, floating=True)
+    term.hidden, term.saved_rect = True, saved
+    return wm, three, term
+
+
+def test_a_floating_window_shown_on_another_screen_keeps_size_and_spot():
+    # parked from the laptop's bottom-right corner
+    wm, three, term = _parked_float_in_unpinned_group(
+        Rect(1328, 817, 400, 300)
+    )
+
+    wm.show_group(three, wm.screens[0], focus=False)  # on the big one
+
+    assert not term.hidden
+    assert term.ax.frame() == Rect(1520, -300, 400, 300)  # its corner
+
+
+def test_a_floating_window_whose_display_is_gone_is_centred_size_kept():
+    wm, three, term = _parked_float_in_unpinned_group(
+        Rect(3000, 100, 400, 300)  # on no screen now
+    )
+
+    wm.show_group(three, wm.screens[0], focus=False)
+
+    assert term.ax.frame() == Rect(760, -690, 400, 300)
+
+
+def test_quitting_puts_parked_windows_back_where_they_were():
+    wm, _, term = _parked_float_in_unpinned_group(Rect(100, 100, 400, 300))
+    wm._stopped, wm._hotkeys = False, None
+    wm.apps = cast(Any, SimpleNamespace(stop=lambda: None))
+    cast(Any, wm).save_groups = lambda: None
+
+    wm.stop()
+
+    # on the laptop, where it was, not on group 3's home (the big screen)
+    assert not term.hidden
+    assert term.ax.frame() == Rect(100, 100, 400, 300)
+
+
 def test_saved_groups_file_missing_or_broken(tmp_path):
     from macintile.core import state as saved_groups
 
