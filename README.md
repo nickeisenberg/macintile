@@ -730,8 +730,15 @@ style. Its lines come from `macintile.popup`:
 
 ```python
 from macintile.popup import (
-    AppleMenu, Applications, Folder, Item, RecentFiles, RecentItems,
-    Separator, Submenu, Windows,
+    AppleMenu,
+    Applications,
+    Folder,
+    Item,
+    RecentFiles,
+    RecentItems,
+    Separator,
+    Submenu,
+    Windows,
 )
 from macintile.widget import AppIcon, Picture
 
@@ -743,7 +750,11 @@ widget.Menu(
         Submenu("Windows", Windows()),
         Submenu("Apple", AppleMenu()),
         Separator(),
-        Item("Terminal", lazy.spawn("open -a Terminal"), icon=AppIcon("Terminal")),
+        Item(
+            "Terminal",
+            lazy.spawn("open -a Terminal"),
+            icon=AppIcon("Terminal"),
+        ),
     ],
     popup=RetroStyle(theme="win95", icon_size=(32, 16)),
 )
