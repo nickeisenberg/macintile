@@ -217,10 +217,10 @@ def write_agent() -> None:
     state.mkdir(parents=True, exist_ok=True)
     AGENT.parent.mkdir(parents=True, exist_ok=True)
     with open(AGENT, "wb") as f:
-        plistlib.dump(_agent_plist(state), f)
+        plistlib.dump(_agent_plist(), f)
 
 
-def _agent_plist(state: Path) -> dict:
+def _agent_plist() -> dict:
     # launchd starts with a bare environment: pass on what the config's
     # spawn commands and the launcher's paths depend on.
     env = {
@@ -241,9 +241,10 @@ def _agent_plist(state: Path) -> dict:
         "ProcessType": "Interactive",
         "LimitLoadToSessionType": "Aqua",
         "EnvironmentVariables": env,
-        # Only what fails before logging starts; the log is macintile.log.
-        "StandardOutPath": str(state / "launchd.log"),
-        "StandardErrorPath": str(state / "launchd.log"),
+        # What the launcher, or a Python that can't start macintile, says:
+        # to macintile's own log, so there is one place to look.
+        "StandardOutPath": str(paths.log_file()),
+        "StandardErrorPath": str(paths.log_file()),
     }
 
 

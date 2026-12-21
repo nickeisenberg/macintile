@@ -4,9 +4,13 @@ import argparse
 import logging
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from macintile import instance, log_utils, paths, permission, version
 from macintile.errors import MacintileError
+
+if TYPE_CHECKING:
+    from macintile.confreader import Config
 
 log = logging.getLogger(__name__)
 
@@ -35,7 +39,7 @@ def register(subparsers: argparse._SubParsersAction) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    from macintile.confreader import load, write_default
+    from macintile.confreader import write_default
 
     permission.take_login_mark()
 
@@ -51,6 +55,8 @@ def run(args: argparse.Namespace) -> None:
         return
 
     if not permission.granted():
+        log.error("no Accessibility permission: %s", permission.holder())
+
         permission.explain()
 
         permission.ask()
@@ -64,7 +70,7 @@ def run(args: argparse.Namespace) -> None:
 
         log.info("wrote the default config to %s", paths.config_file())
 
-    config = load(args.config)
+    config = _load_config(args.config)
 
     log.info("macintile %s", version())
     log.info("config: %s", config.path or "(built-in default)")
@@ -72,4 +78,40 @@ def run(args: argparse.Namespace) -> None:
 
     from macintile.core.manager import WindowManager
 
-    WindowManager(config).run()
+    try:
+        WindowManager(config).run()
+    except Exception:
+        log.exception("macintile stopped on an error")
+
+        sys.exit(1)  # logged; the login service starts it again
+
+
+def _load_config(given: str | None) -> Config:
+    """The config; a broken one is logged and shown in a notification,
+    and the default config used in its place, like qtile: better than no
+    window manager, and a reload reads the user's again. One given that
+    doesn't exist is an error."""
+    from macintile import confreader
+    from macintile.native.notify import notify
+
+    path = Path(given).expanduser() if given else paths.config_file()
+
+    try:
+        return confreader.load(given)
+    except Exception as e:
+        if not path.exists():
+            raise
+
+        known = isinstance(e, confreader.ConfigError)
+
+        log.error(
+            "broken config, using the default one until a reload: %s",
+            e if known else repr(e),
+            exc_info=not known,
+        )
+
+        notify(
+            "Broken config: using the default", str(e) if known else repr(e)
+        )
+
+        return confreader.load_default(path)
