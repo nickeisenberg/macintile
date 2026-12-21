@@ -207,10 +207,15 @@ def room(
 ) -> tuple[float, float]:
     """The room a widget's decorations take left and right of it. A
     grouped decoration takes it only at its group's ends: not on a side
-    where the neighbour (``before``, ``after``) has the same one."""
+    where the neighbour (``before``, ``after``) has the same one. One
+    that fails (logged) takes none, so it does not take the bar down."""
     left = right = 0.0
     for d in w.decorations:
-        dl, dr = d.room(height)
+        try:
+            dl, dr = map(float, d.room(height))
+        except Exception:
+            log.exception("%r: room failed", d)
+            continue
         if d.group and before is not None and _shares(before, d):
             dl = 0.0
         if d.group and after is not None and _shares(after, d):

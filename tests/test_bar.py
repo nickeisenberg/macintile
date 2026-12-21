@@ -25,6 +25,7 @@ from macintile.bar.manager import _drawing, _inner
 from macintile.config import Group as GroupSpec
 from macintile.config import Screen as ScreenSpec
 from macintile.confreader import ConfigError
+from macintile.decoration import Decoration
 from macintile.geometry import Rect
 from macintile.group import Group
 from macintile.layout import Columns, MonadTall
@@ -990,6 +991,110 @@ def test_toggle_menu_bar_hides_and_shows_the_bars():
     assert not bars.contains(0, 0)  # clicks there go to the menu bar
     bars.toggle()
     assert not bars.hidden and not any(w.hidden for w in windows)
+
+
+class FakeBarWindow:
+    """In place of BarWindow: remembers what was drawn."""
+
+    def __init__(self, on_click):
+        self.draws = []
+
+    def set_hidden(self, hidden):
+        pass
+
+    def show(self, rect):
+        pass
+
+    def draw(self, *args):
+        self.draws.append(args)
+
+
+def synced_bars(monkeypatch, *bars):
+    """A BarManager synced with one screen per bar, and its timers:
+    (delay, function, args), not run."""
+    from macintile.bar import manager
+
+    timers = []
+    monkeypatch.setattr(manager, "BarWindow", FakeBarWindow)
+    monkeypatch.setattr(manager, "_measure", measure)
+    monkeypatch.setattr(
+        manager.runloop, "call_later", lambda *args: timers.append(args)
+    )
+    monkeypatch.setattr(manager.displays, "menu_bar_hidden", lambda: True)
+    screens = [Screen(None, i, LAPTOP, LAPTOP) for i in range(len(bars))]
+    for screen in screens:
+        screen.bars = {"top": bar_geometry(LAPTOP, LAPTOP, 30, True, None)}
+    wm = SimpleNamespace(
+        config=SimpleNamespace(screens=[ScreenSpec(top=b) for b in bars]),
+        screens=screens,
+        groups=[],
+        current_screen=screens[0],
+        menu_bar_hidden=True,
+    )
+    m = manager.BarManager(wm)
+    m.sync()
+    return m, timers
+
+
+def drawn_texts(bars, index):
+    window = bars._drawn[(index, "top")].window
+    return [[t.text for t in args[2]] for args in window.draws]
+
+
+def test_a_bar_that_fails_to_draw_stops_neither_sync_nor_the_others(
+    monkeypatch, caplog
+):
+    bad = widget.TextBox("bad")
+    bad.padding = cast(Any, "6")
+    bars, timers = synced_bars(
+        monkeypatch, Bar([bad]), Bar([widget.TextBox("good")])
+    )
+    assert drawn_texts(bars, 0) == []
+    assert drawn_texts(bars, 1) == [["good"]]
+    assert "top bar of screen 0 failed" in caplog.text
+    assert len(timers) == 1  # still ticking
+    bad.padding = 6
+    bars.redraw()
+    assert drawn_texts(bars, 0) == [["bad"]]
+
+
+def test_a_bad_update_interval_stops_only_its_own_widget(monkeypatch, caplog):
+    class Counter(widget.Widget):
+        def __init__(self, interval):
+            super().__init__()
+            self.update_interval = interval
+            self.polls = 0
+
+        def poll(self):
+            self.polls += 1
+
+    bad, good = Counter("1"), Counter(1.0)
+    bars, timers = synced_bars(monkeypatch, Bar([bad, good]))
+    assert (bad.polls, good.polls) == (1, 1)
+    for _ in range(2):
+        for w in (bad, good):
+            bars._last_poll[id(w)] -= 10
+        _, tick, generation = timers[-1]
+        tick(generation)
+    assert (bad.polls, good.polls) == (1, 3)
+    assert len(timers) == 3  # one from sync, one from each tick
+    assert caplog.text.count("update_interval must be a number") == 1
+
+
+def test_a_decoration_whose_room_fails_takes_none(monkeypatch, caplog):
+    class Broken(Decoration):
+        def room(self, height):
+            raise RuntimeError("boom")
+
+        def draw(self, canvas, ctx):
+            pass
+
+    bars, _ = synced_bars(
+        monkeypatch,
+        Bar([widget.TextBox("a", decorations=[Broken()])]),
+    )
+    assert drawn_texts(bars, 0) == [["a"]]
+    assert "room failed" in caplog.text
 
 
 def test_volume(monkeypatch):
