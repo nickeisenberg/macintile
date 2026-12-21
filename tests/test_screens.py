@@ -5,8 +5,11 @@ current."""
 from types import SimpleNamespace
 from typing import Any, cast
 
+import pytest
+
 from macintile.bar.manager import BarManager
 from macintile.config import Group as GroupSpec
+from macintile.core import manager
 from macintile.core.manager import WindowManager
 from macintile.geometry import Rect
 from macintile.group import Group
@@ -242,6 +245,85 @@ def test_reload_renamed_shown_group():
     assert wm.screens[0].group is new[0]
     assert win.group is new[0]  # joins the group now on its screen
     assert win not in wm.hidden_on
+
+
+class Exited(Exception):
+    """In place of a process that is replaced, or exits."""
+
+
+def restartable(tmp_path, monkeypatch, config):
+    """A WM with ``config`` as its config file, and what it does to
+    restart: (stopped, executed, notified)."""
+    path = tmp_path / "config.py"
+    path.write_text(config)
+    wm = WM()
+    cast(Any, wm).config = SimpleNamespace(path=path, float_rules=[])
+    stopped, executed, notified = [], [], []
+
+    def execve(*args):
+        executed.append(args)
+        raise Exited
+
+    monkeypatch.setattr(wm, "stop", lambda: stopped.append(True))
+    monkeypatch.setattr(manager.os, "execve", execve)
+    monkeypatch.setattr(manager, "notify", lambda *a: notified.append(a))
+    return wm, stopped, executed, notified
+
+
+BROKEN = [
+    "groups = [",
+    "from macintile import widget\nwidget.Clock(update_interval='1')",
+    "keys = 5",  # not a ConfigError
+]
+
+
+@pytest.mark.parametrize("config", BROKEN)
+def test_restart_with_a_broken_config_keeps_running(
+    tmp_path, monkeypatch, config
+):
+    wm, stopped, executed, notified = restartable(
+        tmp_path, monkeypatch, config
+    )
+    wm.restart()
+    assert not stopped and not executed
+    assert [title for title, _ in notified] == ["Not restarted: broken config"]
+
+
+@pytest.mark.parametrize("config", BROKEN)
+def test_reload_of_a_broken_config_keeps_the_old_one_and_says_so(
+    tmp_path, monkeypatch, config
+):
+    wm, _, _, notified = restartable(tmp_path, monkeypatch, config)
+    old, groups = wm.config, wm.groups
+    wm.reload_config()
+    assert wm.config is old and wm.groups is groups
+    assert [title for title, _ in notified] == ["Config not reloaded"]
+
+
+def test_restart_with_a_good_config(tmp_path, monkeypatch):
+    wm, stopped, executed, notified = restartable(tmp_path, monkeypatch, "")
+    with pytest.raises(Exited):
+        wm.restart()
+    assert stopped and len(executed) == 1 and not notified
+
+
+def test_a_restart_that_fails_exits_for_launchd_to_start_anew(
+    tmp_path, monkeypatch
+):
+    wm, stopped, _, _ = restartable(tmp_path, monkeypatch, "")
+
+    def no_python(*args):
+        raise OSError("gone")
+
+    def exit_(code):
+        raise Exited(code)
+
+    monkeypatch.setattr(manager.os, "execve", no_python)
+    monkeypatch.setattr(manager.os, "_exit", exit_)
+    monkeypatch.setattr(manager.logging, "shutdown", lambda: None)
+    with pytest.raises(Exited, match="1"):
+        wm.restart()
+    assert stopped
 
 
 def test_reload_keeps_hidden_groups_hidden():
