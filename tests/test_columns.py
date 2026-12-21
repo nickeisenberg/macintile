@@ -166,3 +166,55 @@ def test_column_minimum_width():
     r = shown(lay)
     assert r[a].w >= 500
     assert sum(q.w for q in r.values()) == SCREEN.w
+
+
+def test_closing_a_window_leaves_no_height_below_the_minimum():
+    lay = Columns(num_columns=1)
+    for w in "bmt":
+        lay.add_client(w)  # each above the last: t, m, b
+    lay.cc.heights = {"t": 10, "m": 10, "b": 280}
+    lay.remove("t")
+    assert lay.cc.heights == {"m": 10, "b": 190}
+    lay.focus("m")
+    lay.grow_down()  # works at once
+    assert lay.cc.heights == {"m": 20, "b": 180}
+
+
+def test_closing_a_column_leaves_no_width_below_the_minimum():
+    lay = Columns(num_columns=3)
+    for w in "abc":
+        lay.add_client(w)
+    for col, width in zip(lay.columns, (10, 10, 280), strict=True):
+        col.width = width
+    lay.remove("a")
+    assert [col.width for col in lay.columns] == [10, 190]
+
+
+def test_moving_a_tall_window_leaves_no_height_below_the_minimum():
+    lay = Columns(num_columns=2)
+    for w in "abcd":
+        lay.add_client(w)
+    left, right = lay.columns
+    left.heights = {"a": 100}
+    right.heights = {"d": 280, "c": 10, "b": 10}
+    lay.focus("d")
+    lay.shuffle_left()
+    for col in lay.columns:
+        assert min(col.heights.values()) >= 10
+        assert sum(col.heights.values()) == 100 * len(col)
+
+
+@pytest.mark.parametrize(
+    "delta, shares, expected",
+    [
+        (50, [100, 50], [125, 75]),  # as before: spread evenly
+        (-5, [100, 100], [97, 98]),
+        (-90, [10, 10, 270], [10, 10, 180]),
+        (-90, [55, 55, 280], [25, 25, 250]),
+        (-100, [100, 100, 100], [66, 67, 67]),
+    ],
+)
+def test_spread(delta, shares, expected):
+    from macintile.layout.columns import _spread
+
+    assert _spread(delta, shares) == expected
