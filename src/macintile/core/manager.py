@@ -22,7 +22,7 @@ from macintile.confreader import Config, ConfigError
 from macintile.core import state
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
-from macintile.layout import Floating, Layout
+from macintile.layout import Layout
 from macintile.native import (
     ax,
     desktop,
@@ -628,7 +628,7 @@ class WindowManager:
             if frame is not None:
                 r = group.screen.rect.centered_size(frame.w, frame.h)
                 win.ax.move(r.x, r.y)
-        elif kind == "float" or isinstance(group.layout, Floating):
+        elif group.unplaced(win):
             self._onto_its_screen(win, group.screen)
         return group
 
@@ -1107,9 +1107,11 @@ class WindowManager:
         target.add(win, floating=floating)
         if target.screen is None:
             self.hide_window(win, self.home_screen(target))
-        elif floating and (win.hidden or target.screen is not src.screen):
-            # layouts don't place floating windows: take it to the screen
-            # its group is on, or a later move puts it back in ``src``
+        elif target.unplaced(win) and (
+            win.hidden or target.screen is not src.screen
+        ):
+            # no layout takes it to the screen its group is on; left here,
+            # a later move puts it back in ``src``
             self._float_onto(win, target.screen)
         if switch_group:
             self.show_group(target, focus=False)
@@ -1121,13 +1123,15 @@ class WindowManager:
 
     def _float_onto(self, win: Window, screen: Screen) -> None:
         """Bring a floating window onto ``screen``: back where it was if it
-        is parked there, else centred, its size kept."""
+        is parked there, else centred, its size kept (cut to fit)."""
         frame = win.ax.frame()
         if win.hidden or frame is None:
             self.restore_window(win, screen)
         elif not screen.rect.contains_point(*frame.center):
-            r = screen.rect.centered_size(frame.w, frame.h)
-            win.ax.move(r.x, r.y)
+            r = screen.rect
+            win.ax.set_frame(
+                r.centered_size(min(frame.w, r.w), min(frame.h, r.h))
+            )
 
     def toggle_floating(self, win: Window) -> None:
         group = win.group

@@ -59,6 +59,12 @@ class Group:
             return last
         return self.layout.current_window or last
 
+    def unplaced(self, win: Any) -> bool:
+        """Whether no layout says where ``win`` goes: it floats, or the
+        group is in the Floating layout. It stays where it is, so it must
+        be taken along when its group is on another screen."""
+        return win in self.floating or isinstance(self.layout, Floating)
+
     def border_of(
         self, win: Any
     ) -> tuple[float, color.RGBA, float | None] | None:
@@ -157,13 +163,13 @@ class Group:
 
     def move_to(self, screen: Screen) -> None:
         """Show this group on ``screen``, all its windows with it: tiled
-        ones laid out there, floating ones taken to the same spot on it
-        (layouts don't place them), hidden ones kept hidden."""
+        ones laid out there, those no layout places taken to the same spot
+        on it, hidden ones kept hidden."""
         old, self.screen = self.screen, screen
         if old is not None and old is not screen:
             for win in self.windows:
                 if (
-                    win in self.floating
+                    self.unplaced(win)
                     and not win.hidden
                     and win is not self.fullscreen
                 ):

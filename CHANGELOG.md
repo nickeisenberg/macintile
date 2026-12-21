@@ -106,6 +106,9 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - a window moved to a group in the Floating layout on another
+        screen goes there; it stayed where it was. So do the windows of
+        such a group when two screens trade groups
       - a config whose `keys`, `groups`, `layouts`, `float_rules`,
         `screens`, `widget_defaults`, or a group's `layout` or `matches`
         is of the wrong kind gets a message that says so, not a
