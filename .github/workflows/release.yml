@@ -36,8 +36,29 @@ jobs:
           name: dist
           path: dist/
 
+  test:
+    # the tests, as CI runs them, on the tagged commit: nothing untested
+    # goes to PyPI
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, python: "3.10" }
+          - { os: macos-26, python: "3.12" }
+          - { os: macos-26, python: "3.13" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # tags, for the version
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[dev]"
+      - run: pytest
+      - run: macintile --version
+
   publish:
-    needs: build
+    needs: [build, test]
     runs-on: ubuntu-latest
     environment:
       name: pypi
