@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.8.0, released 2026-12-21:
     * features
       - `widget.Image`: a picture in the bar, as qtile's `Image`: an
         image file (`filename`), an app's own colour icon (`app`, by
