@@ -106,6 +106,8 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - a release runs the tests on macOS before it publishes to PyPI;
+        it published whatever was tagged
       - a config reload reads the config's own helper modules (files it
         imports from its folder) again; the copy imported first was kept
         until a restart

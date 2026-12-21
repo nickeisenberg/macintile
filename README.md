@@ -967,8 +967,9 @@ To release:
    "macintile 0.1.0, released <date>:" with a new empty one above it.
 2. Commit, tag the commit (`git tag -a v0.1.0 -m ...`) and push both
    (`git push --follow-tags`). The tag starts the Release workflow: it
-   checks that the tag matches `pyproject.toml`, builds, publishes to
-   PyPI and makes a GitHub release.
+   checks that the tag matches `pyproject.toml`, builds, runs the tests
+   on macOS, and only if they pass publishes to PyPI and makes a GitHub
+   release.
 3. Set the next development version (`0.2.0.dev0`) and commit.
 
 CI (`.github/workflows/ci.yml`) runs ruff, the tests on Python 3.10, 3.12
