@@ -77,7 +77,11 @@ class Border:
                 NSColor.colorWithSRGBRed_green_blue_alpha_(*rgba).CGColor()
             )
             self.layer.setCornerRadius_(radius)
-        primary_h = NSScreen.screens()[0].frame().size.height
+        screens = NSScreen.screens()
+        if not screens:  # all displays asleep, say
+            self.hide()
+            return
+        primary_h = screens[0].frame().size.height
         self.panel.setFrame_display_(
             NSMakeRect(
                 frame.x, primary_h - (frame.y + frame.h), frame.w, frame.h
