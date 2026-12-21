@@ -382,6 +382,53 @@ def test_matches_win_over_the_screen_at_startup():
     assert group is big
 
 
+def _floating_layout(group):
+    from macintile.layout import Floating
+
+    group.layouts.append(Floating())
+    group.set_layout(len(group.layouts) - 1)
+
+
+def test_a_new_window_in_a_floating_layout_opens_on_its_groups_screen():
+    wm = WM()
+    big, laptop = wm.groups
+    _floating_layout(big)
+    wm._current_screen = 0  # big's empty group is current
+    ax = AppAX("Terminal", Rect(100, 100, 800, 600))  # but on the laptop
+
+    assert wm._manage(cast(Any, ax), "tile", False) is big
+    assert ax.frame() == wm.screens[0].rect.centered_size(800, 600)
+
+    wm.adopt_moved_windows()  # stays in its group
+    assert len(big.windows) == 1 and not laptop.windows
+
+
+def test_a_new_floating_window_opens_on_its_matched_groups_screen():
+    from macintile.config import Match
+
+    wm = WM()
+    big, laptop = wm.groups
+    laptop.matches = [Match(app="Calculator")]
+    ax = AppAX("Calculator", Rect(100, -900, 300, 400))  # on the big one
+
+    assert wm._manage(cast(Any, ax), "float", False) is laptop
+    assert ax.frame() == wm.screens[1].rect.centered_size(300, 400)
+
+    wm.adopt_moved_windows()
+    assert len(laptop.windows) == 1 and not big.windows
+
+
+def test_a_new_window_on_its_groups_screen_stays_where_it_opened():
+    wm = WM()
+    big, _ = wm.groups
+    _floating_layout(big)
+    for kind in ("tile", "float"):
+        opened = Rect(37, -1000, 640, 480)
+        ax = AppAX(kind, opened)
+        wm._manage(cast(Any, ax), cast(Any, kind), False)
+        assert ax.frame() == opened
+
+
 def test_restart_puts_windows_back_in_their_groups(tmp_path, monkeypatch):
     from macintile import paths
     from macintile.config import Match
