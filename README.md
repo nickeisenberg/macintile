@@ -152,8 +152,8 @@ again, as in qtile: keys, float rules, groups and layouts. Windows stay
 in the group of the same name; windows of a group you removed join the
 group shown on their screen. With an error in the config, the old one is
 kept, and a notification says what is wrong; at start, macintile uses the
-default config until you fix yours and reload. A config can import its own helper modules from the same
-folder.
+default config until you fix yours and reload. A config can import its
+own helper modules from the same folder.
 
 Start from [the default config](src/macintile/default_config.py), which
 macintile writes for you on first run: it sets up the

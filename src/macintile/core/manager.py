@@ -22,7 +22,7 @@ from macintile.confreader import Config, ConfigError
 from macintile.core import state
 from macintile.geometry import Rect, hide_position
 from macintile.group import Group
-from macintile.layout import Layout
+from macintile.layout import Floating, Layout
 from macintile.native import (
     ax,
     desktop,
@@ -628,7 +628,19 @@ class WindowManager:
             if frame is not None:
                 r = group.screen.rect.centered_size(frame.w, frame.h)
                 win.ax.move(r.x, r.y)
+        elif kind == "float" or isinstance(group.layout, Floating):
+            self._onto_its_screen(win, group.screen)
         return group
+
+    def _onto_its_screen(self, win: Window, screen: Screen) -> None:
+        """Bring a new window no layout places to its group's screen, if
+        it opened on another: macOS opens windows on the display that
+        last had a focused one, not on an empty group's, nor on that of
+        the group whose ``matches`` it matches. Left there, the next move
+        check would put it in the group shown there."""
+        frame = win.ax.frame()
+        if frame is not None and self._screen_at(*frame.center) is not screen:
+            self._float_onto(win, screen)
 
     def _rescue(self, win: Window, group: Group) -> None:
         """At startup, bring back a floating window that is off every

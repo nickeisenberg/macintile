@@ -98,6 +98,10 @@ macintile master branch:
         answer for no windows, gave their room to the others, and didn't
         tile them again once the app was back. It is now asked again
         every 2 seconds until it answers
+      - a new floating window, or one in a group in the Floating layout,
+        opens on its group's screen: from an empty group, or matched to
+        a group on another screen, it stayed on the display where macOS
+        opened it, and could join the group shown there
       - a config whose `keys`, `groups`, `layouts`, `float_rules`,
         `screens`, `widget_defaults`, or a group's `layout` or `matches`
         is of the wrong kind gets a message that says so, not a
