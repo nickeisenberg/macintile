@@ -106,6 +106,10 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - `lazy.restart()` comes back to the groups that were shown, with
+        the same window focused; each screen went back to its first
+        group, and often nothing had focus. (Quitting and starting again
+        still starts from the first groups)
       - showing a group whose only windows float focuses one, also when
         none had focus since macintile started: it was taken for empty,
         and typing went nowhere
