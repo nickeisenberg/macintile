@@ -66,7 +66,7 @@ class NSURL(NSObject):
     @classmethod
     def fileURLWithPath_(cls, path: str) -> NSURL: ...
     @classmethod
-    def URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error_(
+    def URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error_(  # noqa: E501
         cls,
         data: Any,
         options: int,
