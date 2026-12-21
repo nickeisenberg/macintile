@@ -98,6 +98,9 @@ macintile master branch:
         answer for no windows, gave their room to the others, and didn't
         tile them again once the app was back. It is now asked again
         every 2 seconds until it answers
+      - Columns: closing or moving a window no longer leaves a small
+        neighbour (or column) with a size below zero, which took several
+        presses of a grow key to get out of
 
 macintile 0.7.0, released 2026-12-17:
     * features

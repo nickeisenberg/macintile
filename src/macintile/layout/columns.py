@@ -24,10 +24,27 @@ LEFT = 0
 RIGHT = 1
 
 
-def _spread(delta: int, n: int) -> list[int]:
-    growth = [int(delta / n)] * n
-    growth[0] += delta - sum(growth)
-    return growth
+MIN_SHARE = 10  # the least a window's height or a column's width can get
+
+
+def _spread(delta: int, shares: list[int]) -> list[int]:
+    """``shares`` with ``delta`` spread evenly over them, as in qtile; but
+    none ends below ``MIN_SHARE`` (qtile's go below zero): what that takes
+    comes from the largest."""
+    n = len(shares)
+    each = int(delta / n)
+    out = [s + each for s in shares]
+    out[0] += delta - each * n
+    short = sum(max(0, MIN_SHARE - s) for s in out)
+    out = [max(MIN_SHARE, s) for s in out]
+    while short > 0:
+        i = out.index(max(out))
+        take = min(short, out[i] - MIN_SHARE)
+        if take <= 0:
+            break
+        out[i] -= take
+        short -= take
+    return out
 
 
 class _Column:
@@ -77,10 +94,8 @@ class _Column:
         self.heights[client] = height
         delta = 100 - height
         if delta:
-            for c, g in zip(
-                self.clients, _spread(delta, len(self.clients)), strict=False
-            ):
-                self.heights[c] += g
+            shares = _spread(delta, [self.heights[c] for c in self.clients])
+            self.heights.update(zip(self.clients, shares, strict=True))
 
     def remove(self, client: Win) -> None:
         idx = self.clients.index(client)
@@ -91,10 +106,8 @@ class _Column:
             self._current = max(0, self._current - 1)
         delta = self.heights.pop(client) - 100
         if delta and self.clients:
-            for c, g in zip(
-                self.clients, _spread(delta, len(self.clients)), strict=False
-            ):
-                self.heights[c] += g
+            shares = _spread(delta, [self.heights[c] for c in self.clients])
+            self.heights.update(zip(self.clients, shares, strict=True))
 
     def shuffle_up(self) -> None:
         i = self._current
@@ -227,10 +240,9 @@ class Columns(Layout):
             self.current = max(0, self.current - 1)
         delta = col.width - 100
         if delta:
-            for c, g in zip(
-                self.columns, _spread(delta, len(self.columns)), strict=False
-            ):
-                c.width += g
+            shares = _spread(delta, [c.width for c in self.columns])
+            for c, width in zip(self.columns, shares, strict=True):
+                c.width = width
 
     def add_client(self, client: Win) -> None:
         col = self.cc
