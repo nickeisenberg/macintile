@@ -40,6 +40,7 @@ from macintile.native.apps import AppTracker
 from macintile.native.border import Border
 from macintile.native.events import observe_screens
 from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
+from macintile.native.notify import notify
 from macintile.native.statusbar import StatusBar
 from macintile.popupstyle import DrawnStyle, PopupStyle
 from macintile.rules import Kind, classify, wants_center
@@ -286,13 +287,12 @@ class WindowManager:
 
     def reload_config(self) -> None:
         """Re-read the config and apply all of it, like qtile: keys, float
-        rules, groups and layouts. A broken config keeps the old one."""
-        try:
-            new = confreader.load(self.config.path)
-            groups = [Group(self, spec, new.layouts) for spec in new.groups]
-        except (ConfigError, ValueError) as e:
-            log.error("config reload failed, keeping the old one: %s", e)
+        rules, groups and layouts. A broken config keeps the old one, and
+        a notification says what is wrong."""
+        loaded = self._load_config("Config not reloaded")
+        if loaded is None:
             return
+        new, groups = loaded
         self.config = new
         native_image.clear()  # pictures changed on disk: read again
         self.keymap = confreader.build_keymap(new.keys)
@@ -314,6 +314,20 @@ class WindowManager:
             len(groups),
             ", ".join(layout.name for layout in new.layouts),
         )
+
+    def _load_config(self, failed: str) -> tuple[Config, list[Group]] | None:
+        """The config read again, and its groups. None if it is broken:
+        logged, and shown in a notification titled ``failed``."""
+        try:
+            new = confreader.load(self.config.path)
+            return new, [Group(self, spec, new.layouts) for spec in new.groups]
+        except (ConfigError, ValueError) as e:
+            log.error("%s: %s", failed, e)
+            notify(failed, str(e))
+        except Exception as e:  # a mistake validate() doesn't know
+            log.exception("%s", failed)
+            notify(failed, repr(e))
+        return None
 
     def replace_groups(self, groups: list[Group]) -> None:
         """Swap in new groups (from a reloaded config). Screens keep showing
@@ -350,17 +364,28 @@ class WindowManager:
         """Restart macintile in place, picking up its code and config
         afresh: restore the windows, then exec the same command again.
         Same process, so the service's launcher (and its Accessibility
-        permission) stays, and launchd doesn't hold the restart back."""
+        permission) stays, and launchd doesn't hold the restart back.
+
+        Like qtile, not with a broken config, which the new macintile
+        would fail to start with: this one keeps running, and a
+        notification says what is wrong."""
+        if self._load_config("Not restarted: broken config") is None:
+            return
         log.info("restarting")
         self.stop()
-        logging.shutdown()
         sys.stdout.flush()
         sys.stderr.flush()
-        os.execve(
-            sys.executable,
-            [sys.executable, *sys.orig_argv[1:]],
-            permission.restart_env(),
-        )
+        try:
+            os.execve(
+                sys.executable,
+                [sys.executable, *sys.orig_argv[1:]],
+                permission.restart_env(),
+            )
+        except OSError:
+            # stopped already: exit, for launchd to start a new one
+            log.exception("could not restart")
+            logging.shutdown()
+            os._exit(1)
 
     def shutdown(self) -> None:
         log.info("shutting down")

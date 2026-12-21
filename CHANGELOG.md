@@ -83,6 +83,10 @@ macintile master branch:
         `font`, `fontsize`, `padding`, `update_interval`, GroupBox
         `spacing`, `screen_affinity` or `float_rules`; it said OK, and
         the bar, the tiling or macintile itself then failed
+      - `lazy.restart()` with a broken config keeps macintile running,
+        as qtile does, instead of stopping it for a new one that can't
+        start; a notification says what is wrong, also when a reload
+        fails (it was only in the log)
 
 macintile 0.7.0, released 2026-12-17:
     * features
