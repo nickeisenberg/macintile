@@ -372,6 +372,7 @@ class WindowManager:
         if self._load_config("Not restarted: broken config") is None:
             return
         log.info("restarting")
+        env = {**permission.restart_env(), **self._shown().env()}
         self.stop()
         sys.stdout.flush()
         sys.stderr.flush()
@@ -379,7 +380,7 @@ class WindowManager:
             os.execve(
                 sys.executable,
                 [sys.executable, *sys.orig_argv[1:]],
-                permission.restart_env(),
+                env,
             )
         except OSError:
             # stopped already: exit, for launchd to start a new one
@@ -416,6 +417,9 @@ class WindowManager:
 
     def start(self) -> None:
         self._setup_screens()
+        shown = state.take_shown()
+        if shown is not None:
+            self._show_again(shown)
         self._bars.sync()
         self._set_wallpapers()
         self._started = True
@@ -425,7 +429,10 @@ class WindowManager:
         self._screen_observer = observe_screens(self._on_screens_changed)
         self.apps.start()
         self.relayout()
-        self.sync_focus(follow=False)
+        if shown is not None:
+            self._focus_again(shown)
+        else:
+            self.sync_focus(follow=False)
         self._hotkeys = HotkeyTap(self.keymap, self._on_key, self._on_click)
         if not self._hotkeys.start():
             raise RuntimeError("could not create the keyboard event tap")
@@ -435,6 +442,41 @@ class WindowManager:
             len(self.screens),
             len(self.windows),
         )
+
+    def _shown(self) -> state.Shown:
+        """What is shown and focused, for a restart to bring back."""
+        focused = self.focused
+        return state.Shown(
+            [s.group.name if s.group else None for s in self.screens],
+            self._current_screen,
+            state.key_of(focused.ax.key) if focused is not None else None,
+        )
+
+    def _show_again(self, shown: state.Shown) -> None:
+        """After a restart, show the groups that were shown (those still
+        in the config), unless the number of displays changed."""
+        if len(shown.groups) != len(self.screens):
+            return
+        previous = [
+            self.groups_map.get(name) if name is not None else None
+            for name in shown.groups
+        ]
+        assign_groups(self.screens, self.groups, previous)
+        if 0 <= shown.current < len(self.screens):
+            self._current_screen = shown.current
+
+    def _focus_again(self, shown: state.Shown) -> None:
+        """After a restart, focus the window that had focus, if it is in
+        the group shown again, else that group's."""
+        group = self.current_screen.group
+        if group is None:
+            self.sync_focus(follow=False)
+            return
+        for win in group.windows:
+            if shown.focused and state.key_of(win.ax.key) == shown.focused:
+                self.focus_window(win)
+                return
+        self.focus_group(group)
 
     def stop(self) -> None:
         """Stop reacting and bring every parked window back on screen."""

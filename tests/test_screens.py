@@ -305,6 +305,7 @@ def test_restart_with_a_good_config(tmp_path, monkeypatch):
     with pytest.raises(Exited):
         wm.restart()
     assert stopped and len(executed) == 1 and not notified
+    assert "MACINTILE_SHOWN" in executed[0][2]
 
 
 def test_a_restart_that_fails_exits_for_launchd_to_start_anew(
@@ -796,3 +797,82 @@ def test_showing_a_group_of_floating_windows_focuses_the_newest():
 
     wm.focus_group(two)  # really empty
     assert len(focused) == 2 and len(emptied) == 1
+
+
+def _restart_wm(monkeypatch):
+    """A WM with groups 1 to 4, 1 and 2 shown, and what it focuses."""
+    wm = WM()
+    wm.groups += [Group(wm, GroupSpec(n), [Columns()]) for n in "34"]
+    wm.groups_map = {g.name: g for g in wm.groups}
+    focused: list[Any] = []
+    cast(Any, wm).focus_window = focused.append
+    cast(Any, wm)._focus_desktop = lambda screen: focused.append(None)
+    return wm, focused
+
+
+def _handed_on(monkeypatch, wm):
+    """What a restart of ``wm`` hands to the next macintile."""
+    from macintile.core import state
+
+    for name, value in wm._shown().env().items():
+        monkeypatch.setenv(name, value)
+    shown = state.take_shown()
+    assert shown is not None
+    assert state.take_shown() is None  # taken: not for the next start
+    return shown
+
+
+def test_a_restart_comes_back_to_the_groups_and_window(monkeypatch):
+    def windows(wm):
+        for n in (1, 2):
+            ax: Any = AppAX("App")
+            ax.key = (10, n)
+            win = Win(Rect(0, 0, 800, 600))
+            win.ax = ax
+            wm.manage(wm.groups_map["4"], win)
+            yield win
+
+    old, _ = _restart_wm(monkeypatch)
+    old.show_group(old.groups_map["3"], old.screens[0])
+    old.show_group(old.groups_map["4"], old.screens[1])
+    first, _second = windows(old)
+    old._focused = cast(Any, first)
+    shown = _handed_on(monkeypatch, old)
+    assert shown.groups == ["3", "4"] and shown.current == 1
+
+    new, focused = _restart_wm(monkeypatch)
+    new._show_again(shown)
+    assert [s.group.name for s in new.screens if s.group] == ["3", "4"]
+    assert new.groups_map["1"].screen is None
+    assert new._current_screen == 1
+    first, second = windows(new)
+    new._focus_again(shown)
+    assert focused == [first]
+
+    new.groups_map["4"].remove(first)  # gone meanwhile: the group's
+    new._focus_again(shown)
+    assert focused == [first, second]
+
+
+def test_a_restart_into_other_groups_or_displays(monkeypatch):
+    from macintile.core import state
+
+    wm, focused = _restart_wm(monkeypatch)
+    wm._show_again(state.Shown(["3"], 0, None))  # a display was added
+    assert [s.group.name for s in wm.screens if s.group] == ["1", "2"]
+    # group 9 is no longer in the config, and there is no screen 7
+    wm._show_again(state.Shown(["9", "4"], 7, None))
+    assert [s.group.name for s in wm.screens if s.group] == ["1", "4"]
+    assert wm._current_screen == 0
+    wm._focus_again(state.Shown(["9", "4"], 7, None))
+    assert focused == [None]  # an empty group: its desktop
+
+
+def test_a_fresh_start_or_a_broken_hand_on_shows_nothing_again(monkeypatch):
+    from macintile.core import state
+
+    monkeypatch.delenv(state.SHOWN_ENV, raising=False)
+    assert state.take_shown() is None
+    for text in ("{", "[]", "5", "{}"):
+        monkeypatch.setenv(state.SHOWN_ENV, text)
+        assert state.take_shown() is None

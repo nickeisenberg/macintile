@@ -4,14 +4,18 @@ macintile quitting writes down every window's group (``save``); the next
 macintile reads it once (``load``) and puts each window back. Windows are
 named by their app's pid and macOS window id, which stay the same while
 the app keeps running, so after a reboot, or an app restarted, nothing
-matches and those windows are placed as usual."""
+matches and those windows are placed as usual.
+
+A restart in place (``lazy.restart()``) also hands on what was shown and
+focused (``Shown``), in the environment, so a quit doesn't: the next start
+is a fresh one."""
 
 from __future__ import annotations
 
 import json
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +26,36 @@ log = logging.getLogger(__name__)
 class Saved:
     group: str
     floating: bool
+
+
+SHOWN_ENV = "MACINTILE_SHOWN"  # set only for a restart, taken as it starts
+
+
+@dataclass(frozen=True)
+class Shown:
+    """What a macintile that restarts itself was showing."""
+
+    groups: list[str | None]  # by screen: the name of the group on it
+    current: int  # the current screen
+    focused: str | None  # the focused window's key (``key_of``), if any
+
+    def env(self) -> dict[str, str]:
+        return {SHOWN_ENV: json.dumps(asdict(self))}
+
+
+def take_shown() -> Shown | None:
+    """What the macintile that restarted into this one was showing; None
+    if it was started anew. Taken out of the environment, which the
+    programs macintile starts inherit."""
+    text = os.environ.pop(SHOWN_ENV, None)
+    if text is None:
+        return None
+    try:
+        d = json.loads(text)
+        return Shown(list(d["groups"]), int(d["current"]), d["focused"])
+    except (ValueError, TypeError, KeyError) as e:
+        log.warning("ignoring %s: %s", SHOWN_ENV, e)
+        return None
 
 
 def key_of(window_key: Any) -> str | None:
