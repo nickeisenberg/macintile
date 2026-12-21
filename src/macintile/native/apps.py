@@ -23,6 +23,7 @@ RECONCILE_DELAY = (
 )
 RETRY_DELAY = 0.25
 RETRIES = 20  # apps that are still launching reject AX observers
+HUNG_INTERVAL = 2.0  # how often an app that doesn't answer is asked again
 SCAN_INTERVAL = 2.0  # catches apps NSWorkspace never announced
 
 Classify = Callable[[ax.AXWindow], "Kind | None"]
@@ -59,6 +60,7 @@ class AppTracker:
         self._adding: set[int] = set()  # pids with an attach/retry in flight
         self._ignored: set[int] = set()  # pids that never accepted an observer
         self._pending: set[int] = set()  # pids whose windows changed
+        self._hung: set[int] = set()  # pids that didn't answer, asked again
         self._flush_scheduled = False
         self._observer: Any = None
         self._running = False
@@ -102,6 +104,7 @@ class AppTracker:
     def _on_terminated(self, running: Any) -> None:
         pid = running.processIdentifier()
         self._ignored.discard(pid)  # pids get reused
+        self._hung.discard(pid)
         app = self._apps.pop(pid, None)
         if app is None:
             return
@@ -194,20 +197,39 @@ class AppTracker:
                 log.exception("reconcile failed for pid %s", pid)
 
     def _report(self, pid: int, initial: bool = False) -> None:
-        added, removed = self._diff(pid)
+        app = self._apps.get(pid)
+        if app is None or pid in self._hung:
+            return
+        elements = app.ax.window_elements()
+        if elements is None:
+            # not "no windows": they stay as they are until it answers
+            log.info("%s doesn't answer; keeping its windows", app.ax)
+            self._hung.add(pid)
+            runloop.call_later(HUNG_INTERVAL, self._ask_again, app, initial)
+            return
+        added, removed = self._diff(app, elements)
         if added or removed:
             self.on_windows(added, removed, initial)
 
+    def _ask_again(self, app: _App, initial: bool) -> None:
+        """Look at the windows of an app that hung, once it answers."""
+        pid = app.ax.pid
+        if not self._running or self._apps.get(pid) is not app:
+            return  # stopped, or the app is gone
+        if not app.ax.answers():
+            runloop.call_later(HUNG_INTERVAL, self._ask_again, app, initial)
+            return
+        log.info("%s answers again", app.ax)
+        self._hung.discard(pid)
+        self._report(pid, initial)
+
     def _diff(
-        self, pid: int
+        self, app: _App, elements: list[Any]
     ) -> tuple[list[tuple[ax.AXWindow, Kind]], list[Any]]:
         """Compare an app's windows with what we manage: (new, gone)."""
-        app = self._apps.get(pid)
-        if app is None:
-            return [], []
         added: list[tuple[ax.AXWindow, Kind]] = []
         present: set[Any] = set()
-        for el in app.ax.window_elements():
+        for el in elements:
             w = ax.AXWindow(el, app.ax)
             if w.key in app.managed:
                 if not w.minimized:
