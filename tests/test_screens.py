@@ -740,3 +740,36 @@ def test_a_floating_window_sent_to_the_other_screens_group_goes_there():
     assert wm.screens[1].rect.contains_point(*frame.center)
     wm.adopt_moved_windows()  # the next settle doesn't take it back
     assert win.group is laptop
+
+
+def test_a_tiled_window_sent_to_a_floating_layout_on_the_other_screen():
+    wm = WM()
+    big, laptop = wm.groups
+    cast(Any, wm).focus_group = lambda group: None
+    cast(Any, wm).focus_window = lambda win: None
+    wm.groups_map = {g.name: g for g in wm.groups}
+    _floating_layout(laptop)
+    win = Win(Rect(0, -1080, 1920, 1080))  # fills the big display
+    wm.manage(big, win)
+
+    wm.move_window_to_group(cast(Any, win), "2")
+
+    # centred there, cut to fit; not marked floating: a layout that tiles
+    # would place it
+    assert win.group is laptop and win not in laptop.floating
+    assert win.ax.frame() == Rect(0, 18, 1728, 1080).rounded()
+    wm.adopt_moved_windows()
+    assert win.group is laptop
+
+
+def test_windows_in_a_floating_layout_go_with_their_group():
+    wm = WM()
+    one, laptop = wm.groups[0], wm.screens[1]
+    _floating_layout(one)
+    win = Win(Rect(1520, -1080, 400, 300))  # big screen's top-right
+    wm.manage(one, win)
+
+    wm.show_group(one, laptop, focus=False)  # the screens trade groups
+    wm.adopt_moved_windows()
+
+    assert win.group is one and win.ax.frame() == Rect(1328, 0, 400, 300)
