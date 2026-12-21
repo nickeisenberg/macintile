@@ -15,11 +15,31 @@ ACCESSIBILITY_PANE = (
 )
 
 
-def at_login() -> bool:
-    """Whether this macintile was started by the login service."""
+_at_login = False
+
+
+def take_login_mark() -> None:
+    """Note whether the login service started this macintile, and take its
+    mark out of the environment: the programs macintile starts inherit
+    that, and a macintile run in a terminal opened from a key would take
+    itself for the service's."""
+    global _at_login
     from macintile.native.autostart import AT_LOGIN_ENV
 
-    return bool(os.environ.get(AT_LOGIN_ENV))
+    _at_login = bool(os.environ.pop(AT_LOGIN_ENV, None))
+
+
+def restart_env() -> dict[str, str]:
+    """The environment to restart macintile with: the mark put back."""
+    from macintile.native.autostart import AT_LOGIN_ENV
+
+    mark = {AT_LOGIN_ENV: "1"} if _at_login else {}
+    return {**os.environ, **mark}
+
+
+def at_login() -> bool:
+    """Whether this macintile was started by the login service."""
+    return _at_login
 
 
 def holder() -> str:

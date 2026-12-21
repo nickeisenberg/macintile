@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from macintile import confreader, geometry, paths, popup
+from macintile import confreader, geometry, paths, permission, popup
 from macintile.bar.layout import bar_geometry, reserve
 from macintile.bar.manager import BarManager
 from macintile.confreader import Config, ConfigError
@@ -356,7 +356,11 @@ class WindowManager:
         logging.shutdown()
         sys.stdout.flush()
         sys.stderr.flush()
-        os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
+        os.execve(
+            sys.executable,
+            [sys.executable, *sys.orig_argv[1:]],
+            permission.restart_env(),
+        )
 
     def shutdown(self) -> None:
         log.info("shutting down")

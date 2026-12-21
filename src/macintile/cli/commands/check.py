@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 
-from macintile import paths, permission
+from macintile import instance, paths, permission
 from macintile.errors import MacintileError
 
 
@@ -27,6 +27,15 @@ def run(args: argparse.Namespace) -> None:
 
     if ok:
         print("Accessibility: granted")
+    elif instance.is_running():
+        # macOS checks the app that started us, here the terminal; the
+        # running macintile has its own, or it would have quit
+        print(
+            "Accessibility: OK, macintile is running (not granted to "
+            f"{permission.holder()}: needed only for `macintile run` there)"
+        )
+
+        ok = True
     else:
         permission.explain()
 

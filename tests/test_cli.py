@@ -1,12 +1,14 @@
 import filecmp
+import os
 import sys
 
 import pytest
 
-from macintile import default_config, version
+from macintile import default_config, instance, permission, version
 from macintile.cli.commands import check, run, service
 from macintile.cli.parser import build_parser
 from macintile.confreader import write_default
+from macintile.errors import MacintileError
 from macintile.geometry import Rect, stranded
 
 
@@ -35,6 +37,45 @@ def test_run_options():
 
 def test_check():
     assert parse("check").func is check.run
+
+
+def test_check_without_the_terminals_permission(tmp_path, monkeypatch, capsys):
+    from macintile.native import autostart
+
+    config = tmp_path / "config.py"
+    write_default(config)
+    args = parse("--config", str(config), "check")
+    monkeypatch.setattr(permission, "granted", lambda: False)
+    monkeypatch.setattr(autostart, "is_enabled", lambda: True)
+    # a terminal opened by an older macintile still has the mark
+    monkeypatch.setenv(autostart.AT_LOGIN_ENV, "1")
+    monkeypatch.setenv("TERM_PROGRAM", "ghostty")
+
+    monkeypatch.setattr(instance, "is_running", lambda: True)
+    check.run(args)
+    assert "not granted to ghostty" in capsys.readouterr().out
+
+    monkeypatch.setattr(instance, "is_running", lambda: False)
+    with pytest.raises(MacintileError, match="check failed"):
+        check.run(args)
+    assert "Grant it to: ghostty" in capsys.readouterr().err
+
+
+def test_the_login_mark_is_kept_from_programs_but_not_from_a_restart(
+    monkeypatch,
+):
+    from macintile.native.autostart import AT_LOGIN_ENV
+
+    monkeypatch.setattr(permission, "_at_login", False)
+    monkeypatch.setenv(AT_LOGIN_ENV, "1")
+    permission.take_login_mark()
+    assert permission.at_login()
+    assert AT_LOGIN_ENV not in os.environ
+    assert permission.restart_env()[AT_LOGIN_ENV] == "1"
+
+    permission.take_login_mark()  # started from a terminal: no mark
+    assert not permission.at_login()
+    assert AT_LOGIN_ENV not in permission.restart_env()
 
 
 @pytest.mark.parametrize("command", ["enable", "disable", "restart", "status"])
