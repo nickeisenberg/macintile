@@ -108,3 +108,114 @@ def test_an_app_that_closes_all_its_windows_is_not_hung(tracked):
     tracker.rescan()
     (added, removed) = reports.pop()
     assert added == [] and sorted(removed) == ["a", "b"] and timers == []
+
+
+class Launching:
+    """An app NSWorkspace knows, which may not answer yet."""
+
+    def __init__(self):
+        self.answers = self.accepts = self.terminated = False
+        self.observed = 0
+
+    def activationPolicy(self):
+        return apps.NSApplicationActivationPolicyRegular
+
+    def processIdentifier(self):
+        return PID
+
+    def localizedName(self):
+        return "Slow"
+
+    bundleIdentifier = localizedName
+
+    def isTerminated(self):
+        return self.terminated
+
+
+@pytest.fixture
+def launching(monkeypatch):
+    """A tracker, an app being launched, the keys of the windows reported
+    and the timers (not run)."""
+    slow = Launching()
+    timers: list[Any] = []
+    reported: list[Any] = []
+
+    class Observer:
+        def __init__(self, pid, element, handler):
+            slow.observed += 1
+
+        def watch_app(self):
+            return slow.accepts
+
+        def watch_window(self, element):
+            pass
+
+        def close(self):
+            pass
+
+    def ax_app(pid, name, bundle_id):
+        return SimpleNamespace(
+            pid=pid,
+            element=None,
+            answers=lambda: slow.answers,
+            window_elements=lambda: ["w"],
+        )
+
+    monkeypatch.setattr(
+        apps.runloop, "call_later", lambda *args: timers.append(args)
+    )
+    monkeypatch.setattr(apps, "AppObserver", Observer)
+    monkeypatch.setattr(apps.ax, "AXApp", ax_app)
+    monkeypatch.setattr(apps.ax, "AXWindow", FakeWindow)
+
+    def nothing():
+        pass
+
+    tracker = apps.AppTracker(
+        lambda w: "tile",
+        lambda added, removed, initial: reported.extend(
+            w.key for w, _ in added
+        ),
+        nothing,
+        nothing,
+        nothing,
+    )
+    tracker._running = True
+    return tracker, slow, reported, timers
+
+
+def test_a_slow_app_is_managed_however_long_it_takes(launching):
+    tracker, slow, reported, timers = launching
+    tracker._add(cast(Any, slow))
+    waited = 0.0
+    while waited < 300:  # five minutes
+        waited += timers[0][0]
+        tracker._add(cast(Any, slow))  # the scan: no second attempt
+        assert len(timers) == 1
+        run_timer(timers)
+    assert slow.observed == 0  # not until it answers: that would block
+    slow.answers = True
+    run_timer(timers)  # answers, but rejects observers yet
+    assert reported == [] and slow.observed == 1
+    slow.accepts = True
+    run_timer(timers)
+    assert reported == ["w"] and timers == []
+
+
+def test_retries_get_slower():
+    delays = [apps._retry_delay(i) for i in range(100)]
+    assert delays == [0.25] * 20 + [2.0] * 60 + [30.0] * 20
+
+
+@pytest.mark.parametrize("how", ["quits", "macintile stops"])
+def test_a_slow_app_is_no_longer_asked_once(launching, how):
+    tracker, slow, reported, timers = launching
+    tracker._add(cast(Any, slow))
+    if how == "quits":
+        slow.terminated = True
+    else:
+        tracker.stop()
+    slow.answers = slow.accepts = True
+    run_timer(timers)
+    assert timers == [] and reported == []
+    assert PID not in tracker._ignored

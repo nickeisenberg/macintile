@@ -73,14 +73,15 @@ class AppObserver:
 
     def watch_app(self) -> bool:
         """Subscribe to app-level notifications. False if the app isn't
-        ready yet."""
-        ok = True
+        ready yet. Stops at the first that fails: an app that hangs holds
+        up each."""
         for name in APP_NOTIFICATIONS:
             err = AS.AXObserverAddNotification(
                 self._observer, self.app_element, name, None
             )
-            ok = ok and err in _REGISTERED
-        return ok
+            if err not in _REGISTERED:
+                return False
+        return True
 
     def watch_window(self, element: Any) -> None:
         for name in WINDOW_NOTIFICATIONS:
