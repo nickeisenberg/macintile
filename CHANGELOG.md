@@ -106,6 +106,9 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - a config reload reads the config's own helper modules (files it
+        imports from its folder) again; the copy imported first was kept
+        until a restart
       - closing the terminal running `macintile run` (SIGHUP) quits
         cleanly, as ctrl-c does: windows of hidden groups come back on
         screen. They stayed parked out of sight
