@@ -94,3 +94,28 @@ def test_empty_settings_are_filled_in(tmp_path):
     cfg = confreader.load(path)
     assert len(cfg.groups) == 9 and len(cfg.layouts) == 1
     assert cfg.screens == [] and cfg.keys == []
+
+
+def test_a_reload_reads_the_configs_helpers_again(tmp_path):
+    import sys
+
+    helpers = tmp_path / "helpers"
+    helpers.mkdir()
+    (helpers / "__init__.py").write_text("")
+    (helpers / "names.py").write_text("NAMES = ['a']\n")
+    (tmp_path / "groups_of.py").write_text("from helpers.names import NAMES\n")
+    config = tmp_path / "config.py"
+    config.write_text(
+        IMPORTS + "from groups_of import NAMES\n"
+        "groups = [Group(n) for n in NAMES]\n"
+    )
+    try:
+        assert [g.name for g in confreader.load(config).groups] == ["a"]
+        # its size changes too: an edit within the same second, read again
+        (helpers / "names.py").write_text("NAMES = ['b', 'c']\n")
+        assert [g.name for g in confreader.load(config).groups] == ["b", "c"]
+        assert "pytest" in sys.modules  # others stay
+    finally:
+        for name in ("groups_of", "helpers", "helpers.names"):
+            sys.modules.pop(name, None)
+        sys.path.remove(str(tmp_path))

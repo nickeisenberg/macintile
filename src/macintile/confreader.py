@@ -61,6 +61,7 @@ def _load_module(path: Path | None) -> ModuleType:
     paths.set_config_dir(path.parent)  # relative pictures: from here
     if directory not in sys.path:
         sys.path.insert(0, directory)  # let the config import its own helpers
+    _forget_helpers()
     spec = importlib.util.spec_from_file_location(
         "macintile_user_config", path
     )
@@ -68,12 +69,43 @@ def _load_module(path: Path | None) -> ModuleType:
         raise ConfigError(f"cannot load {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
+    before = set(sys.modules)
     try:
         spec.loader.exec_module(module)
     except BaseException:
         del sys.modules[spec.name]  # don't leave a half-run config behind
         raise
+    finally:
+        _note_helpers(before, path.parent)
     return module
+
+
+# modules the last config imported from its folder: its own helpers
+_helpers: set[str] = set()
+
+
+def _forget_helpers() -> None:
+    """Forget the helpers the last config imported, so that a reload reads
+    them again, as qtile does."""
+    importlib.invalidate_caches()  # a helper made since
+    for name in _helpers:
+        sys.modules.pop(name, None)
+    _helpers.clear()
+
+
+def _note_helpers(before: set[str], directory: Path) -> None:
+    """Note the modules imported since ``before`` from the config's folder:
+    not packages installed in it (a venv), nor any imported already."""
+    folder = directory.resolve()
+    for name in set(sys.modules) - before:
+        file = getattr(sys.modules.get(name), "__file__", None)
+        if not file or "site-packages" in Path(file).parts:
+            continue
+        try:
+            if Path(file).resolve().is_relative_to(folder):
+                _helpers.add(name)
+        except OSError:
+            pass
 
 
 def load(path: str | Path | None = None) -> Config:
