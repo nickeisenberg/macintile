@@ -98,6 +98,11 @@ macintile master branch:
         answer for no windows, gave their room to the others, and didn't
         tile them again once the app was back. It is now asked again
         every 2 seconds until it answers
+      - a config whose `keys`, `groups`, `layouts`, `float_rules`,
+        `screens`, `widget_defaults`, or a group's `layout` or `matches`
+        is of the wrong kind gets a message that says so, not a
+        traceback; an error in the config names the file and line it
+        came from, where Python knows them
       - Columns: closing or moving a window no longer leaves a small
         neighbour (or column) with a size below zero, which took several
         presses of a grow key to get out of
