@@ -51,13 +51,16 @@ class Group:
 
     @property
     def current_window(self) -> Any:
-        """The window that should have focus when this group is shown."""
+        """The window that should have focus when this group is shown: the
+        last focused, or the layout's; with neither (only floating ones,
+        none focused yet), the newest. None only for an empty group."""
         last = self.focus_history[-1] if self.focus_history else None
         if last is not None and (
             last in self.floating or last is self.fullscreen
         ):
             return last
-        return self.layout.current_window or last
+        newest = self.windows[-1] if self.windows else None
+        return self.layout.current_window or last or newest
 
     def unplaced(self, win: Any) -> bool:
         """Whether no layout says where ``win`` goes: it floats, or the
