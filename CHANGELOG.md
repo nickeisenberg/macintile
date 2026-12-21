@@ -98,6 +98,10 @@ macintile master branch:
         answer for no windows, gave their room to the others, and didn't
         tile them again once the app was back. It is now asked again
         every 2 seconds until it answers
+      - an app slow to start is tiled once it is ready: after about 5
+        seconds without an answer it was ignored until it was opened
+        again. While it starts, typing (in any app) no longer lags:
+        macintile waited up to a second for it, 20 times
       - a new floating window, or one in a group in the Floating layout,
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS

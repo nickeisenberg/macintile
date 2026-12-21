@@ -21,8 +21,11 @@ log = logging.getLogger(__name__)
 RECONCILE_DELAY = (
     0.1  # let new windows settle (subrole, size) before classifying
 )
-RETRY_DELAY = 0.25
-RETRIES = 20  # apps that are still launching reject AX observers
+# An app still launching doesn't answer, or rejects AX observers: tried
+# again after the first of these delays (seconds) this many times, then the
+# next, and after the last for as long as the app runs.
+RETRIES = ((0.25, 20), (2.0, 60))
+LAST_RETRY = 30.0
 HUNG_INTERVAL = 2.0  # how often an app that doesn't answer is asked again
 SCAN_INTERVAL = 2.0  # catches apps NSWorkspace never announced
 
@@ -36,6 +39,15 @@ class _App:
         self.ax = app
         self.observer = observer
         self.managed: set[Any] = set()  # keys of windows reported to manage
+
+
+def _retry_delay(attempt: int) -> float:
+    """How long to wait after the failed ``attempt`` (from 0)."""
+    for delay, times in RETRIES:
+        if attempt < times:
+            return delay
+        attempt -= times
+    return LAST_RETRY
 
 
 def _running_apps() -> list[Any]:
@@ -58,7 +70,7 @@ class AppTracker:
         self.on_moved = on_moved  # a window moved or resized (a drag, or us)
         self._apps: dict[int, _App] = {}
         self._adding: set[int] = set()  # pids with an attach/retry in flight
-        self._ignored: set[int] = set()  # pids that never accepted an observer
+        self._ignored: set[int] = set()  # pids that can't be observed
         self._pending: set[int] = set()  # pids whose windows changed
         self._hung: set[int] = set()  # pids that didn't answer, asked again
         self._flush_scheduled = False
@@ -136,11 +148,20 @@ class AppTracker:
         self._attach(running, initial, 0)
 
     def _attach(self, running: Any, initial: bool, attempt: int) -> None:
-        """Observe an app, retrying while it is still launching."""
+        """Observe an app, retrying while it is still launching: however
+        long that takes, or its windows would never be managed."""
+        if not self._running:
+            return
         pid = running.processIdentifier()
+        if running.isTerminated():
+            self._adding.discard(pid)
+            return
         app = ax.AXApp(
             pid, running.localizedName(), running.bundleIdentifier()
         )
+        if not app.answers():  # observing it would hold up the keyboard
+            self._attach_later(running, initial, attempt)
+            return
         try:
             observer = AppObserver(pid, app.element, self._on_ax_event)
         except OSError as e:
@@ -149,18 +170,17 @@ class AppTracker:
             return
         if not observer.watch_app():
             observer.close()
-            if attempt < RETRIES and not running.isTerminated():
-                runloop.call_later(
-                    RETRY_DELAY, self._attach, running, initial, attempt + 1
-                )
-            else:
-                log.debug("giving up on %s", app)
-                self._give_up(running)
+            self._attach_later(running, initial, attempt)
             return
         self._adding.discard(pid)
         self._apps[pid] = _App(app, observer)
         log.debug("watching %s", app)
         self._report(pid, initial)
+
+    def _attach_later(self, running: Any, initial: bool, attempt: int) -> None:
+        runloop.call_later(
+            _retry_delay(attempt), self._attach, running, initial, attempt + 1
+        )
 
     def _give_up(self, running: Any) -> None:
         pid = running.processIdentifier()
