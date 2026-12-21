@@ -94,6 +94,10 @@ macintile master branch:
       - why macintile didn't start is in macintile.log; under the login
         service it was only in launchd.log, which is no longer used: run
         `macintile service enable` again, then delete it
+      - an app that hangs keeps its windows' places: macintile took no
+        answer for no windows, gave their room to the others, and didn't
+        tile them again once the app was back. It is now asked again
+        every 2 seconds until it answers
 
 macintile 0.7.0, released 2026-12-17:
     * features

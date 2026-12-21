@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 
 OK = AS.kAXErrorSuccess
 MESSAGING_TIMEOUT = 0.5  # seconds; stops a hung app from freezing us
+PROBE_TIMEOUT = 0.1  # to ask an app known to hang whether it is back
 
 
 def is_trusted(prompt: bool = False) -> bool:
@@ -69,8 +70,27 @@ class AXApp:
         self.element = AS.AXUIElementCreateApplication(pid)
         AS.AXUIElementSetMessagingTimeout(self.element, MESSAGING_TIMEOUT)
 
-    def window_elements(self) -> list[Any]:
-        return list(get(self.element, AS.kAXWindowsAttribute) or [])
+    def window_elements(self) -> list[Any] | None:
+        """The app's windows; None if it doesn't answer (it hangs), which
+        says nothing about its windows."""
+        err, val = AS.AXUIElementCopyAttributeValue(
+            self.element, AS.kAXWindowsAttribute, None
+        )
+        if err == AS.kAXErrorCannotComplete:
+            return None
+        return list(val or []) if err == OK else []
+
+    def answers(self) -> bool:
+        """Whether an app that hung answers again. Asked with a short
+        timeout: keys wait while we do."""
+        AS.AXUIElementSetMessagingTimeout(self.element, PROBE_TIMEOUT)
+        try:
+            err, _ = AS.AXUIElementCopyAttributeValue(
+                self.element, AS.kAXRoleAttribute, None
+            )
+        finally:
+            AS.AXUIElementSetMessagingTimeout(self.element, MESSAGING_TIMEOUT)
+        return err != AS.kAXErrorCannotComplete
 
     def focused_window_element(self) -> Any:
         return get(self.element, AS.kAXFocusedWindowAttribute)

@@ -403,7 +403,7 @@ def _pid(element: Any) -> int | None:
 
 def _windows(pid: int) -> list[ax.AXWindow]:
     app = ax.AXApp(pid, None, None)
-    return [ax.AXWindow(el, app) for el in app.window_elements()]
+    return [ax.AXWindow(el, app) for el in app.window_elements() or []]
 
 
 def _alpha(wid: int) -> float | None:
