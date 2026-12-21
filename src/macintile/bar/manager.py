@@ -8,6 +8,7 @@ takes room the screen's windows then leave free (``Screen.bars``)."""
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections.abc import Sequence
 from typing import Any
@@ -86,7 +87,9 @@ class BarManager:
 
     def sync(self) -> None:
         """Match the windows to the screens and the config: one per bar
-        of each screen. Call after the screens or the config change."""
+        of each screen. Call after the screens or the config change. A
+        widget or bar that fails is logged, not raised: the caller has
+        the windows to see to."""
         screens = self.wm.screens
         for key in list(self._drawn):
             index, position = key
@@ -110,9 +113,9 @@ class BarManager:
                 window.show(geo.rect)
         self._generation += 1
         self._last_poll.clear()
+        self._start_ticking()
         self._poll_all(force=True)
         self.redraw()
-        self._start_ticking()
 
     def toggle(self) -> None:
         """Hide the bars, letting the system menu bar be reached where
@@ -146,10 +149,7 @@ class BarManager:
 
     def _run_redraw(self) -> None:
         self._scheduled = False
-        try:
-            self.redraw()
-        except Exception:
-            log.exception("drawing the bar failed")
+        self.redraw()
 
     def _context(self, screen: Any) -> Context:
         wm = self.wm
@@ -162,11 +162,21 @@ class BarManager:
         )
 
     def redraw(self) -> None:
+        """Draw every bar; one that fails (logged) keeps what it showed,
+        and the others are still drawn."""
         for screen in self.wm.screens:
             for position, geo in screen.bars.items():
                 drawn = self._drawn.get((screen.index, position))
-                if drawn is not None:
+                if drawn is None:
+                    continue
+                try:
                     self._redraw(screen, geo, drawn)
+                except Exception:
+                    log.exception(
+                        "drawing the %s bar of screen %d failed",
+                        position,
+                        screen.index,
+                    )
 
     def _redraw(self, screen: Any, geo: BarGeometry, drawn: _Drawn) -> None:
         ctx = self._context(screen)
@@ -216,8 +226,18 @@ class BarManager:
             if interval is None:
                 continue
             last = self._last_poll.get(id(w))
-            # half a tick early, so a 1s clock ticks every second
-            wait = max(MIN_INTERVAL, interval) - TICK / 2
+            try:
+                # half a tick early, so a 1s clock ticks every second
+                wait = max(MIN_INTERVAL, interval) - TICK / 2
+            except TypeError:
+                if force:  # once per config, not every tick
+                    log.error(
+                        "%r: update_interval must be a number, not %r: "
+                        "polled only once",
+                        w,
+                        interval,
+                    )
+                wait = math.inf
             due = last is None or now - last >= wait
             if force or due:
                 self._last_poll[id(w)] = now

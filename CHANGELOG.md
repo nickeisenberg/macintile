@@ -69,6 +69,10 @@ macintile master branch:
         the same spot there, or centred if its display is gone, instead
         of being made 60% x 70% of the screen; quitting or restarting
         puts parked windows back on the display they were on
+      - a widget or decoration of your own that fails while the bar is
+        drawn no longer stops macintile from starting, leaves a config
+        reload half applied, or stops the bars updating: it is logged,
+        and the other bars are still drawn
 
 macintile 0.7.0, released 2026-12-17:
     * features
