@@ -65,7 +65,9 @@ Accessibility. Which app that is depends on how you run it:
 - **As a login service**: **Macintile**. macOS asks the first time the
   service starts.
 
-`macintile check` tells you whether the permission is granted.
+`macintile check` tells you whether the permission is granted: to the
+terminal you run it in, or, if macintile is already running, that it has
+it.
 
 #### In a terminal
 

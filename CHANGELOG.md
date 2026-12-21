@@ -73,6 +73,12 @@ macintile master branch:
         drawn no longer stops macintile from starting, leaves a config
         reload half applied, or stops the bars updating: it is logged,
         and the other bars are still drawn
+      - `macintile check` no longer fails because the terminal it runs in
+        has no Accessibility permission while macintile is running (from
+        the login service, which has its own)
+      - programs started from a macintile that the login service runs no
+        longer inherit `MACINTILE_AT_LOGIN`: in a terminal opened from a
+        key, `macintile` named the wrong app to grant the permission to
 
 macintile 0.7.0, released 2026-12-17:
     * features

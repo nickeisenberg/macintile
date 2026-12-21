@@ -37,6 +37,8 @@ def register(subparsers: argparse._SubParsersAction) -> None:
 def run(args: argparse.Namespace) -> None:
     from macintile.confreader import load, write_default
 
+    permission.take_login_mark()
+
     log_file = (
         Path(args.log_file).expanduser() if args.log_file else paths.log_file()
     )
