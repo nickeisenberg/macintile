@@ -106,6 +106,9 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - showing a group whose only windows float focuses one, also when
+        none had focus since macintile started: it was taken for empty,
+        and typing went nowhere
       - a window moved to a group in the Floating layout on another
         screen goes there; it stayed where it was. So do the windows of
         such a group when two screens trade groups

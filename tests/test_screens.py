@@ -773,3 +773,26 @@ def test_windows_in_a_floating_layout_go_with_their_group():
     wm.adopt_moved_windows()
 
     assert win.group is one and win.ax.frame() == Rect(1328, 0, 400, 300)
+
+
+def test_showing_a_group_of_floating_windows_focuses_the_newest():
+    wm = WM()
+    one, _ = wm.groups
+    two = Group(wm, GroupSpec("3"), [Columns()])
+    wm.groups.append(two)
+    focused, emptied = [], []
+    cast(Any, wm).focus_window = focused.append
+    cast(Any, wm)._focus_desktop = emptied.append
+    settings = Win(Rect(100, -900, 600, 400))
+    calc = Win(Rect(200, -800, 300, 400))
+    wm.manage(one, settings, calc, floating=True)  # never focused
+
+    wm.focus_group(one)
+    assert focused == [calc] and emptied == []
+
+    one.focus(settings)  # the last focused one comes first
+    wm.focus_group(one)
+    assert focused == [calc, settings]
+
+    wm.focus_group(two)  # really empty
+    assert len(focused) == 2 and len(emptied) == 1
