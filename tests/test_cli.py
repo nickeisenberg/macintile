@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from macintile import default_config, instance, permission, version
+from macintile import default_config, instance, paths, permission, version
 from macintile.cli.commands import check, run, service
 from macintile.cli.parser import build_parser
 from macintile.confreader import write_default
@@ -76,6 +76,78 @@ def test_the_login_mark_is_kept_from_programs_but_not_from_a_restart(
     permission.take_login_mark()  # started from a terminal: no mark
     assert not permission.at_login()
     assert AT_LOGIN_ENV not in permission.restart_env()
+
+
+def _run(tmp_path, monkeypatch, config, start=lambda wm: None):
+    """``macintile run`` with ``config``, without the OS: the config it
+    started with, and the notifications."""
+    from macintile.core import manager
+    from macintile.native import notify
+
+    path = tmp_path / "config.py"
+    if config is not None:
+        path.write_text(config)
+    started, notified = [], []
+
+    class WM:
+        def __init__(self, config):
+            started.append(config)
+
+        def run(self):
+            start(self)
+
+    monkeypatch.setattr(run.log_utils, "setup", lambda *args: None)
+    monkeypatch.setattr(instance, "acquire", lambda version: True)
+    monkeypatch.setattr(permission, "_at_login", False)
+    monkeypatch.setattr(permission, "granted", lambda: True)
+    monkeypatch.setattr(manager, "WindowManager", WM)
+    monkeypatch.setattr(notify, "notify", lambda *a: notified.append(a))
+    try:
+        run.run(parse("--config", str(path), "run"))
+    finally:
+        paths.set_config_dir(None)
+    return path, started, notified
+
+
+@pytest.mark.parametrize("config", ["groups = [", "keys = 5"])
+def test_a_broken_config_starts_the_default_one(
+    tmp_path, monkeypatch, caplog, config
+):
+    path, started, notified = _run(tmp_path, monkeypatch, config)
+    assert len(started) == 1 and started[0].keys  # the default's
+    assert started[0].path == path  # what a reload reads
+    assert [title for title, _ in notified] == [
+        "Broken config: using the default"
+    ]
+    assert "broken config" in caplog.text
+
+
+def test_a_good_config_starts_without_a_notification(tmp_path, monkeypatch):
+    _, started, notified = _run(tmp_path, monkeypatch, "keys = []")
+    assert started[0].keys == [] and not notified
+
+
+def test_a_given_config_that_does_not_exist_is_an_error(tmp_path, monkeypatch):
+    with pytest.raises(MacintileError, match="not found"):
+        _run(tmp_path, monkeypatch, None)
+
+
+def test_a_crash_is_logged(tmp_path, monkeypatch, caplog):
+    def crash(wm):
+        raise RuntimeError("boom")
+
+    with pytest.raises(SystemExit) as e:
+        _run(tmp_path, monkeypatch, "", crash)
+    assert e.value.code == 1
+    assert "boom" in caplog.text
+
+
+def test_the_service_writes_to_the_one_log():
+    from macintile.native import autostart
+
+    plist = autostart._agent_plist()
+    log = str(paths.log_file())
+    assert plist["StandardOutPath"] == plist["StandardErrorPath"] == log
 
 
 @pytest.mark.parametrize("command", ["enable", "disable", "restart", "status"])

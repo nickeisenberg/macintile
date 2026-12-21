@@ -86,9 +86,23 @@ def load(path: str | Path | None = None) -> Config:
         raise
     except Exception as e:
         raise ConfigError(f"error in config {p or '(default)'}: {e!r}") from e
+    cfg = _config(module, p)
+    validate(cfg)
+    return cfg
 
-    cfg = Config(
-        path=p,
+
+def load_default(path: Path | None) -> Config:
+    """The bundled default config, in place of the broken one at
+    ``path``, which a reload reads again."""
+    cfg = _config(_load_module(None), path)
+    validate(cfg)
+    return cfg
+
+
+def _config(module: ModuleType, path: Path | None) -> Config:
+    """What a config file's module sets, the rest filled in."""
+    return Config(
+        path=path,
         keys=list(getattr(module, "keys", [])),
         groups=list(
             getattr(module, "groups", None)
@@ -105,8 +119,6 @@ def load(path: str | Path | None = None) -> Config:
             module, "click_desktop_on_empty_group", False
         ),
     )
-    validate(cfg)
-    return cfg
 
 
 def validate(cfg: Config) -> None:

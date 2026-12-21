@@ -87,6 +87,13 @@ macintile master branch:
         as qtile does, instead of stopping it for a new one that can't
         start; a notification says what is wrong, also when a reload
         fails (it was only in the log)
+      - with a broken config, macintile starts with the default one, as
+        qtile does, and a notification says what is wrong; it didn't
+        start, and the login service tried again every 10 seconds. Fix
+        the config and reload
+      - why macintile didn't start is in macintile.log; under the login
+        service it was only in launchd.log, which is no longer used: run
+        `macintile service enable` again, then delete it
 
 macintile 0.7.0, released 2026-12-17:
     * features
