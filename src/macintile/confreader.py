@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import logging
 import os
 import shutil
 import sys
+import traceback
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
@@ -17,6 +20,8 @@ from macintile import keys as keymod
 from macintile.config import Group, Key, Match, Screen, ScreenIndicator
 from macintile.errors import MacintileError
 from macintile.layout import Columns, Layout
+
+log = logging.getLogger(__name__)
 
 
 class ConfigError(MacintileError):
@@ -85,10 +90,34 @@ def load(path: str | Path | None = None) -> Config:
     except ConfigError:
         raise
     except Exception as e:
+        raise ConfigError(_where_and_what(e, p)) from e
+    try:
+        cfg = _config(module, p)
+        validate(cfg)
+    except ConfigError:
+        raise
+    except Exception as e:  # a mistake validate() doesn't know
+        log.info("checking the config failed", exc_info=True)
         raise ConfigError(f"error in config {p or '(default)'}: {e!r}") from e
-    cfg = _config(module, p)
-    validate(cfg)
     return cfg
+
+
+def _where_and_what(e: Exception, path: Path | None) -> str:
+    """An error raised while the config ran, for the user: the file and
+    line it came from, if in the config's folder (the config, a helper
+    module), and what is wrong."""
+    # macintile's own checks raise ValueError, with a message that says it
+    what = str(e) if type(e) is ValueError else f"{type(e).__name__}: {e}"
+    if path is None:
+        return f"error in config (default): {what}"
+    if isinstance(e, SyntaxError) and e.filename and e.lineno:
+        return f"{e.filename}, line {e.lineno}: {type(e).__name__}: {e.msg}"
+    # as given, and with links followed: a config may be a link
+    folders = {path.absolute().parent, path.resolve().parent}
+    for frame in reversed(traceback.extract_tb(e.__traceback__)):
+        if any(Path(frame.filename).is_relative_to(f) for f in folders):
+            return f"{frame.filename}, line {frame.lineno}: {what}"
+    return f"error in config {path}: {what}"
 
 
 def load_default(path: Path | None) -> Config:
@@ -101,22 +130,36 @@ def load_default(path: Path | None) -> Config:
 
 def _config(module: ModuleType, path: Path | None) -> Config:
     """What a config file's module sets, the rest filled in."""
+
+    def setting(name: str, default: Any = None) -> Any:
+        return getattr(module, name, default)
+
+    def items(name: str, value: Any) -> list[Any]:
+        if not isinstance(value, Iterable):
+            raise ConfigError(f"{name} must be a list, not {value!r}")
+        return list(value)
+
+    defaults = setting("widget_defaults") or {}
+    try:
+        widget_defaults = dict(defaults)
+    except (TypeError, ValueError):
+        raise ConfigError(
+            f"widget_defaults must be a dict, not {defaults!r}"
+        ) from None
     return Config(
         path=path,
-        keys=list(getattr(module, "keys", [])),
-        groups=list(
-            getattr(module, "groups", None)
-            or [Group(str(i)) for i in range(1, 10)]
+        keys=items("keys", setting("keys", [])),
+        groups=items(
+            "groups",
+            setting("groups") or [Group(str(i)) for i in range(1, 10)],
         ),
-        layouts=list(getattr(module, "layouts", None) or [Columns()]),
-        float_rules=list(getattr(module, "float_rules", [])),
-        screen_indicator=getattr(
-            module, "screen_indicator", ScreenIndicator()
-        ),
-        screens=list(getattr(module, "screens", None) or []),
-        widget_defaults=dict(getattr(module, "widget_defaults", None) or {}),
-        click_desktop_on_empty_group=getattr(
-            module, "click_desktop_on_empty_group", False
+        layouts=items("layouts", setting("layouts") or [Columns()]),
+        float_rules=items("float_rules", setting("float_rules", [])),
+        screen_indicator=setting("screen_indicator", ScreenIndicator()),
+        screens=items("screens", setting("screens") or []),
+        widget_defaults=widget_defaults,
+        click_desktop_on_empty_group=setting(
+            "click_desktop_on_empty_group", False
         ),
     )
 
@@ -135,9 +178,15 @@ def validate(cfg: Config) -> None:
             problems.append(f"not a layout: {layout!r}")
     layouts = [lay.name for lay in cfg.layouts if isinstance(lay, Layout)]
     for g in groups:
-        for m in g.matches:
-            if not isinstance(m, Match):
-                problems.append(f"group {g.name!r}: not a Match: {m!r}")
+        if not isinstance(g.matches, Iterable):
+            problems.append(
+                f"group {g.name!r}: matches must be a list of Match(...), "
+                f"not {g.matches!r}"
+            )
+        else:
+            for m in g.matches:
+                if not isinstance(m, Match):
+                    problems.append(f"group {g.name!r}: not a Match: {m!r}")
         aff = g.screen_affinity
         if aff is not None and (
             not isinstance(aff, int) or isinstance(aff, bool)
@@ -146,7 +195,12 @@ def validate(cfg: Config) -> None:
                 f"group {g.name!r}: screen_affinity must be a whole number "
                 f"or None, not {aff!r}"
             )
-        if g.layout is not None and g.layout.lower() not in layouts:
+        if g.layout is not None and not isinstance(g.layout, str):
+            problems.append(
+                f"group {g.name!r}: layout must be a layout's name, "
+                f"not {g.layout!r}"
+            )
+        elif g.layout is not None and g.layout.lower() not in layouts:
             problems.append(
                 f"group {g.name!r}: no layout named {g.layout!r}"
                 f" in layouts ({', '.join(layouts)})"
@@ -185,7 +239,16 @@ def validate(cfg: Config) -> None:
 def build_keymap(keys: list[Key]) -> dict[tuple[int, int], Key]:
     keymap: dict[tuple[int, int], Key] = {}
     errors = []
-    for key in keys:
+    for i, key in enumerate(keys):
+        if not isinstance(key, Key):
+            errors.append(f"keys[{i}]: not a Key: {key!r}")
+            continue
+        if not all(isinstance(k, str) for k in (key.key, *key.modifiers)):
+            errors.append(
+                f"keys[{i}]: the modifiers and the key must be strings, "
+                f"not {key.modifiers!r} and {key.key!r}"
+            )
+            continue
         try:
             combo = keymod.parse(key.modifiers, key.key)
         except ValueError as e:
