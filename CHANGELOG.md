@@ -106,6 +106,13 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - a display that comes back (the lid opened, plugged in again)
+        shows the group it showed; it showed its first group. Windows
+        hidden in a shown group (stacked in a column) are hidden again
+        out of sight when the displays change, or on a reload that finds
+        other displays; they could show up where the old spot was. When
+        macOS reports no displays for a moment, macintile keeps its
+        screens; it failed and showed the first groups after
       - `lazy.restart()` comes back to the groups that were shown, with
         the same window focused; each screen went back to its first
         group, and often nothing had focus. (Quitting and starting again

@@ -96,6 +96,9 @@ class WindowManager:
         self._started = False  # start() ran: the menu bar item may exist
         # groups from the macintile before this one, by window
         self._saved: dict[str, state.Saved] = {}
+        # by screen index: the group a display that went away was showing,
+        # to show again when it comes back (the lid opened, plugged in)
+        self._gone: dict[int, str] = {}
         self._stopped = False
         self._hotkeys: HotkeyTap | None = None
         self._status: StatusBar | None = None
@@ -510,17 +513,34 @@ class WindowManager:
     # screens
     # ======================================================================
 
-    def _setup_screens(self) -> None:
+    def _setup_screens(self) -> bool:
+        """Set up a screen per display, each showing the group it showed,
+        or that it showed before it went away. False if macOS reports no
+        display (all asleep, the lid closing): the screens are kept, for
+        the displays to come back to."""
+        geometry = self._screen_geometry()
+        if not geometry and self.screens:
+            log.info("no displays; keeping the screens until they are back")
+            return False
         previous = [s.group for s in self.screens]
+        for s in self.screens[len(geometry) :]:
+            if s.group is not None:
+                self._gone[s.index] = s.group.name
+        for i in range(len(previous), len(geometry)):
+            g = self.groups_map.get(self._gone.pop(i, ""))
+            if g in previous:  # shown on a display that stayed meanwhile
+                previous[previous.index(g)] = None
+            previous.append(g)
         self.screens = [
             Screen(self, i, rect, frame, bars)
-            for i, (rect, frame, bars) in enumerate(self._screen_geometry())
+            for i, (rect, frame, bars) in enumerate(geometry)
         ]
         assign_groups(self.screens, self.groups, previous)
         self._current_screen = min(self._current_screen, len(self.screens) - 1)
         # screen indexes held from before: the displays changed under them
         self._sticky_screen = None
         self._desktop_click = None
+        return True
 
     def _screen_geometry(self) -> list[tuple[Rect, Rect, dict[str, Any]]]:
         """(usable rect, frame, bar geometries by position) per display: a
@@ -567,7 +587,8 @@ class WindowManager:
         the displays themselves changed, set them up afresh."""
         dims = self._screen_geometry()
         if len(dims) != len(self.screens):
-            self._setup_screens()
+            if self._setup_screens():
+                self._park_hidden()
             return
         for screen, (rect, frame, bars) in zip(
             self.screens, dims, strict=True
@@ -588,17 +609,24 @@ class WindowManager:
 
     def _on_screens_changed(self) -> None:
         log.info("display configuration changed")
-        self._setup_screens()
+        if not self._setup_screens():
+            return
         self._bars.sync()
         self._set_wallpapers()
-        for g in self.groups:
-            if (
-                g.screen is None
-            ):  # re-park: old parking spots may be on screen now
-                for win in g.windows:
-                    self.hide_window(win, self.home_screen(g), force=True)
+        self._park_hidden()
         self.relayout()
         self.update_status()
+
+    def _park_hidden(self) -> None:
+        """Park the windows of hidden groups, and the hidden windows of
+        shown ones (stacked in a column, say), again: with the displays
+        changed, where they were parked may be on screen now."""
+        for g in self.groups:
+            for win in g.windows:
+                if g.screen is None:
+                    self.hide_window(win, self.home_screen(g), force=True)
+                elif win.hidden and win is not g.fullscreen:
+                    self.hide_window(win, g.screen, force=True)
 
     # ======================================================================
     # windows coming and going (from AppTracker)

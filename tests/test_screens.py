@@ -65,6 +65,8 @@ class WM(WindowManager):
         self._desktop_click = None
         self._user_moved = False
         self._saved = {}
+        self._gone = {}
+        self.groups_map = {g.name: g for g in self.groups}
         self.config = SimpleNamespace(float_rules=[])
 
     def hide_window(self, win, screen, force=False):
@@ -876,3 +878,82 @@ def test_a_fresh_start_or_a_broken_hand_on_shows_nothing_again(monkeypatch):
     for text in ("{", "[]", "5", "{}"):
         monkeypatch.setenv(state.SHOWN_ENV, text)
         assert state.take_shown() is None
+
+
+def _displays(wm, *rects):
+    cast(Any, wm)._screen_geometry = lambda: [(r, r, {}) for r in rects]
+
+
+def _shown_groups(wm):
+    return [s.group.name if s.group else None for s in wm.screens]
+
+
+def _displays_wm():
+    """Groups 1 to 4, 1 and 2 pinned to the big display, 3 and 4 to the
+    laptop's; 2 and 4 shown."""
+    wm = WM()
+    wm.groups = [
+        Group(wm, GroupSpec(n, screen_affinity=a), [Columns()])
+        for n, a in (("1", 0), ("2", 0), ("3", 1), ("4", 1))
+    ]
+    wm.groups_map = {g.name: g for g in wm.groups}
+    cast(Any, wm)._bars = SimpleNamespace(sync=lambda: None)
+    cast(Any, wm)._set_wallpapers = lambda: None
+    big, laptop = (s.rect for s in wm.screens)
+    _displays(wm, big, laptop)
+    wm._setup_screens()
+    for name, screen in (("2", 0), ("4", 1)):
+        wm.show_group(wm.groups_map[name], wm.screens[screen], focus=False)
+    return wm, big, laptop
+
+
+def test_a_display_that_comes_back_shows_its_group_again():
+    wm, big, laptop = _displays_wm()
+    _displays(wm, big)  # unplugged
+    wm._on_screens_changed()
+    assert _shown_groups(wm) == ["2"]
+    _displays(wm, big, laptop)
+    wm._on_screens_changed()
+    assert _shown_groups(wm) == ["2", "4"]
+
+    _displays(wm, big)
+    wm._on_screens_changed()
+    wm.show_group(wm.groups_map["4"], wm.screens[0], focus=False)
+    _displays(wm, big, laptop)  # it goes back to its display
+    wm._on_screens_changed()
+    assert _shown_groups(wm) == ["1", "4"]
+
+
+def test_no_displays_for_a_moment_keeps_the_screens():
+    wm, big, laptop = _displays_wm()
+    screens = wm.screens
+    _displays(wm)
+    wm._on_screens_changed()
+    assert wm.screens is screens and _shown_groups(wm) == ["2", "4"]
+    _displays(wm, big, laptop)
+    wm._on_screens_changed()
+    assert _shown_groups(wm) == ["2", "4"]
+
+
+def test_hidden_windows_of_shown_groups_are_parked_again():
+    wm, big, laptop = _displays_wm()
+    shown, stacked, hidden = Win(laptop), Win(laptop), Win(laptop)
+    four, three = wm.groups_map["4"], wm.groups_map["3"]
+    wm.manage(four, shown, stacked)
+    wm.manage(three, hidden)
+    stacked.hidden, hidden.hidden = True, True
+    parked = []
+    cast(Any, wm).hide_window = lambda win, screen, force=False: parked.append(
+        (win, screen.index, force)
+    )
+    cast(Any, wm).relayout = lambda: None
+
+    _displays(wm, big, Rect(0, 0, 2560, 1440))  # a bigger laptop display
+    wm._on_screens_changed()
+
+    assert (stacked, 1, True) in parked and (hidden, 1, True) in parked
+    assert not [p for p in parked if p[0] is shown]
+    parked.clear()
+    _displays(wm, big)  # the same on a reload that finds fewer
+    wm._update_screen_geometry()
+    assert {p[0] for p in parked} == {shown, stacked, hidden}
