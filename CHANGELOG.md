@@ -106,6 +106,9 @@ macintile master branch:
         opens on its group's screen: from an empty group, or matched to
         a group on another screen, it stayed on the display where macOS
         opened it, and could join the group shown there
+      - closing the terminal running `macintile run` (SIGHUP) quits
+        cleanly, as ctrl-c does: windows of hidden groups come back on
+        screen. They stayed parked out of sight
       - a display that comes back (the lid opened, plugged in again)
         shows the group it showed; it showed its first group. Windows
         hidden in a shown group (stacked in a column) are hidden again

@@ -1,6 +1,6 @@
 """The AppKit event loop: macintile runs as a menu-bar-only app (no Dock
-icon), schedules work on the loop, and quits cleanly on ctrl-c, SIGTERM or
-a quit command."""
+icon), schedules work on the loop, and quits cleanly on ctrl-c, SIGTERM,
+SIGHUP (its terminal closed) or a quit command."""
 
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ from AppKit import (
 from PyObjCTools import AppHelper, MachSignals
 
 _delegate: Any = None  # kept alive for the app's lifetime
+# quit cleanly, hidden windows put back on screen, on these
+QUIT_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 
 
 class _Delegate(NSObject):
@@ -40,8 +42,8 @@ def init(on_quit: Callable[[], None]) -> None:
     _delegate = _Delegate.alloc().initWithCallback_(on_quit)
     app.setDelegate_(_delegate)
     # AppHelper only installs its own SIGINT handler when it creates NSApp,
-    # which we just did, so handle ctrl-c / SIGTERM ourselves.
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    # which we just did, so handle ctrl-c / SIGTERM / SIGHUP ourselves.
+    for sig in QUIT_SIGNALS:
         MachSignals.signal(sig, lambda _sig: quit())
 
 
