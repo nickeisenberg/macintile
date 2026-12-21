@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from macintile.options import check_number
 from macintile.widget.base import Context, Piece, Widget
 
 
@@ -23,6 +24,7 @@ class Clock(Widget):
         if not isinstance(format, str):
             raise ValueError(f"Clock: format must be a string: {format!r}")
         self.format = format
+        check_number("Clock", "update_interval", update_interval)
         self.update_interval = update_interval
 
     def pieces(self, ctx: Context) -> list[Piece]:

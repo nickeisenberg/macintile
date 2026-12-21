@@ -572,6 +572,51 @@ def test_bad_options_fail():
         ScreenSpec(top=cast(Any, "bar"))
 
 
+@pytest.mark.parametrize(
+    "make",
+    [
+        widget.Clock,
+        widget.Volume,
+        widget.Battery,
+        widget.Wlan,
+        lambda **kw: widget.GenPollText(lambda: "", **kw),
+        widget.VPN,
+    ],
+)
+def test_update_interval_must_be_a_number(make):
+    with pytest.raises(ValueError, match="update_interval must be a number"):
+        make(update_interval="1")
+
+
+@pytest.mark.parametrize(
+    "option, bad",
+    [("font", 5), ("fontsize", "13"), ("fontsize", -3), ("padding", "6")],
+)
+def test_bad_font_and_padding_fail(option, bad):
+    with pytest.raises(ValueError, match=f"TextBox: {option} must be"):
+        widget.TextBox("a", **{option: bad})
+    with pytest.raises(ValueError, match=f"TextBox: {option} must be"):
+        widget.TextBox("a").configure({option: bad})
+
+
+def test_groupbox_spacing_must_be_a_number():
+    with pytest.raises(ValueError, match="GroupBox: spacing must be"):
+        widget.GroupBox(spacing=cast(Any, "4"))
+
+
+def test_config_bad_affinity_and_float_rules(tmp_path):
+    path = tmp_path / "config.py"
+    path.write_text(
+        "from macintile.config import Group\n"
+        "groups = [Group('a', screen_affinity='x'), Group('b')]\n"
+        "float_rules = [1]\n"
+    )
+    with pytest.raises(ConfigError) as e:
+        confreader.load(path)
+    assert "group 'a': screen_affinity must be a whole number" in str(e.value)
+    assert "float_rules[0]: not a Match: 1" in str(e.value)
+
+
 def test_config_with_bars(tmp_path):
     path = tmp_path / "config.py"
     path.write_text(

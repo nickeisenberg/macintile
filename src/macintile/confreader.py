@@ -126,11 +126,22 @@ def validate(cfg: Config) -> None:
         for m in g.matches:
             if not isinstance(m, Match):
                 problems.append(f"group {g.name!r}: not a Match: {m!r}")
+        aff = g.screen_affinity
+        if aff is not None and (
+            not isinstance(aff, int) or isinstance(aff, bool)
+        ):
+            problems.append(
+                f"group {g.name!r}: screen_affinity must be a whole number "
+                f"or None, not {aff!r}"
+            )
         if g.layout is not None and g.layout.lower() not in layouts:
             problems.append(
                 f"group {g.name!r}: no layout named {g.layout!r}"
                 f" in layouts ({', '.join(layouts)})"
             )
+    for i, m in enumerate(cfg.float_rules):
+        if not isinstance(m, Match):
+            problems.append(f"float_rules[{i}]: not a Match: {m!r}")
     ind = cfg.screen_indicator
     if ind is not None and not isinstance(ind, ScreenIndicator):
         problems.append(f"screen_indicator: not a ScreenIndicator: {ind!r}")

@@ -6,6 +6,7 @@ import logging
 from collections.abc import Sequence
 from typing import Any
 
+from macintile.options import check_number
 from macintile.popup import Entry, Item, Separator
 from macintile.widget.base import (
     Context,
@@ -93,6 +94,7 @@ class Wlan(Widget):
             {"icon": self.icons},
         )
         self.interface = interface
+        check_number("Wlan", "update_interval", update_interval)
         self.update_interval = update_interval
         self._status: Any = None
 

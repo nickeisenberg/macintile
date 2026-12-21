@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
+from macintile.options import check_number
 from macintile.widget.base import (
     Context,
     Piece,
@@ -38,6 +39,7 @@ class GenPollText(Widget):
         if not callable(func):
             raise ValueError(f"GenPollText: func is not callable: {func!r}")
         self.func = func
+        check_number(type(self).__name__, "update_interval", update_interval)
         self.update_interval = update_interval
         self.value: Any = None
         self._running = False
