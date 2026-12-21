@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from macintile.options import check_number
 from macintile.popup import Entry, Item, Separator, Slider
 from macintile.widget.base import (
     Context,
@@ -68,6 +69,7 @@ class Volume(Widget):
             check_format("Volume", "format", format, percent=0.5, icon="x"),
             {"icon": self.icons},
         )
+        check_number("Volume", "update_interval", update_interval)
         self.update_interval = update_interval
         self._status: Any = None
 

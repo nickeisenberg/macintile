@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from macintile.options import check_number
 from macintile.screen import affine_screen
 from macintile.widget.base import (
     Context,
@@ -76,6 +77,7 @@ class GroupBox(Widget):
             else [str(g) for g in visible_groups]
         )
         self.hide_unused = hide_unused
+        check_number(name, "spacing", spacing)
         self.spacing = spacing
 
     def _groups(self, ctx: Context) -> list[Any]:

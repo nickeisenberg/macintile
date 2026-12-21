@@ -79,6 +79,10 @@ macintile master branch:
       - programs started from a macintile that the login service runs no
         longer inherit `MACINTILE_AT_LOGIN`: in a terminal opened from a
         key, `macintile` named the wrong app to grant the permission to
+      - `macintile check` (and starting, and a reload) reports a bad
+        `font`, `fontsize`, `padding`, `update_interval`, GroupBox
+        `spacing`, `screen_affinity` or `float_rules`; it said OK, and
+        the bar, the tiling or macintile itself then failed
 
 macintile 0.7.0, released 2026-12-17:
     * features

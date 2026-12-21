@@ -27,6 +27,7 @@ from typing import Any, NamedTuple
 from macintile import color, paths
 from macintile.color import RGBA
 from macintile.decoration import Decoration
+from macintile.options import check_font, check_number
 from macintile.popupstyle import PopupStyle
 
 log = logging.getLogger(__name__)
@@ -371,6 +372,8 @@ class Widget:
             )
         opts = {**STYLE_DEFAULTS, **defaults, **self._given}
         name = type(self).__name__
+        check_font(name, opts["font"], opts["fontsize"])
+        check_number(name, "padding", opts["padding"])
         self.font: str | None = opts["font"]
         self.fontsize: float = opts["fontsize"]
         self.padding: float = opts["padding"]
