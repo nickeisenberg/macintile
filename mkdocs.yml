@@ -1,0 +1,59 @@
+site_name: macintile
+site_description: A qtile-inspired tiling window manager for macOS, configured in Python.
+site_url: https://nickeisenberg.github.io/macintile/
+repo_url: https://github.com/nickeisenberg/macintile
+repo_name: nickeisenberg/macintile
+edit_uri: edit/master/docs/
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Configuration: configuration.md
+  - The bar: bar.md
+  - Reference:
+      - Widgets: reference/widgets.md
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/weather-sunny, name: Light mode}
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: null
+            merge_init_into_class: true
+            separate_signature: true
+            show_signature_annotations: false
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            show_bases: false
+            members: false
+            heading_level: 2
+
+validation:
+  links:
+    anchors: warn
