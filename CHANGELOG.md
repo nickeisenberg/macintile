@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.9.1, released 2026-12-22:
     * bugfixes
       - no thin seam of the bar's colour where a powerline's arrow meets its
         widget's background: widgets start and end on whole points
