@@ -8,6 +8,9 @@ macintile master branch:
         line and under its last, in place of its text touching the bar
       - a standard macOS menu opens right under its bar (or over a bottom
         one), not over the bar's last 5 points
+      - `AppName` and `AppMenu` show an app that is slow to start within a
+        second or two, not after 30; an app that stays slow is still left
+        alone, with the menus it had
     * changes
       - the example configs start with the bar, then the rest, which is
         the same in each; `no_macintile_bar` is gone: it was the default

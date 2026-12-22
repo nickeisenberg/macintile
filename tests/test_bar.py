@@ -1,6 +1,7 @@
 """The bar's pure parts: where it goes, how its widgets are laid out, what
 each widget shows, and the config."""
 
+import itertools
 import os
 import threading
 import time
@@ -825,6 +826,7 @@ class FakeMenuBar:
         self.menus = menus
         self.paths = paths or {}
         self.reads = 0
+        self.took = 0.0  # seconds a slow app takes: see `slow_app`
 
     def front_pid(self):
         return self.front
@@ -936,33 +938,75 @@ def test_app_menu_reads_titles_only_on_a_switch_or_when_stale(monkeypatch):
     assert backend.reads == 2
 
 
-def test_app_menu_leaves_a_slow_app_alone_for_a_while(monkeypatch):
+def slow_app(monkeypatch, titles):
+    """App 10 takes 0.2 s to answer, Finder (20) none; and the clock."""
     from macintile.widget import appmenu
 
     now = [100.0]
     monkeypatch.setattr(appmenu, "_clock", lambda: now[0])
-    backend = FakeMenuBar(10, {10: [], 20: FINDER})
-    slow = backend.menu_titles
+    backend = FakeMenuBar(10, {10: titles, 20: FINDER})
+    backend.took = 0.2
+    read = backend.menu_titles
 
-    def hung(pid):  # waits out the timeout, then gives up
-        now[0] += 0.2 if pid == 10 else 0.0
-        return slow(pid)
+    def menu_titles(pid):
+        now[0] += backend.took if pid == 10 else 0.0
+        return read(pid)
 
-    backend.menu_titles = hung
+    monkeypatch.setattr(backend, "menu_titles", menu_titles)
     monkeypatch.setattr(appmenu, "_backend", backend)
+    return backend, now
+
+
+def test_app_menu_leaves_a_hung_app_alone_longer_and_longer(monkeypatch):
+    backend, now = slow_app(monkeypatch, [])
     m = widget.AppMenu()
-    assert m.pieces(NO_CTX) == []  # a hung app: no menus
-    assert backend.reads == 1
-    now[0] += appmenu.REFRESH  # due again, and away and back
+    assert m.pieces(NO_CTX) == []  # it gave up waiting: no menus
+    read_at = [now[0]]
+    for _ in range(1000):  # polled every 0.1 s, 100 s
+        now[0] += 0.1
+        before = backend.reads
+        m.poll()
+        if backend.reads > before:
+            read_at.append(now[0])
+    waits = [b - a for a, b in itertools.pairwise(read_at)]
+    assert waits == pytest.approx([1, 2, 4, 8, 16, 30, 30], abs=0.4)
+
+
+def test_app_menu_shows_a_starting_app_soon(monkeypatch):
+    backend, now = slow_app(monkeypatch, [])
+    m = widget.AppMenu()
+    assert m.pieces(NO_CTX) == []  # still starting: slow, and no menus yet
+    backend.took, backend.menus[10] = 0.0, TERMINAL
+    now[0] += 1.1
     m.poll()
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[2:]
+
+
+def test_app_menu_reads_an_app_without_titles_again_soon(monkeypatch):
+    backend, now = slow_app(monkeypatch, [])
+    backend.took = 0.0  # quick to answer, but its menus aren't there yet
+    m = widget.AppMenu()
+    assert m.pieces(NO_CTX) == []
+    backend.menus[10] = TERMINAL
+    now[0] += 1.1
+    m.poll()
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[2:]
+
+
+def test_app_menu_keeps_a_slow_apps_menus(monkeypatch):
+    backend, now = slow_app(monkeypatch, TERMINAL)
+    m = widget.AppMenu()
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[2:]
     backend.front = 20
     assert [p.text for p in m.pieces(NO_CTX)] == FINDER[2:]
-    backend.front = 10
-    assert m.pieces(NO_CTX) == []
-    assert backend.reads == 2  # only Finder read: the hung app left alone
-    now[0] += appmenu.BACKOFF
+    backend.front = 10  # back while it is left alone: not read, but shown
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[2:]
+    assert backend.reads == 2
+    backend.menus[10] = []  # it hangs: what it had stays
+    now[0] += 5.1
     m.poll()
-    assert backend.reads == 3  # tried again after a while
+    assert backend.reads == 3
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[2:]
 
 
 def test_app_menu_shows_nothing_while_macintile_is_in_front(monkeypatch):

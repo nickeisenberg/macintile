@@ -29,8 +29,11 @@ _backend: Any = None
 REFRESH = 5.0  # seconds: an app's titles are read again this often
 # The titles are read on macintile's main thread. An app that answers
 # slowly (hung: each read waits out Accessibility's timeout) is left
-# alone this long, so it can't stall macintile again and again.
+# alone for a while, so it can't stall macintile again and again: RETRY,
+# then twice as long each time it is slow again, up to BACKOFF. An app
+# that is only starting is slow once or twice, then answers.
 SLOW = 0.1  # seconds: a read this long counts as slow
+RETRY = 1.0  # seconds; an app that gave no titles is read again as soon
 BACKOFF = 30.0  # seconds
 
 _clock = time.monotonic  # tests replace it
@@ -52,7 +55,7 @@ class _FrontApp:
     Attributes:
         pid: The front app. None: none to show (macintile itself in front).
         titles: Its menu bar's titles: the Apple menu, its name, File, ...
-            [] while it doesn't answer.
+            [] if it hasn't answered yet.
     """
 
     def __init__(self) -> None:
@@ -63,7 +66,9 @@ class _FrontApp:
         self.pid: int | None = None
         self.titles: list[str] = []
         self._read = 0.0  # when the titles were read (_clock)
-        self._slow: dict[int, float] = {}  # pid: when it may be read again
+        # A slow app's pid: when it may be read again, and that wait
+        self._slow: dict[int, tuple[float, float]] = {}
+        self._known: dict[int, list[str]] = {}  # pid: the last it gave
         self._paths: dict[int, str | None] = {}  # pid: its app
 
     def refresh(self, again_after: float | None = None) -> None:
@@ -86,19 +91,26 @@ class _FrontApp:
             self.pid, self.titles = None, []
             return
         now = _clock()
-        if now < self._slow.get(pid, 0.0):
-            if pid != self.pid:  # its menus wouldn't answer either
-                self.pid, self.titles = pid, []
+        again, wait = self._slow.get(pid, (0.0, 0.0))
+        if now < again:
+            if pid != self.pid:  # back to it: what it showed before
+                self.pid, self.titles = pid, self._known.get(pid, [])
             return
+        if again_after is not None and not self.titles:
+            again_after = min(again_after, RETRY)  # it may be starting
         stale = again_after is not None and now - self._read >= again_after
         if pid != self.pid or stale:
             self.pid = pid
             self.titles = _backend.menu_titles(pid)
             self._read = _clock()
             if self._read - now >= SLOW:
-                self._slow[pid] = self._read + BACKOFF
+                wait = min(2 * wait or RETRY, BACKOFF)
+                self._slow[pid] = (self._read + wait, wait)
+                # no answer in time: its menus are most likely as before
+                self.titles = self.titles or self._known.get(pid, [])
             else:
                 self._slow.pop(pid, None)
+            self._known[pid] = self.titles
 
     def path(self) -> str | None:
         """The front app's .app (or executable), if it is known."""
