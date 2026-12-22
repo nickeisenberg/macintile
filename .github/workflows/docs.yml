@@ -1,0 +1,54 @@
+name: Docs
+
+# The docs site, on the gh-pages branch, one folder per version (mike):
+# dev/ follows master; each v* tag adds a snapshot, and latest points to
+# the newest one. https://nickeisenberg.github.io/macintile/ opens latest
+# (dev until the first release with these docs).
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  workflow_dispatch:  # rebuild by hand, from master or a tag
+
+permissions:
+  contents: write  # mike commits to gh-pages
+
+concurrency:
+  group: docs  # one deploy at a time: each commits to gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # mkdocstrings reads the code without importing it, so Linux will do:
+    # no pyobjc, no macOS runner to wait for
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0  # gh-pages too, for mike
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the docs tools
+        # not ".[docs]": that would install macintile and pyobjc too
+        run: pip install mkdocs-material "mkdocstrings[python]" mike
+      - name: Check the build
+        run: mkdocs build --strict
+      - name: Set the git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Deploy master as dev
+        if: github.ref_type == 'branch'
+        run: |
+          mike deploy --push dev
+          # until a release has docs, the site opens dev
+          if ! mike list | grep -q '\[latest\]'; then
+            mike set-default --push dev
+          fi
+      - name: Deploy a release
+        if: github.ref_type == 'tag'
+        run: |
+          mike deploy --push --update-aliases "${GITHUB_REF_NAME#v}" latest
+          mike set-default --push latest
