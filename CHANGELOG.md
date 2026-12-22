@@ -1,4 +1,16 @@
 macintile master branch:
+    * features
+      - `widget.AppName`: the front app's name, its own menu (About,
+        Settings, Hide, Quit) on a click; `bold` (as macOS shows it, the
+        default) and `icon` (`True`: the app's own; a table: pictures of
+        yours by the app's name), so it can stand apart from the app's
+        other menus, as Mac OS 9's at the right of the bar
+    * changes
+      - `AppMenu` shows the app's menus only (File, Edit, View, ...):
+        its name is `AppName`'s. For the macOS menu bar's, put the two
+        side by side: `AppName(), AppMenu()`. `show_app_name` is gone
+      - `AppName` and `AppMenu` read the front app's menu bar once
+        between them
 
 macintile 0.8.1, released 2026-12-21:
     * features

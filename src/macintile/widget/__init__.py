@@ -4,7 +4,7 @@
 """
 
 from macintile.widget.applelogo import AppleLogo
-from macintile.widget.appmenu import AppMenu
+from macintile.widget.appmenu import AppMenu, AppName
 from macintile.widget.base import (
     AppIcon,
     FileIcon,
@@ -34,6 +34,7 @@ __all__ = [
     "VPN",
     "AppIcon",
     "AppMenu",
+    "AppName",
     "AppleLogo",
     "Battery",
     "Clock",
