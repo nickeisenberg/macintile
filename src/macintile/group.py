@@ -98,6 +98,12 @@ class Group:
         )
 
     def add(self, win: Any, floating: bool = False) -> None:
+        """Add a window to the group.
+
+        Args:
+            win: The window.
+            floating: Float it; else every layout of the group takes it.
+        """
         win.group = self
         self.windows.append(win)
         if floating:
@@ -130,6 +136,12 @@ class Group:
                 layout.focus(win)
 
     def set_floating(self, win: Any, floating: bool) -> None:
+        """Float `win` in this group, or tile it again.
+
+        Args:
+            win: The window.
+            floating: True floats it; False hands it to the layouts.
+        """
         if floating == (win in self.floating):
             return
         if floating:
@@ -187,6 +199,7 @@ class Group:
         self.layout_all()
 
     def hide(self) -> None:
+        """Park the group's windows off its screen, as it stops being shown."""
         if self.screen is None:
             return
         for win in self.windows:
@@ -209,12 +222,19 @@ class Group:
         self.wm.show_group(self, target)
 
     def next_layout(self) -> None:
+        """Switch to the next layout: `lazy.next_layout()`."""
         self.set_layout((self.current_layout + 1) % len(self.layouts))
 
     def prev_layout(self) -> None:
+        """Switch to the previous layout: `lazy.prev_layout()`."""
         self.set_layout((self.current_layout - 1) % len(self.layouts))
 
     def set_layout(self, index: int) -> None:
+        """Switch to layout `index` of the config's `layouts`.
+
+        Args:
+            index: Its index, from 0.
+        """
         self.current_layout = index
         last = self.focus_history[-1] if self.focus_history else None
         if last is not None and last not in self.floating:

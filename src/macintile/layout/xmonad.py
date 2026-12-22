@@ -241,6 +241,10 @@ class MonadTall(Layout):
         self._toward_side(LEFT)
 
     def right(self) -> None:
+        """Focus the window to the right.
+
+        The main one, or from it the secondary one last focused.
+        """
         self._toward_side(RIGHT)
 
     def _toward_side(self, side: int) -> None:
@@ -262,18 +266,22 @@ class MonadTall(Layout):
         return 1
 
     def up(self) -> None:
+        """Focus the window before: the one above, or the main one."""
         if self.current > 0:
             self._set_current(self.current - 1)
 
     def down(self) -> None:
+        """Focus the window after: the one below."""
         if self.current < len(self.clients) - 1:
             self._set_current(self.current + 1)
 
     def next(self) -> None:
+        """Focus the next window, wrapping around."""
         if self.clients:
             self._set_current((self.current + 1) % len(self.clients))
 
     def previous(self) -> None:
+        """Focus the previous window, wrapping around."""
         if self.clients:
             self._set_current((self.current - 1) % len(self.clients))
 
@@ -285,10 +293,12 @@ class MonadTall(Layout):
         self._set_current(b)
 
     def shuffle_up(self) -> None:
+        """Swap the focused window with the one before it."""
         if self.current > 0:
             self._swap(self.current, self.current - 1)
 
     def shuffle_down(self) -> None:
+        """Swap the focused window with the one after it."""
         if self.current < len(self.clients) - 1:
             self._swap(self.current, self.current + 1)
 
@@ -297,6 +307,7 @@ class MonadTall(Layout):
         self._swap_toward(LEFT)
 
     def swap_right(self) -> None:
+        """Swap with the window to the right (main and secondary)."""
         self._swap_toward(RIGHT)
 
     def _swap_toward(self, side: int) -> None:
@@ -328,12 +339,19 @@ class MonadTall(Layout):
         self.align = RIGHT if self.align == LEFT else LEFT
 
     def grow_main(self) -> None:
+        """Widen the main window by `change_ratio`."""
         self._set_ratio(self.ratio + self.change_ratio)
 
     def shrink_main(self) -> None:
+        """Narrow the main window by `change_ratio`."""
         self._set_ratio(self.ratio - self.change_ratio)
 
     def set_ratio(self, ratio: float) -> None:
+        """Set the main window's share of the width.
+
+        Args:
+            ratio: 0..1, kept within `min_ratio` and `max_ratio`.
+        """
         self._set_ratio(ratio)
 
     def grow(self) -> None:
@@ -351,6 +369,10 @@ class MonadTall(Layout):
                 self._transfer(other, me, self.change_size)
 
     def shrink(self) -> None:
+        """Shrink the focused window.
+
+        The main one's share, or a secondary one's height, given to the others.
+        """
         if self.current == 0:
             self.shrink_main()
             return
@@ -390,6 +412,10 @@ class MonadTall(Layout):
             self._transfer(me, self.clients[i + 1], self.change_size)
 
     def grow_down(self) -> None:
+        """Grow a secondary window downwards.
+
+        The bottom one shrinks from above instead.
+        """
         i = self.current
         if i == 0 or len(self.clients) < 3:
             return

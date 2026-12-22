@@ -174,6 +174,11 @@ class WindowManager:
         return None
 
     def spawn(self, cmd: str | list[str]) -> None:
+        """Run a command, detached: `lazy.spawn("open -a Safari")`.
+
+        Args:
+            cmd: A shell command line, or a list of arguments (no shell).
+        """
         subprocess.Popen(
             cmd,
             shell=isinstance(cmd, str),
@@ -186,6 +191,16 @@ class WindowManager:
     def function(
         self, fn: Callable[..., Any], *args: Any, **kwargs: Any
     ) -> Any:
+        """Call `fn` with the window manager: `lazy.function(fn, *args)`.
+
+        Args:
+            fn: Called as `fn(wm, *args, **kwargs)`.
+            *args: Passed on to `fn`.
+            **kwargs: Passed on to `fn`.
+
+        Returns:
+            What `fn` returns.
+        """
         return fn(self, *args, **kwargs)
 
     def open_menu_bar_item(self, app: str, item: str | None = None) -> None:
@@ -287,12 +302,20 @@ class WindowManager:
         menubaritem.open_menu(item, anchor, frame)
 
     def next_layout(self) -> None:
+        """Switch the current group to its next layout."""
         self.current_group.next_layout()
 
     def prev_layout(self) -> None:
+        """Switch the current group to its previous layout."""
         self.current_group.prev_layout()
 
     def focus_screen(self, index: int) -> None:
+        """Focus screen `index` and its group's window.
+
+        Args:
+            index: The screen: 0 is the main display, then left to right.
+                Out of range does nothing.
+        """
         if 0 <= index < len(self.screens):
             self._current_screen = index
             group = self.screens[index].group
@@ -301,9 +324,11 @@ class WindowManager:
             self.update_status()
 
     def next_screen(self) -> None:
+        """Focus the next screen, wrapping around."""
         self.focus_screen((self._current_screen + 1) % len(self.screens))
 
     def prev_screen(self) -> None:
+        """Focus the previous screen, wrapping around."""
         self.focus_screen((self._current_screen - 1) % len(self.screens))
 
     def reload_config(self) -> None:
@@ -419,11 +444,13 @@ class WindowManager:
             os._exit(1)
 
     def shutdown(self) -> None:
+        """Quit macintile; hidden windows come back on screen."""
         log.info("shutting down")
         self.stop()
         runloop.quit()
 
     def retile(self) -> None:
+        """Look for windows afresh, and lay every shown group out again."""
         self.apps.rescan()
         self.relayout()
         self.update_status()
@@ -1156,6 +1183,7 @@ class WindowManager:
         win.ax.raise_()
 
     def relayout(self) -> None:
+        """Lay out the group shown on each screen."""
         for s in self.screens:
             if s.group is not None:
                 s.group.layout_all()
@@ -1165,6 +1193,11 @@ class WindowManager:
     # ======================================================================
 
     def focus_window(self, win: Window | None) -> None:
+        """Focus `win`, and make its screen the current one.
+
+        Args:
+            win: The window. None, or one not in a group, does nothing.
+        """
         if win is None or win.group is None:
             log.debug("focus: nothing to focus")
             return
@@ -1225,6 +1258,13 @@ class WindowManager:
     def show_group(
         self, group: Group, screen: Screen | None = None, focus: bool = True
     ) -> None:
+        """Show `group`; from another screen, the two screens swap groups.
+
+        Args:
+            group: The group to show.
+            screen: Where. None: its affine screen, else the current one.
+            focus: Focus its window afterwards.
+        """
         target = screen or self._target_screen(group)
         if group.screen is not target:
             self._put_on_screen(group, target)
@@ -1254,6 +1294,17 @@ class WindowManager:
     def move_window_to_group(
         self, win: Window, name: str, switch_group: bool = False
     ) -> None:
+        """Move `win` to the group named `name`: `lazy.window.togroup(name)`.
+
+        A window that floats, or goes to a group in the Floating layout, is
+        taken to that group's screen; to a hidden group, it is hidden.
+
+        Args:
+            win: The window.
+            name: The group's name. An unknown name does nothing.
+            switch_group: Show that group and focus the window; else focus
+                stays in the group it left.
+        """
         target = self.groups_map.get(name)
         src = win.group
         if target is None or src is None or target is src:
@@ -1293,6 +1344,11 @@ class WindowManager:
             )
 
     def toggle_floating(self, win: Window) -> None:
+        """Float `win` (centred on its screen), or tile it again.
+
+        Args:
+            win: The window.
+        """
         group = win.group
         if group is None:
             return
@@ -1304,6 +1360,13 @@ class WindowManager:
         group.layout_all()
 
     def toggle_fullscreen(self, win: Window) -> None:
+        """Make `win` fill its screen, or put it back.
+
+        A floating window goes back where it was.
+
+        Args:
+            win: The window.
+        """
         group = win.group
         if group is None:
             return
@@ -1334,6 +1397,7 @@ class WindowManager:
             self._status = None
 
     def update_status(self) -> None:
+        """Redraw what shows the state: the bars, the indicator, the border."""
         self._schedule_border()  # its group, layout or screen may have changed
         self._bars.schedule_redraw()
         ind = self.config.screen_indicator

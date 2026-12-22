@@ -50,6 +50,8 @@ def _spread(delta: int, shares: list[int]) -> list[int]:
 
 
 class _Column:
+    """A column of `Columns`: its windows, their heights, split or stacked."""
+
     def __init__(
         self, split: bool, insert_position: int, width: int = 100
     ) -> None:
@@ -112,6 +114,7 @@ class _Column:
             self.heights.update(zip(self.clients, shares, strict=True))
 
     def shuffle_up(self) -> None:
+        """Move the current window up the column."""
         i = self._current
         if i > 0:
             self.clients[i - 1], self.clients[i] = (
@@ -121,6 +124,7 @@ class _Column:
             self._current = i - 1
 
     def shuffle_down(self) -> None:
+        """Move the current window down the column."""
         i = self._current
         if i + 1 < len(self.clients):
             self.clients[i + 1], self.clients[i] = (
@@ -252,6 +256,16 @@ class Columns(Layout):
         return 200 - secondary, secondary
 
     def add_column(self, prepend: bool = False) -> _Column:
+        """Add an empty column, at the left end or the right end.
+
+        With two columns now, they take `initial_ratio`.
+
+        Args:
+            prepend: Add it at the left end.
+
+        Returns:
+            The new column.
+        """
         col = _Column(self.split, self.insert_position)
         if prepend:
             self.columns.insert(0, col)
@@ -265,6 +279,7 @@ class Columns(Layout):
         return col
 
     def remove_column(self, col: _Column) -> None:
+        """Remove an empty column; the others share its width."""
         if len(self.columns) == 1:
             return
         idx = self.columns.index(col)
@@ -343,9 +358,11 @@ class Columns(Layout):
     # -- commands (same names as qtile) -------------------------------------
 
     def toggle_split(self) -> None:
+        """Split the current column into rows, or stack its windows."""
         self.cc.split = not self.cc.split
 
     def left(self) -> None:
+        """Focus the column to the left."""
         if self.wrap_focus_columns:
             if len(self.columns) > 1:
                 self.current = (self.current - 1) % len(self.columns)
@@ -353,6 +370,7 @@ class Columns(Layout):
             self.current -= 1
 
     def right(self) -> None:
+        """Focus the column to the right."""
         if self.wrap_focus_columns:
             if len(self.columns) > 1:
                 self.current = (self.current + 1) % len(self.columns)
@@ -363,6 +381,7 @@ class Columns(Layout):
         return self.wrap_focus_rows if col.split else self.wrap_focus_stacks
 
     def up(self) -> None:
+        """Focus the window above, in the current column."""
         col = self.cc
         if self._wrap(col):
             if len(col) > 1:
@@ -371,6 +390,7 @@ class Columns(Layout):
             col.current -= 1
 
     def down(self) -> None:
+        """Focus the window below, in the current column."""
         col = self.cc
         if self._wrap(col):
             if len(col) > 1:
@@ -379,6 +399,7 @@ class Columns(Layout):
             col.current += 1
 
     def next(self) -> None:
+        """Focus the next window: down the column, then the next column."""
         if self.cc.split and self.cc.current < len(self.cc) - 1:
             self.cc.current += 1
         else:
@@ -387,6 +408,7 @@ class Columns(Layout):
                 self.cc.current = 0
 
     def previous(self) -> None:
+        """Focus the previous window: up the column, then the previous one."""
         if self.cc.split and self.cc.current > 0:
             self.cc.current -= 1
         else:
@@ -395,6 +417,11 @@ class Columns(Layout):
                 self.cc.current = len(self.cc) - 1
 
     def shuffle_left(self) -> None:
+        """Move the current window into the column to the left.
+
+        From the first column, it gets a new column of its own, unless it is
+        alone in its column already.
+        """
         cur = self.cc
         client = cur.cw
         if client is None:
@@ -412,6 +439,11 @@ class Columns(Layout):
             self.current = 0
 
     def shuffle_right(self) -> None:
+        """Move the current window into the column to the right.
+
+        From the last column, it gets a new column of its own, unless it is
+        alone in its column already.
+        """
         cur = self.cc
         client = cur.cw
         if client is None:
@@ -429,12 +461,18 @@ class Columns(Layout):
             self.current = len(self.columns) - 1
 
     def shuffle_up(self) -> None:
+        """Move the current window up its column."""
         self.cc.shuffle_up()
 
     def shuffle_down(self) -> None:
+        """Move the current window down its column."""
         self.cc.shuffle_down()
 
     def grow_left(self) -> None:
+        """Move the current column's left edge left.
+
+        From the first column: its right edge.
+        """
         g = self.grow_amount
         if self.current > 0:
             if self.columns[self.current - 1].width > g:
@@ -445,6 +483,10 @@ class Columns(Layout):
             self.cc.width -= g
 
     def grow_right(self) -> None:
+        """Move the current column's right edge right.
+
+        From the last column: its left edge.
+        """
         g = self.grow_amount
         if self.current + 1 < len(self.columns):
             if self.columns[self.current + 1].width > g:
@@ -455,6 +497,10 @@ class Columns(Layout):
             self.columns[self.current - 1].width += g
 
     def grow_up(self) -> None:
+        """Move the current window's top edge up.
+
+        From the top window: its bottom edge.
+        """
         col, g = self.cc, self.grow_amount
         if col.current > 0:
             prev = col[col.current - 1]
@@ -466,6 +512,10 @@ class Columns(Layout):
             col.heights[col.cw] -= g
 
     def grow_down(self) -> None:
+        """Move the current window's bottom edge down.
+
+        From the bottom window: its top edge.
+        """
         col, g = self.cc, self.grow_amount
         if col.current + 1 < len(col):
             nxt = col[col.current + 1]
@@ -477,12 +527,14 @@ class Columns(Layout):
             col.heights[col.cw] -= g
 
     def normalize(self) -> None:
+        """Give every column, and every window in it, an even share."""
         for col in self.columns:
             for c in col:
                 col.heights[c] = 100
             col.width = 100
 
     def reset(self) -> None:
+        """`normalize`, and two columns back to `initial_ratio`."""
         if self.initial_ratio == 1 or len(self.columns) == 1 or self.fair:
             self.normalize()
             return
@@ -500,9 +552,11 @@ class Columns(Layout):
         self.current = dst
 
     def swap_column_left(self) -> None:
+        """Swap the current column with the one to its left, wrapping."""
         src = self.current
         self._swap_column(src, src - 1 if src > 0 else len(self.columns) - 1)
 
     def swap_column_right(self) -> None:
+        """Swap the current column with the one to its right, wrapping."""
         src = self.current
         self._swap_column(src, src + 1 if src < len(self.columns) - 1 else 0)
