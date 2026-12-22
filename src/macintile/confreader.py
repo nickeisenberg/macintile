@@ -109,7 +109,10 @@ def _note_helpers(before: set[str], directory: Path) -> None:
     """
     folder = directory.resolve()
     for name in set(sys.modules) - before:
-        file = getattr(sys.modules.get(name), "__file__", None)
+        module = sys.modules.get(name)
+        file = getattr(module, "__file__", None)
+        if not file:  # a folder without an __init__.py has only a path
+            file = next(iter(getattr(module, "__path__", ())), None)
         if not file or "site-packages" in Path(file).parts:
             continue
         try:

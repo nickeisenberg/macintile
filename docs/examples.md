@@ -39,7 +39,6 @@ of its own in a `themes` folder next to `config.py`:
 ~/.config/macintile/
   config.py        # keys, groups, layouts, rules
   themes/
-    __init__.py    # empty: with it, a reload reads the themes again
     pills.py       # the bar's part of an example, and its imports
     powerline.py
 ```

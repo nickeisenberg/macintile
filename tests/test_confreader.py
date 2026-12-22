@@ -96,6 +96,28 @@ def test_empty_settings_are_filled_in(tmp_path):
     assert cfg.screens == [] and cfg.keys == []
 
 
+def test_a_reload_reads_a_folder_without_an_init_again(tmp_path):
+    import sys
+
+    themes = tmp_path / "themes_no_init"
+    themes.mkdir()
+    (themes / "one.py").write_text("NAMES = ['a']\n")
+    config = tmp_path / "config.py"
+    config.write_text(
+        IMPORTS + "from themes_no_init import one as theme\n"
+        "groups = [Group(n) for n in theme.NAMES]\n"
+    )
+    try:
+        assert [g.name for g in confreader.load(config).groups] == ["a"]
+        # its size changes too: an edit within the same second, read again
+        (themes / "one.py").write_text("NAMES = ['b', 'c']\n")
+        assert [g.name for g in confreader.load(config).groups] == ["b", "c"]
+    finally:
+        for name in ("themes_no_init", "themes_no_init.one"):
+            sys.modules.pop(name, None)
+        sys.path.remove(str(tmp_path))
+
+
 def test_a_reload_reads_the_configs_helpers_again(tmp_path):
     import sys
 
