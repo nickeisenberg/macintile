@@ -9,6 +9,7 @@ Coordinates are Accessibility ones (origin top-left, y down), as in
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable, Sequence
 from typing import Any, NamedTuple
 
@@ -287,14 +288,16 @@ def _rooms(
 def _natural(b: Block, measure: Measure) -> float:
     """A widget's own width.
 
-    Its pieces and its padding; a fixed Spacer's length.
+    Its pieces and its padding; a fixed Spacer's length. In whole points: a
+    background and the decoration that meets it (a powerline's arrow) are
+    drawn apart, and in the middle of a pixel a seam shows between them.
     """
     if isinstance(b.widget, Spacer) and b.widget.length is not None:
-        return float(b.widget.length)
+        return float(math.ceil(b.widget.length))
     if not b.pieces:
         return 0.0
     content = sum(_piece_width(p, b.widget, measure) for p in b.pieces)
-    return content + 2 * b.widget.padding
+    return float(math.ceil(content + 2 * b.widget.padding))
 
 
 def _is_notch_spacer(b: Block) -> bool:
@@ -326,6 +329,7 @@ def _place_span(
     out: Layout,
     height: float,
 ) -> None:
+    start, end = math.ceil(start), math.floor(end)  # whole points: _natural
     avail = end - start
     rooms = _rooms(blocks, height)
     widths = {
@@ -336,9 +340,11 @@ def _place_span(
     fixed = sum(widths[b.slot] for b in blocks if not b.widget.stretch)
     free = avail - fixed
     if stretchy:
-        share = max(0.0, free / len(stretchy))
+        share = max(0, math.floor(free / len(stretchy)))
         for b in stretchy:
             widths[b.slot] = share
+        # the last takes what is left over
+        widths[stretchy[-1].slot] += max(0.0, free - share * len(stretchy))
         free = 0.0
     x = start + (max(0.0, free) if align_right else 0.0)
     for b in blocks:

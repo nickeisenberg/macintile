@@ -112,6 +112,28 @@ def test_powerline_takes_room_and_lays_out_wider():
     assert lay.placed[0].x == 0
 
 
+def test_widget_edges_are_on_whole_points():
+    """An arrow and the background it meets, drawn apart, show no seam."""
+    right, left = Powerline(), Powerline(side="left")
+    ws = [
+        widget.TextBox("abc", background="#444444", decorations=[right]),
+        widget.WindowName(),
+        widget.Spacer(),
+        widget.TextBox("abcde", background="#444444", decorations=[left]),
+        widget.TextBox("ab", background="#555555", decorations=[left]),
+    ]
+    blocks = [
+        Block(i, w, w.safe_pieces(CTX) if i != 1 else [])
+        for i, w in enumerate(ws)
+    ]
+    lay = layout(blocks, [(0.5, 400.5)], lambda t, w: 7.37 * len(t), 37)
+    edges = [
+        e for b in lay.boxes for e in (b.x, b.x + b.left, b.x + b.w - b.right)
+    ]
+    assert len(lay.boxes) == 5 and all(e == int(e) for e in edges)
+    assert lay.boxes[-1].x + lay.boxes[-1].w == 400
+
+
 def test_left_room_moves_the_text_right():
     w = widget.TextBox("ab", padding=0, decorations=[Powerline(side="left")])
     lay = layout([Block(0, w, w.safe_pieces(CTX))], [(0, 200)], measure, 30)

@@ -291,7 +291,7 @@ class Powerline(Decoration):
     Args:
         shape: "arrow", "slant" or "round".
         side: "right" or "left".
-        size: Points wide. None: half the bar's height.
+        size: Points wide. None: half the bar's height, rounded up.
         color: Its colour. None: the widget's background.
         group: Neighbouring widgets that have this same decoration (the same
             object) share one: one pill around all of them.
@@ -310,7 +310,9 @@ class Powerline(Decoration):
         optional_colour(self.name, "color", self.color)
 
     def _size(self, height: float) -> float:
-        return height / 2 if self.size is None else float(self.size)
+        if self.size is None:
+            return float(math.ceil(height / 2))  # whole: no seam at its end
+        return float(self.size)
 
     def room(self, height: float) -> tuple[float, float]:
         size = self._size(height)
