@@ -1395,8 +1395,8 @@
 
 <h1 id="menus-and-popups">Menus and popups<a class="headerlink" href="#menus-and-popups" title="Permanent link">&para;</a></h1>
 <p>Several widgets open a menu when clicked: <code>Volume</code>, <code>Wlan</code>, <code>Battery</code> and
-<code>ControlCenter</code> their own, <code>AppleLogo</code> the Apple menu, <code>AppMenu</code> the front
-app's. <code>widget.Menu</code> opens one you write. Each widget's <code>popup</code> option
+<code>ControlCenter</code> their own, <code>AppleLogo</code> the Apple menu, <code>AppName</code> and
+<code>AppMenu</code> the front app's. <code>widget.Menu</code> opens one you write. Each widget's <code>popup</code> option
 sets how its menu looks.</p>
 <h2 id="popup-styles">Popup styles<a class="headerlink" href="#popup-styles" title="Permanent link">&para;</a></h2>
 <p>Without a <code>popup</code>, a menu is the standard macOS menu. The others are
@@ -1420,9 +1420,11 @@ submenu (the Apple menu's Recent Items) opens beside its line on hover,
 a click, → or Return, in the same style; ← or Escape goes back. A popup
 taller than its display scrolls (the wheel, or the arrow keys).</p>
 <h2 id="the-apps-menus">The app's menus<a class="headerlink" href="#the-apps-menus" title="Permanent link">&para;</a></h2>
-<p><code>AppMenu</code> puts the front app's menus in the bar, as the macOS menu bar
-shows them, so with the menu bar hidden they are still a click away.
-After <code>AppleLogo</code>, it reads like the classic Mac bar:</p>
+<p><code>AppName</code> and <code>AppMenu</code> put the front app's menus in the bar, as the
+macOS menu bar shows them, so with the menu bar hidden they are still a
+click away: <code>AppName</code> its name (its own menu: About, Settings, Hide,
+Quit), <code>AppMenu</code> the rest (File, Edit, View, ...). After <code>AppleLogo</code>,
+side by side, they read like the classic Mac bar:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">macintile.popupstyle</span><span class="w"> </span><span class="kn">import</span> <span class="n">RetroStyle</span>
 
 <span class="n">widget_defaults</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">foreground</span><span class="o">=</span><span class="s2">"#000000"</span><span class="p">)</span>  <span class="c1"># black on the white bar</span>
@@ -1431,7 +1433,8 @@ After <code>AppleLogo</code>, it reads like the classic Mac bar:</p>
 <span class="n">bar</span><span class="o">.</span><span class="n">Bar</span><span class="p">(</span>
     <span class="p">[</span>
         <span class="n">widget</span><span class="o">.</span><span class="n">AppleLogo</span><span class="p">(</span><span class="n">popup</span><span class="o">=</span><span class="n">mac</span><span class="p">),</span>
-        <span class="n">widget</span><span class="o">.</span><span class="n">AppMenu</span><span class="p">(</span><span class="n">popup</span><span class="o">=</span><span class="n">mac</span><span class="p">),</span>  <span class="c1"># Finder  File  Edit  View  Go  Help</span>
+        <span class="n">widget</span><span class="o">.</span><span class="n">AppName</span><span class="p">(</span><span class="n">popup</span><span class="o">=</span><span class="n">mac</span><span class="p">),</span>  <span class="c1"># Finder</span>
+        <span class="n">widget</span><span class="o">.</span><span class="n">AppMenu</span><span class="p">(</span><span class="n">popup</span><span class="o">=</span><span class="n">mac</span><span class="p">),</span>  <span class="c1"># File  Edit  View  Go  Help</span>
         <span class="n">widget</span><span class="o">.</span><span class="n">GroupBox</span><span class="p">(</span>  <span class="c1"># the current group inverted, white on black</span>
             <span class="n">active</span><span class="o">=</span><span class="s2">"#000000"</span><span class="p">,</span>
             <span class="n">this_current_screen_border</span><span class="o">=</span><span class="s2">"#000000"</span><span class="p">,</span>
@@ -1444,10 +1447,16 @@ After <code>AppleLogo</code>, it reads like the classic Mac bar:</p>
     <span class="n">background</span><span class="o">=</span><span class="s2">"#ffffff"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
-<p>It follows the app in front, whichever it is: every app publishes its
+<p>They follow the app in front, whichever it is: every app publishes its
 menus the same way. A click on a title opens that menu under it, in the
 widget's popup style, and the item picked does what it does in the app.</p>
-<p>Its width changes with the app, so widgets after it (here <code>GroupBox</code>)
+<p>Being two widgets, they can go apart. Mac OS 9 kept the app's name at the
+right of the bar, with its icon:</p>
+<div class="highlight"><pre><span></span><code><span class="n">widget</span><span class="o">.</span><span class="n">AppName</span><span class="p">(</span><span class="n">bold</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="p">{</span><span class="s2">"Finder"</span><span class="p">:</span> <span class="n">Picture</span><span class="p">(</span><span class="s2">"finder.png"</span><span class="p">)})</span>
+</code></pre></div>
+<p><code>icon=True</code> shows each app's own icon; a table swaps in pictures of yours
+for the apps it names, by their name.</p>
+<p><code>AppMenu</code>'s width changes with the app, so widgets after it (here <code>GroupBox</code>)
 shift when you switch apps; put them after the <code>Spacer</code> to keep them
 still. Beside a camera notch, everything before the first <code>Spacer</code> must
 fit left of the notch, so an app with many menus runs out of room

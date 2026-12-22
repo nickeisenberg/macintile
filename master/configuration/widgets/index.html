@@ -848,6 +848,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#macintile.widget.AppName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppName
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#macintile.widget.Battery" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1367,6 +1378,17 @@
     <span class="md-ellipsis">
       
         AppMenu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppName
       
     </span>
   </a>
@@ -2046,7 +2068,7 @@ under the whole of it. Default U+F8FF, the logo in Apple's fonts.</p>
 
 
 <a href="#macintile.widget.AppMenu" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppMenu</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">show_app_name</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppMenu</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2054,9 +2076,10 @@ under the whole of it. Default U+F8FF, the logo in Apple's fonts.</p>
 
 
         <p>The menus of the app in front, as the macOS menu bar shows them.</p>
-<p>The app's name (bold), then File, Edit, View, ... The Apple menu is left
-out (that is <code>AppleLogo</code>). Clicking a title opens its menu under it, in
-the widget's <code>popup</code> style; picking an item does what it does in the app.</p>
+<p>File, Edit, View, ... The Apple menu is left out (that is <code>AppleLogo</code>),
+and the app's own, its name (that is <code>AppName</code>). Clicking a title opens
+its menu under it, in the widget's <code>popup</code> style; picking an item does
+what it does in the app.</p>
 <p>Any app works: every app publishes its menu bar the same way. On an empty
 group macintile itself is in front, and it shows nothing (the last app's
 menus would act on windows hidden in another group); with
@@ -2076,22 +2099,6 @@ menus would act on windows hidden in another group); with
       <tbody>
           <tr class="doc-section-item">
             <td>
-                <code>show_app_name</code>
-            </td>
-            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Show the app's own menu, its name. False leaves it out.</p>
-              </div>
-            </td>
-            <td>
-                  <code>True</code>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
                 <code>spacing</code>
             </td>
             <td>
@@ -2104,6 +2111,131 @@ menus would act on windows hidden in another group); with
             </td>
             <td>
                   <code>7</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.AppName" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">AppName</span>
+
+
+<a href="#macintile.widget.AppName" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppName</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">bold</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The name of the app in front, as the macOS menu bar shows it.</p>
+<p>A click opens the app's own menu (About, Settings, Hide, Quit, ...) under
+it, in the widget's <code>popup</code> style. <code>AppMenu</code> shows the app's other menus:
+put the two side by side for the macOS menu bar, or apart (Mac OS 9 kept
+the app's name at the right).</p>
+<p>On an empty group macintile itself is in front, and it shows nothing (the
+last app's menu would act on windows hidden in another group); with
+<code>click_desktop_on_empty_group</code> in the config, it shows Finder's.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>AppName(bold=False, icon={"Finder": Picture("finder.png")})</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>bold</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In the bold version of the widget's font, as macOS shows it.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>icon</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span> | <span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <a class="autorefs autorefs-internal" title="Picture (macintile.widget.base.Picture)" href="#macintile.widget.Picture">Picture</a>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An icon before the name. None or False: none. True: the app's
+own. A table, <code>{"Finder": Picture(...), ...}</code>: by the app's name
+(its .app's, without <code>.app</code>), a picture in place of its own; an
+app not in it shows its own.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
           <tr class="doc-section-item">
