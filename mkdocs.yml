@@ -40,6 +40,10 @@ theme:
     - content.code.copy
     - search.highlight
 
+extra:
+  version:
+    provider: mike  # the version picker
+
 extra_css:
   - stylesheets/extra.css
 
