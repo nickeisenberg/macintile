@@ -839,6 +839,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Example configs
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -855,6 +873,119 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#macos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        macos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#floating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        floating
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pills
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#powerline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        powerline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#menus_and_icons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        menus_and_icons
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#without-a-bar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without a bar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#splitting-a-config-into-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Splitting a config into files
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -888,6 +1019,108 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The examples
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The examples">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#macos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        macos
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#floating" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        floating
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pills
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#powerline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        powerline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#menus_and_icons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        menus_and_icons
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#without-a-bar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Without a bar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#splitting-a-config-into-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Splitting a config into files
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -908,28 +1141,75 @@
 
 <h1 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h1>
 <p>Complete configs to start from, in
-<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples"><code>config_examples/</code></a> in the repo. Each is one file: copy it to
-<code>~/.config/macintile/config.py</code>, or try it first with
+<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples"><code>config_examples/</code></a> in the repo. Copy an
+example's <code>config.py</code> to <code>~/.config/macintile/config.py</code> (for
+<code>menus_and_icons</code>, its <code>apple.png</code> too), or try it first with
 <code>macintile -c path/to/config.py run</code>.</p>
 <p>They all have the same keys, groups and layouts as the config macintile
 writes on its first run; only the bar differs. The bars use fonts and
-icons every Mac has.</p>
-<ul>
-<li><a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/no_macintile_bar"><strong>no_macintile_bar</strong></a>: no bar of macintile's; the
-  macOS menu bar stays, with the groups and the layout added to it. The
-  config macintile writes on its first run.</li>
-<li><a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/simple"><strong>simple</strong></a>: a solid dark bar, white separators, the
-  standard macOS popups.</li>
-<li><a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/pills"><strong>pills</strong></a>: a see-through bar with the widgets in floating
-  rounded pills; terminal-style popups.</li>
-<li><a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/powerline"><strong>powerline</strong></a>: coloured segments joined by arrows; flat
-  popups.</li>
-<li><a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/menus_and_icons"><strong>menus_and_icons</strong></a>: a light bar with a Start menu
-  of your own, quick-launch buttons and level icons, drawn with app icons,
-  Finder's icons and SF Symbols; classic-Mac popups.</li>
-</ul>
-<p>Every example but no_macintile_bar replaces the macOS menu bar: see
+icons every Mac has, but for that apple.</p>
+<p>In each file the bar comes first, then the rest, which is the same in
+every example. With a config of your own already, copy only the bar's
+part, and the imports it needs.</p>
+<h2 id="the-examples">The examples<a class="headerlink" href="#the-examples" title="Permanent link">&para;</a></h2>
+<p>Every example but powerline, whose bar is at the bottom, replaces the
+macOS menu bar: see
 <a href="../configuration/bar/#in-place-of-the-menu-bar">In place of the menu bar</a>.</p>
+<h3 id="macos">macos<a class="headerlink" href="#macos" title="Permanent link">&para;</a></h3>
+<p>A see-through bar like the macOS menu bar's: the Apple menu, the front
+app's menus, icons and the clock, with the groups added; the standard
+macOS popups.
+<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/macos">Its config</a>.</p>
+<p><a href="../images/examples/macos-apple.jpg"><img alt="macos, the Apple menu open" src="../images/examples/macos-apple.jpg" /></a></p>
+<p><a href="../images/examples/macos-widget.jpg"><img alt="macos, the volume menu open" src="../images/examples/macos-widget.jpg" /></a></p>
+<h3 id="floating">floating<a class="headerlink" href="#floating" title="Permanent link">&para;</a></h3>
+<p>One floating bar with rounded ends and a thin outline; terminal-style
+popups with rounded borders.
+<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/floating">Its config</a>.</p>
+<p><a href="../images/examples/floating-apple.jpg"><img alt="floating, the Apple menu open" src="../images/examples/floating-apple.jpg" /></a></p>
+<p><a href="../images/examples/floating-widget.jpg"><img alt="floating, the battery menu open" src="../images/examples/floating-widget.jpg" /></a></p>
+<h3 id="pills">pills<a class="headerlink" href="#pills" title="Permanent link">&para;</a></h3>
+<p>A see-through bar with the widgets in floating rounded pills;
+terminal-style popups.
+<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/pills">Its config</a>.</p>
+<p><a href="../images/examples/pills-apple.jpg"><img alt="pills, the Apple menu open" src="../images/examples/pills-apple.jpg" /></a></p>
+<p><a href="../images/examples/pills-widget.jpg"><img alt="pills, the volume menu open" src="../images/examples/pills-widget.jpg" /></a></p>
+<h3 id="powerline">powerline<a class="headerlink" href="#powerline" title="Permanent link">&para;</a></h3>
+<p>A bar at the bottom of the screen, its coloured segments joined by
+arrows; flat popups.
+<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/powerline">Its config</a>.</p>
+<p><a href="../images/examples/powerline-apple.jpg"><img alt="powerline, the Apple menu open" src="../images/examples/powerline-apple.jpg" /></a></p>
+<p><a href="../images/examples/powerline-widget.jpg"><img alt="powerline, the Control Center menu open" src="../images/examples/powerline-widget.jpg" /></a></p>
+<h3 id="menus_and_icons">menus_and_icons<a class="headerlink" href="#menus_and_icons" title="Permanent link">&para;</a></h3>
+<p>A light bar with an Apple menu of your own, quick-launch buttons and
+level icons, drawn with a PNG, app icons, Finder's icons and SF Symbols;
+classic-Mac popups.
+<a href="https://github.com/nickeisenberg/macintile/tree/master/config_examples/menus_and_icons">Its config</a>.</p>
+<p><a href="../images/examples/menus_and_icons-apple.jpg"><img alt="menus_and_icons, the Apple menu open" src="../images/examples/menus_and_icons-apple.jpg" /></a></p>
+<p><a href="../images/examples/menus_and_icons-widget.jpg"><img alt="menus_and_icons, the volume menu open" src="../images/examples/menus_and_icons-widget.jpg" /></a></p>
+<h2 id="without-a-bar">Without a bar<a class="headerlink" href="#without-a-bar" title="Permanent link">&para;</a></h2>
+<p>For no bar, use
+<a href="https://github.com/nickeisenberg/macintile/blob/master/src/macintile/default_config.py">the config macintile writes on its first run</a>:
+the macOS menu bar stays, with the groups and the layout added to it.</p>
+<h2 id="splitting-a-config-into-files">Splitting a config into files<a class="headerlink" href="#splitting-a-config-into-files" title="Permanent link">&para;</a></h2>
+<p>One file is the simplest. To switch between several bars, give each a file
+of its own in a <code>themes</code> folder next to <code>config.py</code>:</p>
+<div class="highlight"><pre><span></span><code>~/.config/macintile/
+  config.py        # keys, groups, layouts, rules
+  themes/
+    pills.py       # the bar's part of an example, and its imports
+    powerline.py
+</code></pre></div>
+<p>(<code>menus_and_icons</code>' bar also needs the "apps" part above it.) Then
+pick one in <code>config.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">themes</span><span class="w"> </span><span class="kn">import</span> <span class="n">pills</span> <span class="k">as</span> <span class="n">theme</span>
+
+<span class="n">screens</span> <span class="o">=</span> <span class="n">theme</span><span class="o">.</span><span class="n">screens</span>
+<span class="n">widget_defaults</span> <span class="o">=</span> <span class="n">theme</span><span class="o">.</span><span class="n">widget_defaults</span>
+<span class="n">screen_indicator</span> <span class="o">=</span> <span class="n">theme</span><span class="o">.</span><span class="n">screen_indicator</span>
+</code></pre></div>
+<p>To change the bar, change the name in the import and reload the config
+(<code>mod+ctrl+r</code>): a reload reads the theme files again too.</p>
 
 
 
