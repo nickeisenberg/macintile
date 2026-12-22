@@ -17,22 +17,25 @@ from macintile.widget.base import (
 
 
 class GroupBox(Widget):
-    """Each group's label. Groups with windows are drawn in ``active``,
-    empty ones in ``inactive``. The group shown on this bar's screen is
-    highlighted in ``this_current_screen_border`` when that screen has
-    focus, else ``this_screen_border``; one shown on another screen, in
-    ``other_screen_border``.
+    """Each group's label.
 
-    ``highlight_method``: ``"text"`` colours the label, ``"block"`` fills
-    behind it (the label then in ``block_highlight_text_color``, None: as
+    Groups with windows are drawn in `active`, empty ones in `inactive`. The
+    group shown on this bar's screen is highlighted in
+    `this_current_screen_border` when that screen has focus, else
+    `this_screen_border`; one shown on another screen, in
+    `other_screen_border`.
+
+    `highlight_method`: `"text"` colours the label, `"block"` fills
+    behind it (the label then in `block_highlight_text_color`, None: as
     it would be).
 
-    ``visible_groups``: the names of the groups to show; None: those that
+    `visible_groups`: the names of the groups to show; None: those that
     belong on this screen (shown on it, or pinned to it by
-    ``screen_affinity``; groups without one belong on the main display).
-    ``hide_unused``: leave out empty groups not shown anywhere.
-    ``spacing``: room around each label, in points. Clicking a label shows
-    that group (on its own screen, else this bar's)."""
+    `screen_affinity`; groups without one belong on the main display).
+    `hide_unused`: leave out empty groups not shown anywhere.
+    `spacing`: room around each label, in points. Clicking a label shows
+    that group (on its own screen, else this bar's).
+    """
 
     def __init__(
         self,

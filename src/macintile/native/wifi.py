@@ -31,8 +31,10 @@ def _interface(interface: str | None) -> Any:
 
 
 def status(interface: str | None = None) -> WifiStatus | None:
-    """The state of the Wi-Fi interface named ``interface`` (None: the
-    default one, e.g. en0); None if there is no such interface."""
+    """The state of the Wi-Fi interface named `interface`.
+
+    None is the default one, e.g. en0. None if there is no such interface.
+    """
     iface = _interface(interface)
     if iface is None:
         return None

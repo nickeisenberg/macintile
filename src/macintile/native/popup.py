@@ -1,5 +1,7 @@
-"""A widget's popup menu (``macintile.popup``), drawn as a standard menu
-under the widget (over it, on a bottom bar)."""
+"""A widget's popup menu (`macintile.popup`), drawn as a standard menu.
+
+Under the widget; over it, on a bottom bar.
+"""
 
 from __future__ import annotations
 
@@ -80,8 +82,11 @@ class _Target(NSObject):
 
 
 class _Filler(NSObject):
-    """A submenu's delegate: fills it with its lines each time it is about
-    to open, so a function's lines are made then, not when the menu is."""
+    """A submenu's delegate.
+
+    Fills it with its lines each time it is about to open, so a function's
+    lines are made then, not when the menu is.
+    """
 
     def initWithEntries_target_actions_(
         self,
@@ -104,9 +109,11 @@ class _Filler(NSObject):
 
 
 def show(entries: list[Entry], anchor: Rect | None) -> None:
-    """Show the menu with its top-left at the widget's bottom-left (at the
-    pointer without one; over the widget if it doesn't fit under it);
-    returns once it closes."""
+    """Show the menu with its top-left at the widget's bottom-left.
+
+    At the pointer without one; over the widget if it doesn't fit under it.
+    Returns once it closes.
+    """
     actions: list[Callable[..., Any]] = []
     target = _Target.alloc().initWithActions_(actions)
     target.fillers = []  # a menu's delegate is weak: they live as long
@@ -120,9 +127,11 @@ def show(entries: list[Entry], anchor: Rect | None) -> None:
 
 
 def menu_point(menu: Any, anchor: Rect) -> tuple[float, float]:
-    """Where an NSMenu's top-left goes (Cocoa coordinates, y up): at the
-    widget's bottom-left, or its top-left with the menu over it when it
-    doesn't fit below (a bottom bar)."""
+    """Where an NSMenu's top-left goes (Cocoa coordinates, y up).
+
+    At the widget's bottom-left, or its top-left with the menu over it when it
+    doesn't fit below (a bottom bar).
+    """
     primary_h = NSScreen.screens()[0].frame().size.height
     h = menu.size().height
     cx, cy = anchor.center  # the display the widget is on

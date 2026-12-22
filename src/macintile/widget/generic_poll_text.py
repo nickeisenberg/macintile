@@ -20,13 +20,15 @@ log = logging.getLogger(__name__)
 
 
 class GenPollText(Widget):
-    """What ``func()`` returns, called every ``update_interval`` seconds:
-    a string, a ``Text`` (for colours: ``Text("online", color="#7ec27e")``),
-    a ``Picture``, a list of them, or None to show nothing.
+    """What `func()` returns, called every `update_interval` seconds.
 
-    ``func`` runs in a thread of its own, so a slow one (a command, a
+    A string, a `Text` (for colours: `Text("online", color="#7ec27e")`), a
+    `Picture`, a list of them, or None to show nothing.
+
+    `func` runs in a thread of its own, so a slow one (a command, a
     network call) does not hold macintile up; while it runs, the bar keeps
-    showing the last result. An error shows "!" (and is logged)."""
+    showing the last result. An error shows "!" (and is logged).
+    """
 
     def __init__(
         self,

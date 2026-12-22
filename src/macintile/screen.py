@@ -63,8 +63,11 @@ def assign_groups(
     groups: Sequence[Group],
     previous: Sequence[Group | None],
 ) -> None:
-    """Give every screen a group: the one it showed before (``previous`` by
-    index), else the first free group pinned to it, else any free group."""
+    """Give every screen a group.
+
+    The one it showed before (`previous` by index), else the first free group
+    pinned to it, else any free group.
+    """
     shown: set[Group] = set()
 
     def first_free(screen: Screen) -> Group | None:

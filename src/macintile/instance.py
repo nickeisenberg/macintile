@@ -1,10 +1,12 @@
-"""Only one macintile runs at a time: ``macintile run`` holds a lock file
-(``paths.lock_file()``) for its whole life; the OS drops it when the
-process ends, however it ends.
+"""Only one macintile runs at a time.
+
+`macintile run` holds a lock file (`paths.lock_file()`) for its whole life; the
+OS drops it when the process ends, however it ends.
 
 The lock file also says which macintile holds it: its pid, version and
-start time, so ``macintile service status`` can tell when the code on disk
-is newer than the running copy."""
+start time, so `macintile service status` can tell when the code on disk
+is newer than the running copy.
+"""
 
 from __future__ import annotations
 
@@ -34,8 +36,10 @@ def _take() -> int | None:
 
 
 def acquire(version: str = "") -> bool:
-    """Hold the lock for the rest of this process, and write into it who
-    holds it; False if another macintile holds it."""
+    """Hold the lock for the rest of this process.
+
+    And write into it who holds it. False if another macintile holds it.
+    """
     global _held
     _held = _take()
     if _held is None:
@@ -67,8 +71,10 @@ def running() -> Running | None:
 
 
 def code_changed_after(when: float) -> bool:
-    """Whether any of macintile's files on disk changed after ``when``: an
-    edit in a checkout, or an upgrade, that a running copy doesn't have."""
+    """Whether any of macintile's files on disk changed after `when`.
+
+    An edit in a checkout, or an upgrade, that a running copy doesn't have.
+    """
     package = Path(__file__).parent
     return any(
         f.stat().st_mtime > when

@@ -1,9 +1,11 @@
-"""What was used lately: macOS's own recent apps and documents (the Apple
-menu's Recent Items), and files changed lately (Spotlight).
+"""What was used lately.
+
+MacOS's own recent apps and documents (the Apple menu's Recent Items), and
+files changed lately (Spotlight).
 
 macOS keeps Recent Items in "shared file lists",
 ``~/Library/Application Support/com.apple.sharedfilelist/
-com.apple.LSSharedFileList.Recent<Kind>.sfl2`` (``.sfl3`` from macOS
+com.apple.LSSharedFileList.Recent<Kind>.sfl2` (`.sfl3`` from macOS
 14): a keyed archive whose items hold bookmarks to the files, newest
 first. The format is undocumented: what can't be read is left out.
 """
@@ -44,8 +46,10 @@ MADE = ("__pycache__", "node_modules")
 
 
 def shared_list(kind: str) -> list[str]:
-    """The paths in macOS's recent list ``kind`` ("Applications",
-    "Documents", "Servers"), newest first, those still there."""
+    """The paths in macOS's recent list `kind`, newest first.
+
+    `kind` is "Applications", "Documents" or "Servers"; only those still there.
+    """
     found = [
         os.path.join(LISTS, f"com.apple.LSSharedFileList.Recent{kind}{ext}")
         for ext in (".sfl3", ".sfl2")
@@ -80,9 +84,11 @@ def shared_list(kind: str) -> list[str]:
 
 
 def changed_files(folders: Iterable[str], days: float) -> list[str]:
-    """Files in ``folders`` (and below) whose contents changed in the
-    last ``days`` days, newest first, by Spotlight: not folders, apps,
-    hidden files, ``~/Library``, nor files inside packages."""
+    """Files in `folders` whose contents changed in the last `days` days.
+
+    And below, newest first, by Spotlight: not folders, apps, hidden files,
+    `~/Library`, nor files inside packages.
+    """
     query = (
         f"kMDItemFSContentChangeDate >= $time.now(-{int(days * 86400)}) "
         '&& kMDItemContentTypeTree != "public.folder" '

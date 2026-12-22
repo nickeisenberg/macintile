@@ -1,7 +1,8 @@
-"""The lines of a popup menu, free of macOS frameworks: widgets build a
-list of these and ``wm.show_popup`` shows it under the clicked widget
-(``macintile.native.popup`` and ``macintile.native.popuppanel`` draw
-it)."""
+"""The lines of a popup menu, free of macOS frameworks.
+
+Widgets build a list of these and `wm.show_popup` shows it under the clicked
+widget (`macintile.native.popup` and `macintile.native.popuppanel` draw it).
+"""
 
 from __future__ import annotations
 
@@ -24,11 +25,13 @@ ERROR = "(Error)"  # the greyed line of a menu whose lines couldn't be made
 
 @dataclass(frozen=True)
 class Item:
-    """A line of the menu; picking it runs ``action``: a function, or a
-    lazy command (``lazy.spawn("...")``). Without an action it is a
-    heading, shown greyed out. ``icon``: a picture before its title
-    (``Picture``, ``AppIcon``, ``FileIcon`` or ``Symbol``), drawn in
-    the style's ``icon_size``."""
+    """A line of the menu.
+
+    Picking it runs `action`: a function, or a lazy command
+    (`lazy.spawn("...")`). Without an action it is a heading, shown greyed out.
+    `icon`: a picture before its title (`Picture`, `AppIcon`, `FileIcon` or
+    `Symbol`), drawn in the style's `icon_size`.
+    """
 
     title: str
     # a lazy command takes the window manager: ``bind`` gives it
@@ -39,8 +42,10 @@ class Item:
 
 @dataclass(frozen=True)
 class Slider:
-    """A slider from 0 to 1; ``on_change`` gets each value while it is
-    dragged."""
+    """A slider from 0 to 1.
+
+    `on_change` gets each value while it is dragged.
+    """
 
     value: float
     on_change: Callable[[float], Any] = field(compare=False)
@@ -53,10 +58,12 @@ class Separator:
 
 @dataclass(frozen=True)
 class Submenu:
-    """A line that opens another menu, ``entries``, beside it: a list of
-    lines, or a function that returns them, called each time the menu
-    opens (lines that change: recent files, open windows). ``icon``: a
-    picture before its title, as an ``Item`` 's."""
+    """A line that opens another menu, `entries`, beside it.
+
+    A list of lines, or a function that returns them, called each time the menu
+    opens (lines that change: recent files, open windows). `icon`: a picture
+    before its title, as an `Item`'s.
+    """
 
     title: str
     entries: Entries = field(default_factory=list)
@@ -68,11 +75,13 @@ Entries: TypeAlias = "Sequence[Entry] | Callable[[], Iterable[Entry]]"
 
 
 def contents(entries: Entries) -> list[Entry]:
-    """The lines a menu shows as it opens: ``entries``, or what the
-    function ``entries`` returns, called now. Nothing to show is a greyed
-    "(Empty)" line; a function that fails, or returns something other than
-    lines, is logged and shows a greyed "(Error)" line, so one bad menu
-    doesn't stop the others opening."""
+    """The lines a menu shows as it opens.
+
+    `entries`, or what the function `entries` returns, called now. Nothing to
+    show is a greyed "(Empty)" line; a function that fails, or returns
+    something other than lines, is logged and shows a greyed "(Error)" line, so
+    one bad menu doesn't stop the others opening.
+    """
     if callable(entries):
         try:
             found = list(entries())
@@ -93,9 +102,11 @@ def contents(entries: Entries) -> list[Entry]:
 
 
 def _checked_icon(entry: Entry) -> Entry:
-    """``entry``, without its icon if that isn't a picture (made by a
-    function, so not checked as the config loaded): logged, and the line
-    shown without one rather than failing to draw."""
+    """`entry`, without its icon if that isn't a picture.
+
+    Made by a function, so not checked as the config loaded: logged, and the
+    line shown without one rather than failing to draw.
+    """
     from macintile.widget.base import Picture  # (it imports this module)
 
     if (
@@ -114,16 +125,20 @@ def _checked_icon(entry: Entry) -> Entry:
 
 
 def given(entries: Entries, wm: Any) -> Entries:
-    """``entries``, with the window manager given to lines that need it
-    (``Windows()``: marked ``needs_wm``)."""
+    """`entries`, with the window manager given to lines that need it.
+
+    `Windows()`, marked `needs_wm`.
+    """
     if callable(entries) and getattr(entries, "needs_wm", False):
         return lambda: entries(wm)  # type: ignore[call-arg]
     return entries
 
 
 def bind(entries: Sequence[Entry], wm: Any) -> list[Entry]:
-    """``entries`` with each lazy command run on ``wm`` when its line is
-    picked, also in submenus (bound as each opens)."""
+    """`entries` with each lazy command run on `wm` when its line is picked.
+
+    Also in submenus, bound as each opens.
+    """
     out: list[Entry] = []
     for e in entries:
         if isinstance(e, Item) and isinstance(e.action, LazyCall):
@@ -141,9 +156,11 @@ def bind(entries: Sequence[Entry], wm: Any) -> list[Entry]:
 
 
 def _command(command: LazyCall, wm: Any) -> Callable[[], None]:
-    """A lazy command as a line's action: run on ``wm``, then what a
-    command from a key does after (relayout, redraw the bars): a drawn
-    menu runs it after its click is done."""
+    """A lazy command as a line's action.
+
+    Run on `wm`, then what a command from a key does after (relayout, redraw
+    the bars): a drawn menu runs it after its click is done.
+    """
 
     def run() -> None:
         command(wm)
@@ -153,9 +170,10 @@ def _command(command: LazyCall, wm: Any) -> Callable[[], None]:
 
 
 def check_entries(owner: str, option: str, value: object) -> Entries:
-    """A menu's lines as the config gives them, checked as it loads: a
-    list of lines (its submenus' lists too) or a function returning
-    them."""
+    """A menu's lines as the config gives them, checked as it loads.
+
+    A list of lines (its submenus' lists too) or a function returning them.
+    """
     from macintile.widget.base import Picture  # (it imports this module)
 
     if callable(value):

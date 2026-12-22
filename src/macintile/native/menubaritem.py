@@ -1,11 +1,12 @@
-"""Other apps' items in the macOS menu bar (Apple calls them "menu
-extras"), through Accessibility.
+"""Other apps' items in the macOS menu bar, through Accessibility.
+
+Apple calls them "menu extras".
 
 Every app's items in the right of the menu bar are its "extras menu bar"
-(``AXExtrasMenuBar``). Pressing one (``AXPress``) opens its menu or panel
+(`AXExtrasMenuBar`). Pressing one (`AXPress`) opens its menu or panel
 as a click does, also while the menu bar is hidden, but under the item's
 own place in the menu bar. To open it under the bar's widget instead
-(``open_menu``):
+(`open_menu`):
 
 - a standard menu can be read while closed (its items and their state),
   and an item of it pressed without opening it: macintile shows its own
@@ -20,10 +21,10 @@ own place in the menu bar. To open it under the bar's widget instead
   doesn't appear is pressed again. A second click on the widget closes
   the panel: Control Center closes it on any click outside it, the
   widget's too, so that click must not open it again
-  (``closing_click``).
+  (`closing_click`).
 
 An item that opens a standard menu does not answer a press until the menu
-closes, so a press waits only a moment (``PRESS_TIMEOUT``).
+closes, so a press waits only a moment (`PRESS_TIMEOUT`).
 """
 
 from __future__ import annotations
@@ -78,9 +79,11 @@ CLOSE_DELAY = 0.15  # seconds the app gets to close its panel on a click
 
 @dataclass
 class _Panel:
-    """A panel moved under a widget: which item opened it, its window,
-    where the app had it, where it goes, when it was last seen open, and
-    the widget and display it goes under."""
+    """A panel moved under a widget.
+
+    Which item opened it, its window, where the app had it, where it goes, when
+    it was last seen open, and the widget and display it goes under.
+    """
 
     item: Any  # the item's identifier
     wid: int  # its window
@@ -96,10 +99,12 @@ _moved: dict[int, _Panel] = {}  # by pid
 
 
 def find(app: str, item: str | None = None) -> Any:
-    """A menu bar item of the running app ``app`` (its name, its
-    executable's name or its bundle id): the one whose identifier is
-    ``item`` (e.g. ``"com.apple.menuextra.wifi"``), else the first. None
-    if the app isn't running or has no such item."""
+    """A menu bar item of the running app `app`.
+
+    `app` is its name, its executable's name or its bundle id. The item whose
+    identifier is `item` (e.g. `"com.apple.menuextra.wifi"`), else the first;
+    None if the app isn't running or has no such item.
+    """
     for running in NSWorkspace.sharedWorkspace().runningApplications():
         if app not in _names(running):
             continue
@@ -115,8 +120,11 @@ def find(app: str, item: str | None = None) -> Any:
 
 
 def apple_menu() -> Any:
-    """The Apple menu: the first item of the front app's menu bar
-    (every app's has it). None if no app is in front."""
+    """The Apple menu.
+
+    The first item of the front app's menu bar (every app's has it). None if no
+    app is in front.
+    """
     pid = ax.focused_app_pid()
     if pid is None:
         return None
@@ -127,34 +135,42 @@ def apple_menu() -> Any:
 def menu_bar_items(
     pid: int, timeout: float = ax.MESSAGING_TIMEOUT
 ) -> list[Any]:
-    """The items of an app's menu bar (the one macOS shows while it is in
-    front): the Apple menu, the app's own menu (its name), then File,
-    Edit, ...; [] if it has none, or doesn't answer within ``timeout``
-    seconds."""
+    """The items of an app's menu bar.
+
+    The one macOS shows while it is in front: the Apple menu, the app's own
+    menu (its name), then File, Edit, ...; [] if it has none, or doesn't answer
+    within `timeout` seconds.
+    """
     app = AS.AXUIElementCreateApplication(pid)
     AS.AXUIElementSetMessagingTimeout(app, timeout)
     return list(ax.get(ax.get(app, MENU_BAR), AS.kAXChildrenAttribute) or [])
 
 
 def front_pid() -> int | None:
-    """The pid of the app whose menu bar macOS shows (the frontmost); None
-    if there is none."""
+    """The pid of the app whose menu bar macOS shows (the frontmost).
+
+    None if there is none.
+    """
     front = NSWorkspace.sharedWorkspace().frontmostApplication()
     return front.processIdentifier() if front is not None else None
 
 
 def menu_titles(pid: int) -> list[str]:
     """The titles of an app's menu bar items, the Apple menu's first.
-    The app's own menu (item 1) is titled with the app's name, else
-    (some apps leave it empty) the running app's name."""
+
+    The app's own menu (item 1) is titled with the app's name, else (some apps
+    leave it empty) the running app's name.
+    """
     items = menu_bar_items(pid, TITLES_TIMEOUT)
     return [_title(item, i, pid) for i, item in enumerate(items)]
 
 
 def menu_bar_item(pid: int, index: int, title: str) -> Any:
-    """The app's menu bar item at ``index`` if it is still titled
-    ``title``, else the first one that is (the app changed its menus
-    since they were read); None if none is."""
+    """The app's menu bar item at `index`, if it is still titled `title`.
+
+    Else the first one that is (the app changed its menus since they were
+    read); None if none is.
+    """
     items = menu_bar_items(pid)
     if 0 <= index < len(items) and _title(items[index], index, pid) == title:
         return items[index]
@@ -165,7 +181,7 @@ def menu_bar_item(pid: int, index: int, title: str) -> Any:
 
 
 def _title(item: Any, index: int, pid: int) -> str:
-    """A menu bar item's title, as ``menu_titles`` gives it."""
+    """A menu bar item's title, as `menu_titles` gives it."""
     title = str(ax.get(item, AS.kAXTitleAttribute) or "")
     if index == 1 and not title:
         app = NSRunningApplication.runningApplicationWithProcessIdentifier_(
@@ -176,8 +192,11 @@ def _title(item: Any, index: int, pid: int) -> str:
 
 
 def _names(running: Any) -> set[str]:
-    """What an app goes by: its name, its executable's (some apps leave
-    their name empty) and its bundle id."""
+    """What an app goes by.
+
+    Its name, its executable's (some apps leave their name empty) and its
+    bundle id.
+    """
     names = {running.localizedName() or "", running.bundleIdentifier() or ""}
     exe = running.executableURL()
     if exe is not None:
@@ -186,8 +205,10 @@ def _names(running: Any) -> set[str]:
 
 
 def press(element: Any) -> bool:
-    """Press a menu bar item, or an item of its menu. False if it is
-    gone."""
+    """Press a menu bar item, or an item of its menu.
+
+    False if it is gone.
+    """
     AS.AXUIElementSetMessagingTimeout(element, PRESS_TIMEOUT)
     err = AS.AXUIElementPerformAction(element, AS.kAXPressAction)
     AS.AXUIElementSetMessagingTimeout(element, ax.MESSAGING_TIMEOUT)
@@ -199,9 +220,11 @@ def press(element: Any) -> bool:
 
 
 def open_menu(item: Any, anchor: Rect | None, frame: Rect | None) -> bool:
-    """Open the item's menu under ``anchor`` (the widget, in screen
-    coordinates) on the display ``frame``; without an anchor, where the
-    app puts it. False if the item is gone."""
+    """Open the item's menu under `anchor`.
+
+    `anchor` is the widget, in screen coordinates, on the display `frame`;
+    without one, where the app puts it. False if the item is gone.
+    """
     if anchor is None:
         return press(item)
     entries = read_menu(item)
@@ -228,8 +251,10 @@ def open_menu(item: Any, anchor: Rect | None, frame: Rect | None) -> bool:
 
 
 class Entry(NamedTuple):
-    """An item of an app's menu: ``element`` is pressed when it is picked.
-    A separator has no title and no element."""
+    """An item of an app's menu: `element` is pressed when it is picked.
+
+    A separator has no title and no element.
+    """
 
     title: str
     enabled: bool
@@ -239,9 +264,11 @@ class Entry(NamedTuple):
 
 
 def read_menu(item: Any, depth: int = 0) -> list[Entry]:
-    """The items of the menu under ``item`` (a menu bar item, or a menu
-    item with a submenu), read without opening it; [] for none (the app
-    opens a panel, or builds its menu only when opened)."""
+    """The items of the menu under `item`, read without opening it.
+
+    `item` is a menu bar item, or a menu item with a submenu. [] for none: the
+    app opens a panel, or builds its menu only when opened.
+    """
     menus = [
         c
         for c in ax.get(item, AS.kAXChildrenAttribute) or []
@@ -270,8 +297,10 @@ def read_menu(item: Any, depth: int = 0) -> list[Entry]:
 
 
 def _tidy(entries: list[Entry]) -> list[Entry]:
-    """No separator at either end, nor two in a row (left by the items
-    taken out)."""
+    """Drop separators at either end, and two in a row.
+
+    Left by the items taken out.
+    """
     out: list[Entry] = []
     for e in entries:
         if e.element is None and (not out or out[-1].element is None):
@@ -283,21 +312,23 @@ def _tidy(entries: list[Entry]) -> list[Entry]:
 
 
 def alternate(previous: tuple[Any, ...], item: tuple[Any, ...]) -> bool:
-    """Whether a menu item is the alternate of the one before it, shown in
-    its place while more modifiers are held: the same shortcut key (or
-    none), with the other's modifiers and more. Each is (key char,
-    virtual key, modifiers).
+    """Whether a menu item is the alternate of the one before it.
 
-    Command is the odd one: Accessibility sets ``NO_COMMAND`` on an item
+    Shown in its place while more modifiers are held: the same shortcut key (or
+    none), with the other's modifiers and more. Each is (key char, virtual key,
+    modifiers).
+
+    Command is the odd one: Accessibility sets `NO_COMMAND` on an item
     whose modifiers leave it out, and reports an item without a shortcut
     as having none (0). So more modifiers past Command (Option, Shift,
     Control) make an alternate (Restart… / Restart). Command alone makes
     one only in the case macOS uses it for: two items without a shortcut,
-    the first with exactly ``NO_COMMAND`` (8), the next with nothing (0),
+    the first with exactly `NO_COMMAND` (8), the next with nothing (0),
     as Recent Items' "Alacritty" / "Show 'Alacritty' in Finder". (An
     item an app marks 8 for no reason, before an ordinary one, would
     hide that one: Accessibility gives no other way to tell, as both
-    have no size or place while the menu is closed.)"""
+    have no size or place while the menu is closed.)
+    """
     if previous[:2] != item[:2] or previous[2] == item[2]:
         return False
     before, now = previous[2], item[2]
@@ -308,11 +339,13 @@ def alternate(previous: tuple[Any, ...], item: tuple[Any, ...]) -> bool:
 
 
 def popup_entries(entries: list[Entry]) -> list[popup.Entry]:
-    """An app's menu as a widget popup's entries, to show in a popup
-    style: picking an item presses it in the app's menu. A disabled item
-    is a greyed heading, and so is a submenu that couldn't be read (the
-    app fills it in only when it opens, or it is too deep): pressing its
-    line would open nothing."""
+    """An app's menu as a widget popup's entries, to show in a popup style.
+
+    Picking an item presses it in the app's menu. A disabled item is a greyed
+    heading, and so is a submenu that couldn't be read (the app fills it in
+    only when it opens, or it is too deep): pressing its line would open
+    nothing.
+    """
     out: list[popup.Entry] = []
     for e in entries:
         if e.element is None:
@@ -383,9 +416,11 @@ def _ns_menu(entries: list[Entry], target: Any, flat: list[Entry]) -> Any:
 
 
 def _popup(entries: list[Entry], anchor: Rect) -> None:
-    """Show the menu with its top-left at the widget's bottom-left (over
-    the widget if it doesn't fit under it); the picked item is pressed
-    (this returns once the menu closes)."""
+    """Show the menu with its top-left at the widget's bottom-left.
+
+    Over the widget if it doesn't fit under it. The picked item is pressed;
+    this returns once the menu closes.
+    """
     flat: list[Entry] = []
     target = _MenuBarItemTarget.alloc().initWithEntries_(flat)
     menu = _ns_menu(entries, target, flat)
@@ -407,8 +442,11 @@ def _windows(pid: int) -> list[ax.AXWindow]:
 
 
 def _alpha(wid: int) -> float | None:
-    """How opaque a window is, None if it isn't on screen (an app may keep
-    a closed panel's window, off screen). Below 1: fading in or out."""
+    """How opaque a window is; None if it isn't on screen.
+
+    An app may keep a closed panel's window, off screen. Below 1: fading in or
+    out.
+    """
     infos = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionIncludingWindow, wid
     )
@@ -425,9 +463,11 @@ def _on_screen(wid: int) -> bool:
 def panel_position(
     panel: Rect, anchor: Rect, frame: Rect | None
 ) -> tuple[float, float]:
-    """Where a panel goes: its top-left under the widget's bottom-left
-    (over the widget if it doesn't fit under it: a bottom bar), moved
-    left if it would leave the display."""
+    """Where a panel goes.
+
+    Its top-left under the widget's bottom-left (over the widget if it doesn't
+    fit under it: a bottom bar), moved left if it would leave the display.
+    """
     x, y = anchor.x, anchor.bottom
     if frame is not None:
         x = max(frame.x, min(x, frame.right - panel.w))
@@ -439,9 +479,11 @@ def panel_position(
 def closing_click(
     panel: _Panel | None, item: Any, is_open: bool, now: float | None = None
 ) -> str | None:
-    """What a click on a widget does to the panel its item opened before:
-    "close" it (still open), nothing as it is "closed" (the app closed it
-    a moment ago: on this very click), or None: open it."""
+    """What a click on a widget does to the panel its item opened before.
+
+    "close" it (still open), nothing as it is "closed" (the app closed it a
+    moment ago: on this very click), or None: open it.
+    """
     if panel is None or panel.item != item:
         return None
     if is_open:
@@ -468,8 +510,10 @@ def _move_new_panel(
     frame: Rect | None,
     waited: float,
 ) -> None:
-    """Move the window the press opened under the widget, once it is
-    there; give up at ``PANEL_WAIT``."""
+    """Move the window the press opened under the widget, once it is there.
+
+    Give up at `PANEL_WAIT`.
+    """
     for win in _windows(pid):
         if win.wid is None or win.wid in before or not _on_screen(win.wid):
             continue
@@ -509,13 +553,15 @@ def _move_new_panel(
 def follow(
     panel: _Panel, rect: Rect, now: float
 ) -> tuple[float, float] | None:
-    """Where a moved panel, now at ``rect``, goes back to; None: it is
-    where it should be. An app puts its panel back under its menu bar
-    item whenever it changes it (a VPN client's, on connecting), long
-    after it appeared: that place is the app's own now (``origin``, for
-    closing it), and the panel goes under the widget again, placed for
-    its new width. Just after the panel appeared the app may still be
-    placing it: that is not its place."""
+    """Where a moved panel, now at `rect`, goes back to.
+
+    None: it is where it should be. An app puts its panel back under its menu
+    bar item whenever it changes it (a VPN client's, on connecting), long after
+    it appeared: that place is the app's own now (`origin`, for closing it),
+    and the panel goes under the widget again, placed for its new width. Just
+    after the panel appeared the app may still be placing it: that is not its
+    place.
+    """
     if panel.anchor is not None:
         panel.target = panel_position(rect, panel.anchor, panel.frame)
     if (rect.x, rect.y) == panel.target:
@@ -526,8 +572,10 @@ def follow(
 
 
 def _watch(pid: int, panel: _Panel, win: ax.AXWindow) -> None:
-    """Note when a moved panel was last open, and keep it under the
-    widget, until it closes."""
+    """Keep a moved panel under the widget until it closes.
+
+    And note when it was last open.
+    """
     if _moved.get(pid) is not panel or not _on_screen(panel.wid):
         return
     panel.seen = time.monotonic()
@@ -540,9 +588,12 @@ def _watch(pid: int, panel: _Panel, win: ax.AXWindow) -> None:
 
 
 def _close(pid: int, item: Any) -> None:
-    """Close a moved panel the app left open: back to its place (the app
-    knows it by that), then a press. One fading out is being closed by
-    the app (the click was outside it): a press would open it again."""
+    """Close a moved panel the app left open.
+
+    Back to its place (the app knows it by that), then a press. One fading out
+    is being closed by the app (the click was outside it): a press would open
+    it again.
+    """
     panel = _moved.get(pid)
     alpha = _alpha(panel.wid) if panel is not None else None
     if alpha is None or alpha < 0.99:
@@ -553,9 +604,11 @@ def _close(pid: int, item: Any) -> None:
 
 
 def _put_back(pid: int) -> None:
-    """An app keeps track of its panel by where it put it: a panel we
-    moved, still open, goes back there first, so a press closes it
-    (rather than opening it there again)."""
+    """An app keeps track of its panel by where it put it.
+
+    A panel we moved, still open, goes back there first, so a press closes it
+    (rather than opening it there again).
+    """
     panel = _moved.pop(pid, None)
     if panel is None:
         return

@@ -1,5 +1,8 @@
-"""Managed windows: an AX window plus macintile's state for it, and the
-qtile-style commands ``lazy.window`` runs."""
+"""Managed windows.
+
+An AX window plus macintile's state for it, and the qtile-style commands
+`lazy.window` runs.
+"""
 
 from __future__ import annotations
 

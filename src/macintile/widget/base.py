@@ -1,13 +1,13 @@
 """The widget base class: what a bar asks of a widget.
 
-A widget turns the window manager's state into ``Piece`` s of text, each in
+A widget turns the window manager's state into `Piece` s of text, each in
 its own colour (and optionally on its own background), and handles clicks
 on them. Widgets know nothing of AppKit: the bar measures and draws the
-pieces (``bar.layout``, ``native.bar``), so widgets can be tested alone.
+pieces (`bar.layout`, `native.bar`), so widgets can be tested alone.
 
 A widget that changes on its own (a clock, a polled value) sets
-``update_interval``: the bar calls ``poll`` that often and redraws. A
-widget whose poll finishes later (in a thread) sets ``changed`` when it
+`update_interval`: the bar calls `poll` that often and redraws. A
+widget whose poll finishes later (in a thread) sets `changed` when it
 has something new. The rest are redrawn whenever macintile's state
 changes.
 """
@@ -45,13 +45,14 @@ STYLE_DEFAULTS: dict[str, Any] = {
 
 
 class Icon(NamedTuple):
-    """A picture for the bar to draw, ``size`` points square: ``kind``
-    "file" (``value`` an image file's path: png, icns, pdf, svg, ...),
-    "app" (an app's own icon: ``value`` its name, bundle id or .app
-    path), "path" (Finder's icon for a file or folder: ``value`` its
-    path) or "symbol" (an SF Symbol's name, drawn in ``color``);
-    ``alpha``: how opaque, 0..1 (a VPN that is off: faded);
-    ``pixelated``: scaled without smoothing (pixel art stays sharp)."""
+    """A picture for the bar to draw, `size` points square.
+
+    `kind` "file" (`value` an image file's path: png, icns, pdf, svg, ...),
+    "app" (an app's own icon: `value` its name, bundle id or .app path), "path"
+    (Finder's icon for a file or folder: `value` its path) or "symbol" (an SF
+    Symbol's name, drawn in `color`); `alpha`: how opaque, 0..1 (a VPN that is
+    off: faded); `pixelated`: scaled without smoothing (pixel art stays sharp).
+    """
 
     kind: str
     value: str
@@ -62,12 +63,14 @@ class Icon(NamedTuple):
 
 
 class Piece(NamedTuple):
-    """A run of text in a widget. ``color`` None: the widget's
-    foreground; ``background`` None: none of its own; ``key``: what a
-    click on it means to its widget (a group's name, ...); ``pad``:
-    points of room left and right of the text, inside its background;
-    ``bold``: in the bold version of the widget's font; ``image``: an
-    ``Icon`` drawn in place of the text (which is then only its name)."""
+    """A run of text in a widget.
+
+    `color` None: the widget's foreground; `background` None: none of its own;
+    `key`: what a click on it means to its widget (a group's name, ...); `pad`:
+    points of room left and right of the text, inside its background; `bold`:
+    in the bold version of the widget's font; `image`: an `Icon` drawn in place
+    of the text (which is then only its name).
+    """
 
     text: str
     color: RGBA | None = None
@@ -167,13 +170,13 @@ class Picture:
             raise ValueError(f"{name}: alpha must be 0..1: {alpha!r}")
 
     def faded(self, alpha: float) -> Picture:
-        """This picture, ``alpha`` times as opaque."""
+        """This picture, `alpha` times as opaque."""
         out = copy.copy(self)
         out.alpha = self.alpha * alpha
         return out
 
     def icon(self, size: float) -> Icon:
-        """What to draw, ``size`` points square unless it has its own."""
+        """What to draw, `size` points square unless it has its own."""
         side = self.size if self.size is not None else size
         return Icon(
             self.kind, self.path, side, self.color, self.alpha, self.pixelated
@@ -203,8 +206,11 @@ class Picture:
 
 
 class AppIcon(Picture):
-    """An app's own icon: ``AppIcon("Safari")``, by its name, bundle id
-    ("com.apple.Safari") or path ("/Applications/Safari.app")."""
+    """An app's own icon.
+
+    `AppIcon("Safari")`, by its name, bundle id ("com.apple.Safari") or path
+    ("/Applications/Safari.app").
+    """
 
     kind = "app"
 
@@ -225,8 +231,11 @@ class AppIcon(Picture):
 
 
 class FileIcon(Picture):
-    """The icon Finder shows for a file or folder: ``FileIcon("~/notes.txt")``
-    (a document's icon by its type, a folder's, an app's)."""
+    """The icon Finder shows for a file or folder.
+
+    `FileIcon("~/notes.txt")` (a document's icon by its type, a folder's, an
+    app's).
+    """
 
     kind = "path"
 
@@ -269,10 +278,12 @@ Label = str | Text | Picture
 
 
 def to_pieces(value: object, default_size: float = 16.0) -> list[Piece]:
-    """What a widget shows, as pieces: a ``Label`` (a string, a ``Text``
-    or a ``Picture``), a list of them, or None (nothing); a Picture
-    without a size is ``default_size`` points. Anything else raises
-    TypeError."""
+    """What a widget shows, as pieces.
+
+    A `Label` (a string, a `Text` or a `Picture`), a list of them, or None
+    (nothing); a Picture without a size is `default_size` points. Anything else
+    raises TypeError.
+    """
     if value is None:
         return []
     if isinstance(value, str):
@@ -291,8 +302,10 @@ def to_pieces(value: object, default_size: float = 16.0) -> list[Piece]:
 
 @dataclass
 class Context:
-    """What a widget draws from: the bar's screen and the window
-    manager's state. ``wm`` runs clicks."""
+    """What a widget draws from.
+
+    The bar's screen and the window manager's state. `wm` runs clicks.
+    """
 
     wm: Any
     screen: Any  # macintile.screen.Screen
@@ -308,16 +321,19 @@ Callback = Callable[[Any], Any]  # a lazy command, or fn(wm)
 
 
 class Widget:
-    """Options every widget takes: ``font``, ``fontsize``, ``foreground``,
-    ``background``, ``padding``, ``popup``, ``decorations`` (unset ones
-    come from ``widget_defaults``) and ``mouse_callbacks``, e.g.
-    ``{"Button1": lazy.spawn("...")}`` (Button1 left, Button2 middle,
-    Button3 right), which run in place of the widget's own click.
+    """Options every widget takes.
 
-    ``popup``: how the widget's popup menu looks, a style from
-    ``macintile.popupstyle`` (``TerminalStyle(...)``, ...); None: the
-    standard macOS menu. ``decorations``: what is drawn behind it, from
-    ``macintile.decoration`` (``Pill(...)``, ``Powerline(...)``)."""
+    `font`, `fontsize`, `foreground`, `background`, `padding`, `popup`,
+    `decorations` (unset ones come from `widget_defaults`) and
+    `mouse_callbacks`, e.g. `{"Button1": lazy.spawn("...")}` (Button1 left,
+    Button2 middle, Button3 right), which run in place of the widget's own
+    click.
+
+    `popup`: how the widget's popup menu looks, a style from
+    `macintile.popupstyle` (`TerminalStyle(...)`, ...); None: the
+    standard macOS menu. `decorations`: what is drawn behind it, from
+    `macintile.decoration` (`Pill(...)`, `Powerline(...)`).
+    """
 
     stretch = False  # takes the bar's free room (WindowName, Spacer)
     # a click's menu opens under the clicked piece, not the whole widget
@@ -360,8 +376,11 @@ class Widget:
         self.configure({})
 
     def configure(self, defaults: dict[str, Any]) -> None:
-        """Settle the style options: given ones, else ``defaults`` (the
-        config's ``widget_defaults``), else the built-in ones."""
+        """Settle the style options.
+
+        Given ones, else `defaults` (the config's `widget_defaults`), else the
+        built-in ones.
+        """
         unknown = set(defaults) - set(STYLE_DEFAULTS)
         if unknown:
             raise ValueError(
@@ -410,13 +429,17 @@ class Widget:
         return []
 
     def poll(self) -> None:
-        """Fetch what ``pieces`` shows, every ``update_interval`` seconds
-        (slow work goes here, not in ``pieces``, which runs on every
-        redraw)."""
+        """Fetch what `pieces` shows, every `update_interval` seconds.
+
+        Slow work goes here, not in `pieces`, which runs on every redraw.
+        """
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
-        """A click on the widget: ``key`` is the clicked piece's (None
-        between pieces), ``button`` 1 left, 2 middle, 3 right."""
+        """A click on the widget.
+
+        `key` is the clicked piece's (None between pieces), `button` 1 left, 2
+        middle, 3 right.
+        """
 
     # -- used by the bar ----------------------------------------------------
 
@@ -428,8 +451,10 @@ class Widget:
             self.button_press(ctx, key, button)
 
     def safe_pieces(self, ctx: Context) -> list[Piece]:
-        """``pieces``, or a "!" if it fails (logged), so one broken widget
-        does not take the bar down."""
+        """`pieces`, or a "!" if it fails (logged).
+
+        So one broken widget does not take the bar down.
+        """
         try:
             return self.pieces(ctx)
         except Exception:
@@ -458,14 +483,18 @@ def optional_colour(widget: str, option: str, value: object) -> RGBA | None:
 
 
 def default_size(w: Widget) -> float:
-    """A picture's size when none is given: a bit taller than the
-    widget's text."""
+    """A picture's size when none is given.
+
+    A bit taller than the widget's text.
+    """
     return round(w.fontsize * 1.25)
 
 
 def label_option(widget: str, option: str, value: object) -> Label:
-    """A ``Label`` option (a string, a ``Text`` or a ``Picture``),
-    checked as the config loads."""
+    """A `Label` option, checked as the config loads.
+
+    A string, a `Text` or a `Picture`.
+    """
     if not isinstance(value, (str, Text, Picture)):
         raise ValueError(
             f"{widget}: {option} must be a string, a Text or a Picture: "
@@ -477,8 +506,10 @@ def label_option(widget: str, option: str, value: object) -> Label:
 def labels_option(
     widget: str, option: str, value: object
 ) -> tuple[Label, ...]:
-    """A list of ``Label`` s, lowest level first (``icons``), checked as
-    the config loads."""
+    """A list of `Label`s, checked as the config loads.
+
+    Lowest level first (`icons`).
+    """
     if isinstance(value, (str, Text, Picture)) or not isinstance(
         value, Sequence
     ):
@@ -492,8 +523,11 @@ def labels_option(
 def content_option(
     widget: str, option: str, value: object
 ) -> Label | tuple[Label, ...]:
-    """What a widget shows as it is: a ``Label`` or a list of them (a
-    picture, then text, ...), checked as the config loads."""
+    """What a widget shows as it is.
+
+    A `Label` or a list of them (a picture, then text, ...), checked as the
+    config loads.
+    """
     if isinstance(value, (list, tuple)):
         return tuple(label_option(widget, option, v) for v in value)
     return label_option(widget, option, value)
@@ -502,9 +536,10 @@ def content_option(
 def thresholds_option(
     widget: str, option: str, value: object, icons: Sequence[Any]
 ) -> tuple[float, ...] | None:
-    """Where each of ``icons`` but the first starts (0..1, rising), one
-    fewer than ``icons``; None: equal slices. Checked as the config
-    loads."""
+    """Where each of `icons` but the first starts, checked as the config loads.
+
+    0..1, rising, one fewer than `icons`; None: equal slices.
+    """
     if value is None:
         return None
     if isinstance(value, str) or not isinstance(value, Sequence):
@@ -538,10 +573,12 @@ def level(
     fraction: float,
     thresholds: Sequence[float] | None = None,
 ) -> Label:
-    """The one of ``icons`` for ``fraction`` (0..1), the lowest first:
-    ``thresholds`` says where each but the first starts; None: 0..1 cut
-    into equal slices (4 icons: below 25%, below 50%, below 75%, the
-    rest). "" with no icons."""
+    """The one of `icons` for `fraction` (0..1), the lowest first.
+
+    `thresholds` says where each but the first starts; None: 0..1 cut into
+    equal slices (4 icons: below 25%, below 50%, below 75%, the rest). "" with
+    no icons.
+    """
     if not icons:
         return ""
     if thresholds is None:
@@ -556,10 +593,12 @@ def check_labels_format(
     fmt: str,
     labels: dict[str, Sequence[Label]],
 ) -> str:
-    """``fmt``, a format option already checked (``check_format``),
-    checked against the ``Label`` s its fields may hold: a field that
-    may hold a Text or a Picture can't take a format spec or conversion
-    (``{char:>3}``): it is not text to pad."""
+    """`fmt`, checked against the `Label`s its fields may hold.
+
+    `fmt` is a format option already checked (`check_format`). A field that may
+    hold a Text or a Picture can't take a format spec or conversion
+    (`{char:>3}`): it is not text to pad.
+    """
     for _, name, spec, conversion in Formatter().parse(fmt):
         if name is None or not (spec or conversion):
             continue
@@ -577,11 +616,12 @@ def format_pieces(
     fields: dict[str, Any],
     default_size: float,
 ) -> list[Piece]:
-    """``fmt`` filled in with ``fields`` as pieces: a field holding a
-    ``Text`` or a ``Picture`` becomes its own piece, where the field
-    is; the text around it the widget's own. Built from ``fmt`` 's
-    parts, so no field's text (a network's name) can be taken for
-    anything but text."""
+    """`fmt` filled in with `fields` as pieces.
+
+    A field holding a `Text` or a `Picture` becomes its own piece, where the
+    field is; the text around it the widget's own. Built from `fmt`'s parts, so
+    no field's text (a network's name) can be taken for anything but text.
+    """
     f = Formatter()
     out: list[Piece] = []
     text = ""
@@ -606,7 +646,7 @@ def format_pieces(
 
 
 def check_format(widget: str, option: str, fmt: object, **fields: Any) -> str:
-    """A format option, checked by formatting it once with ``fields``."""
+    """A format option, checked by formatting it once with `fields`."""
     if not isinstance(fmt, str):
         raise ValueError(f"{widget}: {option} must be a string: {fmt!r}")
     try:

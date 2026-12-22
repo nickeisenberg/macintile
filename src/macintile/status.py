@@ -2,13 +2,14 @@
 
 Per screen: every group that belongs there (shown on it, or hidden and
 pinned to it), the one it shows marked, then that group's layout:
-``1 (2) 3 4 5 6  columns`` by default. A group that holds windows is
+`1 (2) 3 4 5 6  columns` by default. A group that holds windows is
 drawn in one colour, an empty one in another. The format and colours come
-from the config's ``ScreenIndicator``.
+from the config's `ScreenIndicator`.
 
 When every display has its own menu bar, each one shows only its own
 screen's part. Otherwise the one menu bar shows them all, joined:
-``1 (2) 3 4 5 6  columns  │  (7) 8 9 10  floating``."""
+`1 (2) 3 4 5 6  columns  │  (7) 8 9 10  floating`.
+"""
 
 from __future__ import annotations
 
@@ -39,8 +40,11 @@ def screen_status(
     ind: ScreenIndicator = DEFAULT,
     focused: Screen | None = None,
 ) -> list[Segment]:
-    """``focused``: the screen with focus; its group is drawn in
-    ``ind.focused_color``, and with more than one screen as ``ind.focused``."""
+    """`focused`.
+
+    The screen with focus; its group is drawn in `ind.focused_color`, and with
+    more than one screen as `ind.focused`.
+    """
     is_focused = screen is focused
     out: list[Segment] = []
     for g in groups:

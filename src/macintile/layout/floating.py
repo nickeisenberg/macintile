@@ -20,8 +20,11 @@ class Floating(Layout):
         single_border_width: float | None = None,
         border_on_single: bool | None = None,
     ) -> None:
-        """The border options also give floating windows' border in any
-        group with a Floating layout (see ``Layout``)."""
+        """Set up the layout.
+
+        The border options also give floating windows' border in any group with
+        a Floating layout (see `Layout`).
+        """
         super().__init__(
             border_width=border_width,
             border_focus=border_focus,

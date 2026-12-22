@@ -1,9 +1,9 @@
 """Where the bar goes on a display, and where its widgets go in it.
 
 Plain geometry, without AppKit, so it can be tested: text is measured by a
-``measure`` function the caller passes in (AppKit's, in the real bar).
+`measure` function the caller passes in (AppKit's, in the real bar).
 Coordinates are Accessibility ones (origin top-left, y down), as in
-``geometry``; x inside the bar counts from its left edge.
+`geometry`; x inside the bar counts from its left edge.
 """
 
 from __future__ import annotations
@@ -22,9 +22,12 @@ ELLIPSIS = "…"
 
 
 class Notch(NamedTuple):
-    """A display's camera notch: ``left`` is the width of the room left
-    of it, ``right`` the x (from the display's left edge) where the room
-    right of it starts, ``height`` the strip's height."""
+    """A display's camera notch.
+
+    `left` is the width of the room left of it, `right` the x (from the
+    display's left edge) where the room right of it starts, `height` the
+    strip's height.
+    """
 
     left: float
     right: float
@@ -32,10 +35,12 @@ class Notch(NamedTuple):
 
 
 class BarGeometry(NamedTuple):
-    """Where a bar is (``rect``: its window, with its margin), and the
-    spans of it widgets may use (two, either side of a notch, or one): a
-    floating bar draws one piece per span, ``inset`` points in from the
-    window's top and bottom."""
+    """Where a bar is, and the spans its widgets may use.
+
+    `rect` is its window, with its margin. There are two spans, either side of
+    a notch, or one; a floating bar draws one piece per span, `inset` points in
+    from the window's top and bottom.
+    """
 
     rect: Rect
     spans: tuple[tuple[float, float], ...]
@@ -57,9 +62,10 @@ def bar_geometry(
     margin: float = 0,
     position: str = "top",
 ) -> BarGeometry:
-    """Where a ``size`` tall bar goes on a display with full ``frame`` and
-    ``usable`` area (no menu bar, no Dock), at its ``position``: "top" or
-    "bottom".
+    """Where a `size` tall bar goes on a display.
+
+    The display has the full `frame` and the `usable` area (no menu bar, no
+    Dock); `position` is "top" or "bottom".
 
     At the bottom, it sits on the usable area's bottom edge (above the
     Dock), as wide as the usable area; the menu bar and the notch don't
@@ -67,16 +73,17 @@ def bar_geometry(
 
     The menu bar hidden, the bar takes the top of the display; beside a
     notch it fills the strip there, at the strip's height, split around
-    the notch. Then it is at least ``menu_bar_height`` tall, so the menu
+    the notch. Then it is at least `menu_bar_height` tall, so the menu
     bar, coming down under it, doesn't show below it. The menu bar
     showing, the bar goes just below it.
 
-    A ``margin`` keeps the bar that far from the display's edges and the
-    notch: its window grows by it above and below, the bar ``size`` tall
+    A `margin` keeps the bar that far from the display's edges and the
+    notch: its window grows by it above and below, the bar `size` tall
     in the middle (beside a notch, the strip's height stays, and the bar
     is thinner). The window's margin is see-through: a menu bar set to
     hide shows there when it comes down. A margin too big for the room
-    is cut down to fit."""
+    is cut down to fit.
+    """
     if position == "bottom":
         m = _fit_margin(margin, usable.w, None)
         h = size + 2 * m
@@ -103,7 +110,7 @@ def bar_geometry(
 
 
 def _fit_margin(margin: float, width: float, notch: Notch | None) -> float:
-    """``margin``, cut down so each piece of the bar keeps some room."""
+    """`margin`, cut down so each piece of the bar keeps some room."""
     room = width / 2 if notch is None else min(notch.left, width - notch.right)
     fit = max(0.0, room / 4)
     if margin > fit:
@@ -115,8 +122,10 @@ def _fit_margin(margin: float, width: float, notch: Notch | None) -> float:
 
 
 def reserve(usable: Rect, bar: Rect, position: str = "top") -> Rect:
-    """``usable`` less the room a bar at its top (or ``position``
-    "bottom": its bottom) takes."""
+    """`usable` less the room a bar takes.
+
+    At its top, or with `position` "bottom", at its bottom.
+    """
     if position == "bottom":
         bottom = min(usable.bottom, bar.y)
         if bottom >= usable.bottom:
@@ -140,8 +149,10 @@ class Block(NamedTuple):
 
 
 class Placed(NamedTuple):
-    """A piece of text placed in the bar: ``x``, ``w`` its box (with its
-    ``pad``), the text (cut short if it had to be)."""
+    """A piece of text placed in the bar.
+
+    `x`, `w` its box (with its `pad`), the text (cut short if it had to be).
+    """
 
     slot: int
     x: float
@@ -151,8 +162,11 @@ class Placed(NamedTuple):
 
 
 class Box(NamedTuple):
-    """A widget's place in the bar: ``x``, ``w`` with its decorations'
-    room, ``left`` and ``right`` of the widget itself."""
+    """A widget's place in the bar.
+
+    `x`, `w` with its decorations' room, `left` and `right` of the widget
+    itself.
+    """
 
     slot: int
     x: float
@@ -172,13 +186,12 @@ Measure = Callable[..., float]
 
 
 def _width(text: str, w: Widget, p: Piece, measure: Measure) -> float:
-    """``text`` measured as piece ``p`` of ``w`` draws it."""
+    """`text` measured as piece `p` of `w` draws it."""
     return measure(text, w, True) if p.bold else measure(text, w)
 
 
 def truncate(text: str, width: float, measure: Callable[[str], float]) -> str:
-    """``text``, cut short with "…" to fit ``width``; "" if not even
-    that fits."""
+    """`text`, cut short with "…" to fit `width`; "" if not even that fits."""
     if measure(text) <= width:
         return text
     lo, hi = 0, len(text)  # the longest prefix that fits, with the "…"
@@ -205,10 +218,12 @@ def room(
     before: Widget | None = None,
     after: Widget | None = None,
 ) -> tuple[float, float]:
-    """The room a widget's decorations take left and right of it. A
-    grouped decoration takes it only at its group's ends: not on a side
-    where the neighbour (``before``, ``after``) has the same one. One
-    that fails (logged) takes none, so it does not take the bar down."""
+    """The room a widget's decorations take left and right of it.
+
+    A grouped decoration takes it only at its group's ends: not on a side where
+    the neighbour (`before`, `after`) has the same one. One that fails (logged)
+    takes none, so it does not take the bar down.
+    """
     left = right = 0.0
     for d in w.decorations:
         try:
@@ -231,8 +246,10 @@ def _shares(w: Widget, deco: Any) -> bool:
 def _rooms(
     blocks: Sequence[Block], height: float
 ) -> dict[int, tuple[float, float]]:
-    """Each shown widget's decorations' room (by slot); widgets with
-    nothing to show have none, and don't count as neighbours."""
+    """Each shown widget's decorations' room (by slot).
+
+    Widgets with nothing to show have none, and don't count as neighbours.
+    """
     shown = [b for b in blocks if b.pieces]
     out: dict[int, tuple[float, float]] = {}
     for i, b in enumerate(shown):
@@ -243,8 +260,10 @@ def _rooms(
 
 
 def _natural(b: Block, measure: Measure) -> float:
-    """A widget's own width: its pieces and its padding; a fixed Spacer's
-    length."""
+    """A widget's own width.
+
+    Its pieces and its padding; a fixed Spacer's length.
+    """
     if isinstance(b.widget, Spacer) and b.widget.length is not None:
         return float(b.widget.length)
     if not b.pieces:
@@ -260,8 +279,11 @@ def _is_notch_spacer(b: Block) -> bool:
 def split_for_notch(
     blocks: Sequence[Block], n_spans: int
 ) -> list[list[Block]]:
-    """The widgets for each span: with two (a notch), those before the
-    first stretching Spacer go left, those after it right."""
+    """The widgets for each span.
+
+    With two (a notch), those before the first stretching Spacer go left, those
+    after it right.
+    """
     if n_spans < 2:
         return [list(blocks)]
     for i, b in enumerate(blocks):
@@ -337,11 +359,13 @@ def layout(
     measure: Measure,
     height: float = 0.0,
 ) -> Layout:
-    """Place the widgets in the bar's spans, left to right. Stretching
-    widgets (WindowName, Spacer) share the free room. With no stretching
-    widget, the span right of a notch puts its widgets at its right end.
-    What doesn't fit is cut short ("…") or left out. ``height``: the
-    bar's, which decorations' room may depend on."""
+    """Place the widgets in the bar's spans, left to right.
+
+    Stretching widgets (WindowName, Spacer) share the free room. With no
+    stretching widget, the span right of a notch puts its widgets at its right
+    end. What doesn't fit is cut short ("…") or left out. `height`: the bar's,
+    which decorations' room may depend on.
+    """
     out = Layout([], [])
     groups = split_for_notch(blocks, len(spans))
     for i, (span, group) in enumerate(zip(spans, groups, strict=False)):
@@ -350,8 +374,10 @@ def layout(
 
 
 def hit(lay: Layout, x: float) -> tuple[int, Any] | None:
-    """The widget (its slot) and the key of the piece at ``x``, if any
-    widget is there."""
+    """The widget (its slot) and the key of the piece at `x`.
+
+    None if no widget is there.
+    """
     for box in lay.boxes:
         if box.x <= x < box.x + box.w:
             for p in lay.placed:

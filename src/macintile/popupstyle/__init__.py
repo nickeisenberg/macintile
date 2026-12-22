@@ -1,4 +1,4 @@
-"""How widgets' popup menus look: give a widget ``popup=`` one of these.
+"""How widgets' popup menus look: give a widget `popup=` one of these.
 
 ```python
 from macintile.popupstyle import TerminalStyle
@@ -9,14 +9,14 @@ widget.Battery(popup=hacker.replace(foreground="#ffb000"))
 widget.Wlan()  # no popup: the standard macOS menu
 ```
 
-- ``NativeStyle``: the standard macOS menu (the default).
-- ``TerminalStyle``: a character grid with a box-drawn border.
-- ``FlatStyle``: a plain list with no border, like dmenu or rofi.
-- ``RetroStyle``: classic Mac OS (``theme="mac"``) or Windows 95
-  (``theme="win95"``) menus.
+- `NativeStyle`: the standard macOS menu (the default).
+- `TerminalStyle`: a character grid with a box-drawn border.
+- `FlatStyle`: a plain list with no border, like dmenu or rofi.
+- `RetroStyle`: classic Mac OS (`theme="mac"`) or Windows 95
+  (`theme="win95"`) menus.
 
-A new look is a new subclass: of ``GridStyle`` (draw in cells) or of
-``DrawnStyle`` (lay out and draw in points). See their modules.
+A new look is a new subclass: of `GridStyle` (draw in cells) or of
+`DrawnStyle` (lay out and draw in points). See their modules.
 """
 
 from macintile.popupstyle.base import (

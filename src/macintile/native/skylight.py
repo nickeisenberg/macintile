@@ -1,12 +1,13 @@
-"""Private macOS APIs, called through ctypes: long-stable, and used the same
-way by yabai and AeroSpace.
+"""Private macOS APIs, called through ctypes.
 
-* ``window_id``: an AX element's CGWindowID (``_AXUIElementGetWindow``).
-* ``focus_window``: make one specific window key. Asking through AX
+Long-stable, and used the same way by yabai and AeroSpace.
+
+* `window_id`: an AX element's CGWindowID (`_AXUIElementGetWindow`).
+* `focus_window`: make one specific window key. Asking through AX
   (frontmost + main + raise) is often ignored when it comes from a
   background process, e.g. to focus a window on the other monitor.
-* ``focus_self``: make this windowless process the front app.
-* ``corner_radius``: how rounded a window's corners are (macOS 26 rounds
+* `focus_self`: make this windowless process the front app.
+* `corner_radius`: how rounded a window's corners are (macOS 26 rounds
   each app's windows by its own amount).
 
 Each returns a "did it work" value so callers can fall back to public API.
@@ -104,7 +105,7 @@ def _psn(pid: int) -> _PSN | None:
 
 
 def _make_key_window(psn: _PSN, wid: int) -> None:
-    """Post the two synthesised event records that make ``wid`` key."""
+    """Post the two synthesised event records that make `wid` key."""
     buf = (ctypes.c_uint8 * 0xF8)()
     buf[0x04] = 0xF8
     buf[0x3A] = 0x10
@@ -116,8 +117,7 @@ def _make_key_window(psn: _PSN, wid: int) -> None:
 
 
 def focus_window(pid: int, wid: int) -> bool:
-    """Make window ``wid`` of process ``pid`` the front app's key
-    window."""
+    """Make window `wid` of process `pid` the front app's key window."""
     if _set_front is None or _post_event is None:
         return False
     psn = _psn(pid)
@@ -142,8 +142,10 @@ def focus_self() -> bool:
 
 
 def corner_radius(wid: int) -> float | None:
-    """The corner radius of window ``wid`` (its largest, if they differ),
-    or None if macOS won't say."""
+    """The corner radius of window `wid`.
+
+    Its largest, if they differ; None if macOS won't say.
+    """
     fns = (_connection, _query, _query_windows, _advance, _corner_radii)
     if any(fn is None for fn in fns) or _release is None:
         return None

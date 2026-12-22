@@ -1,5 +1,7 @@
-"""Menu bar indicator showing the groups and layout, e.g.
-``1 (2) 3 4 5 6  columns`` (the text and colours: ``macintile.status``).
+"""Menu bar indicator showing the groups and layout.
+
+E.g. `1 (2) 3 4 5 6  columns`; the text and colours come from
+`macintile.status`.
 
 macOS draws a status item in every display's menu bar, with the same text
 on each. To show each display only its own screen's text, the item's title
@@ -172,8 +174,10 @@ class _Label:
 
 
 def _status_windows(width: float) -> list[Rect]:
-    """On-screen status item windows ``width`` wide, in Accessibility
-    coordinates."""
+    """On-screen status item windows `width` wide.
+
+    In Accessibility coordinates.
+    """
     infos = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID
     )
@@ -191,7 +195,7 @@ def _status_windows(width: float) -> list[Rect]:
 
 
 def _appkit_screen(frame: Rect) -> Any:
-    """The NSScreen whose frame is ``frame`` (Accessibility coordinates)."""
+    """The NSScreen whose frame is `frame` (Accessibility coordinates)."""
     screens = list(NSScreen.screens())
     if not screens:
         return None
@@ -251,8 +255,11 @@ class StatusBar:
         combined: Sequence[Segment],
         per_screen: Sequence[tuple[Rect, Sequence[Segment]]],
     ) -> None:
-        """``combined`` for a single menu bar; else (display frame, text)
-        for each display, each shown only in that display's menu bar."""
+        """`combined` for a single menu bar.
+
+        Else (display frame, text) for each display, each shown only in that
+        display's menu bar.
+        """
         if len(per_screen) < 2 or not NSScreen.screensHaveSeparateSpaces():
             for label in self._labels:
                 label.hide()
@@ -281,7 +288,7 @@ class StatusBar:
             self._target.place_later()
 
     def _set_title(self, title: list[Segment] | None) -> None:
-        """Show ``title`` in the item itself, or nothing (None)."""
+        """Show `title` in the item itself, or nothing (None)."""
         if title == self._shared:
             return
         self._shared = title
@@ -352,8 +359,10 @@ class StatusBar:
             self._watched = None
 
     def _watch(self, window: Any) -> None:
-        """Re-place the labels whenever the status item moves (other items
-        come and go, or its length changes)."""
+        """Re-place the labels whenever the status item moves.
+
+        Other items come and go, or its length changes.
+        """
         if window is self._watched:
             return
         self._stop_watching()

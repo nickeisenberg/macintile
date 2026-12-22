@@ -115,8 +115,10 @@ class VolumeStatus(NamedTuple):
 
 
 def status() -> VolumeStatus | None:
-    """The default output's volume; None if it has none to set (some
-    HDMI or USB outputs)."""
+    """The default output's volume.
+
+    None if it has none to set (some HDMI or USB outputs).
+    """
     device = _default_output()
     if device is None:
         return None

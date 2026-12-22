@@ -11,14 +11,16 @@ from macintile.widget.menu import Menu
 
 
 class AppleLogo(Menu):
-    """The Apple logo; a click opens the Apple menu (About This Mac,
-    System Settings, Sleep, ...) under it, as the logo in the menu bar
-    does: a ``Menu`` of ``AppleMenu()``. ``text``: what it shows (U+F8FF,
-    the logo in Apple's fonts): a ``Label`` (a string, a ``Text`` or a
-    ``Picture``) or a list of them, e.g. a Start button,
-    ``[Picture("flag.png"), " Start"]``: one widget, so its menu opens
-    under the whole of it. When the Apple menu can't be read, the click
-    opens the real one."""
+    """The Apple logo.
+
+    A click opens the Apple menu (About This Mac, System Settings, Sleep, ...)
+    under it, as the logo in the menu bar does: a `Menu` of `AppleMenu()`.
+    `text`: what it shows (U+F8FF, the logo in Apple's fonts): a `Label` (a
+    string, a `Text` or a `Picture`) or a list of them, e.g. a Start button,
+    `[Picture("flag.png"), " Start"]`: one widget, so its menu opens under the
+    whole of it. When the Apple menu can't be read, the click opens the real
+    one.
+    """
 
     def __init__(
         self, text: Label | Sequence[Label] = "\uf8ff", **kwargs: Any

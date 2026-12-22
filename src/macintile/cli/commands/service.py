@@ -142,8 +142,11 @@ def run(args: argparse.Namespace) -> None:
 
 
 def _print_running() -> None:
-    """The running macintile's version and start, and whether the code on
-    disk is newer (an upgrade, or an edit in a checkout)."""
+    """Print the running macintile's version and start time.
+
+    And whether the code on disk is newer: an upgrade, or an edit in a
+    checkout.
+    """
     running = instance.running()
 
     if running is None:

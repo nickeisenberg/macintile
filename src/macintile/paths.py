@@ -1,6 +1,8 @@
-"""Where macintile keeps things, after the XDG base directory spec:
-the config under $XDG_CONFIG_HOME (~/.config), logs and run-time state
-under $XDG_STATE_HOME (~/.local/state)."""
+"""Where macintile keeps things, after the XDG base directory spec.
+
+The config under $XDG_CONFIG_HOME (~/.config), logs and run-time state under
+$XDG_STATE_HOME (~/.local/state).
+"""
 
 from __future__ import annotations
 
@@ -31,8 +33,11 @@ def config_dir() -> Path:
 
 
 def resolve(path: str | os.PathLike[str]) -> str:
-    """A path from the config, absolute: ``~`` expanded, a relative one
-    from the config's folder (not from wherever macintile was started)."""
+    """A path from the config, absolute.
+
+    `~` expanded, a relative one from the config's folder (not from wherever
+    macintile was started).
+    """
     p = os.path.expanduser(os.fspath(path))
     return os.path.normpath(os.path.join(config_dir(), p))
 
@@ -56,8 +61,10 @@ def permission_asked_file() -> Path:
 
 
 def saved_groups_file() -> Path:
-    """Each window's group, written when macintile quits and read (then
-    deleted) when it starts again."""
+    """Each window's group, saved when macintile quits.
+
+    Read, then deleted, when it starts again.
+    """
     return state_dir() / "groups.json"
 
 

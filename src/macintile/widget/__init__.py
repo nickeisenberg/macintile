@@ -1,5 +1,7 @@
-"""Bar widgets, named like qtile's ``libqtile.widget``:
-``from macintile import widget``, then ``widget.GroupBox()``."""
+"""Bar widgets, named like qtile's `libqtile.widget`.
+
+`from macintile import widget`, then `widget.GroupBox()`.
+"""
 
 from macintile.widget.applelogo import AppleLogo
 from macintile.widget.appmenu import AppMenu

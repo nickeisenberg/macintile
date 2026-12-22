@@ -1,4 +1,4 @@
-"""User-facing config objects, named like qtile's ``libqtile.config``."""
+"""User-facing config objects, named like qtile's `libqtile.config`."""
 
 from __future__ import annotations
 
@@ -19,10 +19,10 @@ WALLPAPER_MODES = ("fill", "fit", "stretch", "center")
 
 
 class Key:
-    """A hotkey: ``Key(["mod1", "control"], "h", lazy.layout.left())``.
+    """A hotkey: `Key(["mod1", "control"], "h", lazy.layout.left())`.
 
-    Modifiers: ``mod1``/``alt``/``option``, ``mod4``/``cmd``/``super``,
-    ``control``/``ctrl``, ``shift``.
+    Modifiers: `mod1`/`alt`/`option`, `mod4`/`cmd`/`super`,
+    `control`/`ctrl`, `shift`.
     """
 
     def __init__(
@@ -43,8 +43,11 @@ class Key:
 
 @dataclass
 class Group:
-    """A workspace. ``screen_affinity`` pins it to a monitor (0 = primary).
-    ``matches``: new windows matching any of these open in this group."""
+    """A workspace.
+
+    `screen_affinity` pins it to a monitor (0 = primary). `matches`: new
+    windows matching any of these open in this group.
+    """
 
     name: str
     label: str | None = None
@@ -88,7 +91,7 @@ class Match:
         return pattern == value
 
     def compare(self, win: Any) -> bool:
-        """``win`` has ``app_name``, ``bundle_id`` and ``title``."""
+        """`win` has `app_name`, `bundle_id` and `title`."""
         return (
             self._cmp(self.app, win.app_name)
             and self._cmp(self.bundle_id, win.bundle_id)
@@ -108,17 +111,19 @@ class Match:
 
 
 class Screen:
-    """A display's bar, like qtile's ``Screen``: ``screens[0]`` is the
-    main display, the others follow left to right. ``top``, ``bottom``:
-    its bars, or None for none. Displays without an entry in ``screens``
-    get no bar.
+    """A display's bar, like qtile's `Screen`.
 
-    ``wallpaper``: a picture's path (``~`` allowed; a relative one is
+    `screens[0]` is the main display, the others follow left to right. `top`,
+    `bottom`: its bars, or None for none. Displays without an entry in
+    `screens` get no bar.
+
+    `wallpaper`: a picture's path (`~` allowed; a relative one is
     from the config's folder) for the display's
     desktop, set as the config loads (None: left as it is);
-    ``wallpaper_mode``: how it fills the display, as System Settings
+    `wallpaper_mode`: how it fills the display, as System Settings
     offers: "fill" (cropped to cover it), "fit", "stretch" or
-    "center"."""
+    "center".
+    """
 
     def __init__(
         self,
@@ -154,20 +159,22 @@ class Screen:
 
 
 class ScreenIndicator:
-    """How the menu bar indicator shows each screen's groups and layout:
-    ``1 (2) 3 4 5 6  columns`` by default. Set ``screen_indicator = None``
-    in the config for no indicator.
+    """How the menu bar indicator shows each screen's groups and layout.
 
-    ``current``: the group on the screen, ``{}`` is its label;
-    ``focused``: the group on the focused screen (with more than one
-    display), ``focused_color`` its colour, with one display too (None: as
+    `1 (2) 3 4 5 6  columns` by default. Set `screen_indicator = None` in the
+    config for no indicator.
+
+    `current`: the group on the screen, `{}` is its label;
+    `focused`: the group on the focused screen (with more than one
+    display), `focused_color` its colour, with one display too (None: as
     the other groups);
-    ``other``: the other groups; ``separator``: between groups;
-    ``hide_empty``: leave out groups with no windows (never the one on the
-    screen); ``show_layout``, ``layout_format``: the screen's layout name;
-    ``active`` / ``inactive``: the colour of groups with / without windows
-    and ``layout_color``: the layout name's (``"#rrggbb"``, ``"#rgb"`` or
-    ``"#rrggbbaa"``)."""
+    `other`: the other groups; `separator`: between groups;
+    `hide_empty`: leave out groups with no windows (never the one on the
+    screen); `show_layout`, `layout_format`: the screen's layout name;
+    `active` / `inactive`: the colour of groups with / without windows
+    and `layout_color`: the layout name's (`"#rrggbb"`, `"#rgb"` or
+    `"#rrggbbaa"`).
+    """
 
     def __init__(
         self,

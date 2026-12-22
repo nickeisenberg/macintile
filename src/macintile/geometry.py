@@ -1,5 +1,8 @@
-"""Plain geometry helpers. Coordinates are macOS Accessibility coordinates:
-origin at the top-left of the primary display, y grows downwards."""
+"""Plain geometry helpers.
+
+Coordinates are macOS Accessibility coordinates: origin at the top-left of the
+primary display, y grows downwards.
+"""
 
 from __future__ import annotations
 
@@ -37,8 +40,10 @@ class Rect:
         return dx * dy if dx > 0 and dy > 0 else 0
 
     def shrink(self, margin: Margin) -> Rect:
-        """Shrink by a margin: a number, or [top, right, bottom, left]
-        like qtile."""
+        """Shrink by a margin.
+
+        A number, or [top, right, bottom, left] like qtile.
+        """
         if isinstance(margin, (int, float)):
             top = right = bottom = left = margin
         else:
@@ -62,15 +67,17 @@ class Rect:
         )
 
     def centered_size(self, w: float, h: float) -> Rect:
-        """A ``w`` x ``h`` rect centred in this one."""
+        """A `w` x `h` rect centred in this one."""
         return Rect(
             self.x + (self.w - w) / 2, self.y + (self.h - h) / 2, w, h
         ).rounded()
 
     def moved_between(self, src: Rect, dest: Rect) -> Rect:
-        """This rect, inside ``src``, taken to the same spot in ``dest``:
-        as far across the room it has to move in, its size kept (cut to
-        fit ``dest``), so a window in a corner stays in that corner."""
+        """This rect, inside `src`, taken to the same spot in `dest`.
+
+        As far across the room it has to move in, its size kept (cut to fit
+        `dest`), so a window in a corner stays in that corner.
+        """
         w, h = min(self.w, dest.w), min(self.h, dest.h)
 
         def frac(pos: float, start: float, room: float) -> float:
@@ -93,7 +100,7 @@ class Rect:
 def hide_position(
     screen: Rect, size: tuple[float, float], others: Sequence[Rect]
 ) -> tuple[float, float]:
-    """Where to park a window of ``size`` so it is (almost) off ``screen``.
+    """Where to park a window of `size` so it is (almost) off `screen`.
 
     macOS has no public API to hide one window of an app, so hidden windows are
     moved into a corner with a 1px sliver left on screen. The corner is
@@ -114,7 +121,9 @@ def hide_position(
 
 
 def stranded(frame: Rect, screens: Sequence[Rect]) -> bool:
-    """Whether a window at ``frame`` is off every screen: its centre is on
-    none of them. Hidden (parked) windows are; so is one a crashed
-    macintile left parked."""
+    """Whether a window at `frame` is off every screen.
+
+    Its centre is on none of them. Hidden (parked) windows are; so is one a
+    crashed macintile left parked.
+    """
     return not any(s.contains_point(*frame.center) for s in screens)

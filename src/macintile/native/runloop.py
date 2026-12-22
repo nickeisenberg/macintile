@@ -1,6 +1,9 @@
-"""The AppKit event loop: macintile runs as a menu-bar-only app (no Dock
-icon), schedules work on the loop, and quits cleanly on ctrl-c, SIGTERM,
-SIGHUP (its terminal closed) or a quit command."""
+"""The AppKit event loop.
+
+Macintile runs as a menu-bar-only app (no Dock icon), schedules work on the
+loop, and quits cleanly on ctrl-c, SIGTERM, SIGHUP (its terminal closed) or a
+quit command.
+"""
 
 from __future__ import annotations
 
@@ -34,8 +37,11 @@ class _Delegate(NSObject):
 
 
 def init(on_quit: Callable[[], None]) -> None:
-    """Set up the app. ``on_quit`` runs before the process exits, however
-    it is asked to (it may run more than once)."""
+    """Set up the app.
+
+    `on_quit` runs before the process exits, however it is asked to (it may run
+    more than once).
+    """
     global _delegate
     app = NSApplication.sharedApplication()
     app.setActivationPolicy_(NSApplicationActivationPolicyAccessory)
@@ -48,7 +54,7 @@ def init(on_quit: Callable[[], None]) -> None:
 
 
 def run() -> None:
-    """Run the event loop until ``quit``."""
+    """Run the event loop until `quit`."""
     try:
         AppHelper.runEventLoop()
     finally:

@@ -1,8 +1,8 @@
 """The battery, from IOKit's power sources.
 
-pyobjc has no bindings for IOKit's power source calls (``IOPS...``), so
+pyobjc has no bindings for IOKit's power source calls (`IOPS...`), so
 they are called through ctypes; what they return are Core Foundation
-objects, which ``objc_object`` makes Python-usable.
+objects, which `objc_object` makes Python-usable.
 """
 
 from __future__ import annotations
@@ -42,8 +42,7 @@ def _minutes(value: Any) -> int:
 
 
 def status() -> BatteryStatus | None:
-    """The internal battery's state; None if there is none (a desktop
-    Mac)."""
+    """The internal battery's state; None if there is none (a desktop Mac)."""
     blob = _iokit.IOPSCopyPowerSourcesInfo()
     if not blob:
         return None

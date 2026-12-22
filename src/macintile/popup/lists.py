@@ -1,13 +1,14 @@
-"""Ready-made lines for a menu, made as it opens: put one where a list of
-lines goes, ``Menu(entries=AppleMenu())`` or
-``Submenu("Programs", Applications())``.
+"""Ready-made lines for a menu, made as it opens.
+
+Put one where a list of lines goes, `Menu(entries=AppleMenu())` or
+`Submenu("Programs", Applications())`.
 
 Each is a function that returns the lines, so it reads the Mac afresh
 each time its menu opens. They reach macOS only when called, so a
 config can make them where AppKit isn't loaded.
 
 Each line gets the icon Finder shows for it (an app's own, a folder's, a
-document's). ``icon=`` changes them: a table,
+document's). `icon=` changes them: a table,
 
 ```python
 {"folder": Picture("folder.png"),   # every folder
@@ -44,16 +45,20 @@ KEEP = 5.0  # seconds a slow list's lines are kept (hovering back and forth)
 
 
 def needs_wm(fn: Lines) -> Lines:
-    """Mark lines that need the window manager: ``wm.show_popup`` (and
-    ``bind``, for a submenu's) pass it to them."""
+    """Mark lines that need the window manager.
+
+    `wm.show_popup` (and `bind`, for a submenu's) pass it to them.
+    """
     fn.needs_wm = True  # type: ignore[attr-defined]
     return fn
 
 
 def AppleMenu() -> Lines:
-    """The Apple menu (About This Mac, System Settings, Recent Items,
-    Sleep, ...), copied from the app in front, whose menu bar has it:
-    picking a line presses it in the real menu."""
+    """The Apple menu: About This Mac, System Settings, Sleep, ...
+
+    Copied from the app in front, whose menu bar has it: picking a line presses
+    it in the real menu.
+    """
 
     def lines() -> list[Entry]:
         from macintile.native import menubaritem
@@ -67,10 +72,12 @@ def AppleMenu() -> Lines:
 
 
 def Applications(*folders: str, icon: Icons | None = None) -> Lines:
-    """Your apps, by name: each folder of them a submenu (Utilities, ...),
-    first. ``folders``: where they are (None given: /Applications, the
-    system's apps and ~/Applications, together). Picking an app opens
-    it."""
+    """Your apps, by name.
+
+    Each folder of them a submenu (Utilities, ...), first. `folders`: where
+    they are (None given: /Applications, the system's apps and ~/Applications,
+    together). Picking an app opens it.
+    """
     folders = folders or (
         "/Applications",
         "/System/Applications",
@@ -107,8 +114,11 @@ def Applications(*folders: str, icon: Icons | None = None) -> Lines:
 
 
 def Folder(path: str, *, icon: Icons | None = None) -> Lines:
-    """A folder's files: its folders first, each a submenu of its own;
-    picking a file opens it, as a double-click in Finder."""
+    """A folder's files.
+
+    Its folders first, each a submenu of its own; picking a file opens it, as a
+    double-click in Finder.
+    """
     _check_icons("Folder", icon)
 
     def lines() -> list[Entry]:
@@ -137,9 +147,11 @@ def Folder(path: str, *, icon: Icons | None = None) -> Lines:
 def RecentItems(
     kind: str = "applications", *, icon: Icons | None = None
 ) -> Lines:
-    """macOS's own recent ``kind``, "applications" or "documents", as
-    the Apple menu's Recent Items lists them, newest first. Picking one
-    opens it."""
+    """The recent `kind` macOS keeps, newest first.
+
+    `kind` is "applications" or "documents", as the Apple menu's Recent Items
+    lists them. Picking one opens it.
+    """
     kinds = {"applications": "Applications", "documents": "Documents"}
     if kind not in kinds:
         raise ValueError(
@@ -165,11 +177,13 @@ def RecentFiles(
     days: float = 7,
     icon: Icons | None = None,
 ) -> Lines:
-    """The files you changed lately, newest first: ``count`` of them,
-    changed in the last ``days`` days, in ``folders`` (None given: your
-    home folder), by Spotlight. Edits from any app count, a terminal's
-    too; hidden files, ~/Library and what is inside packages (a Photos
-    library) don't. Picking one opens it."""
+    """The files you changed lately, newest first.
+
+    `count` of them, changed in the last `days` days, in `folders` (None given:
+    your home folder), by Spotlight. Edits from any app count, a terminal's
+    too; hidden files, ~/Library and what is inside packages (a Photos library)
+    don't. Picking one opens it.
+    """
     folders = folders or ("~",)
     if isinstance(count, bool) or not isinstance(count, int) or count < 1:
         raise ValueError(f"RecentFiles: count must be 1 or more: {count!r}")
@@ -194,9 +208,12 @@ def RecentFiles(
 
 
 def Windows(*, icon: Icons | None = None) -> Lines:
-    """The open windows, by group: a greyed heading for each group that
-    has any, then its windows, each with its app's icon. Picking one
-    shows its group and focuses it. ``icon``'s table is by app name."""
+    """The open windows, by group.
+
+    A greyed heading for each group that has any, then its windows, each with
+    its app's icon. Picking one shows its group and focuses it. `icon`'s table
+    is by app name.
+    """
     _check_icons("Windows", icon)
 
     @needs_wm
@@ -227,8 +244,7 @@ def Windows(*, icon: Icons | None = None) -> Lines:
 
 
 def _listing(folder: str) -> list[tuple[str, str]]:
-    """(name, path) of a folder's visible files; none if it can't be
-    read."""
+    """(name, path) of a folder's visible files; none if it can't be read."""
     folder = os.path.expanduser(folder)
     try:
         names = os.listdir(folder)
@@ -244,9 +260,11 @@ def _by_name(pair: tuple[str, Any]) -> str:
 
 
 def _has_apps(folder: str, depth: int = APP_DEPTH) -> bool:
-    """Whether a folder holds an app, here or up to ``depth`` folders
-    deeper (a folder of helpers' files isn't a program group). Linked
-    folders aren't followed: a link to a folder above would never end."""
+    """Whether a folder holds an app, here or up to `depth` folders deeper.
+
+    A folder of helpers' files isn't a program group. Linked folders aren't
+    followed: a link to a folder above would never end.
+    """
     for name, path in _listing(folder):
         if name.endswith(".app"):
             return True
@@ -261,8 +279,11 @@ def _has_apps(folder: str, depth: int = APP_DEPTH) -> bool:
 
 
 def _kept(make: Callable[[], list[Entry]]) -> Callable[[], list[Entry]]:
-    """``make``, its lines kept ``KEEP`` seconds: a menu opened again
-    soon (the pointer passing over its line) isn't made again."""
+    """`make`, its lines kept `KEEP` seconds.
+
+    A menu opened again soon (the pointer passing over its line) isn't made
+    again.
+    """
     made: list[Entry] | None = None
     when = 0.0
 
@@ -330,8 +351,11 @@ def _check_icons(owner: str, icon: object) -> None:
 def _icon(
     icon: Icons | None, path: str, name: str, folder: bool = False
 ) -> Picture:
-    """The picture for ``path``: from ``icon`` (by name, then file type,
-    "folder", "*"), else Finder's icon for it."""
+    """The picture for `path`.
+
+    From `icon` (by name, then file type, "folder", "*"), else Finder's icon
+    for it.
+    """
     from macintile.widget.base import FileIcon
 
     chosen = None
@@ -352,7 +376,7 @@ def _icon(
 
 
 def _app_icon(icon: Icons | None, app: str) -> Picture | None:
-    """An app's picture, by its name: from ``icon``, else its own."""
+    """An app's picture, by its name: from `icon`, else its own."""
     from macintile.widget.base import AppIcon
 
     chosen = None
@@ -370,8 +394,10 @@ def _app_icon(icon: Icons | None, app: str) -> Picture | None:
 
 
 def _picture(chosen: object, what: str) -> Picture | None:
-    """What an ``icon=`` table or function chose, if it is a picture;
-    anything else is logged and the usual icon used."""
+    """What an `icon=` table or function chose, if it is a picture.
+
+    Anything else is logged and the usual icon used.
+    """
     from macintile.widget.base import Picture
 
     if chosen is None or isinstance(chosen, Picture):

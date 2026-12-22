@@ -87,10 +87,12 @@ def run(args: argparse.Namespace) -> None:
 
 
 def _load_config(given: str | None) -> Config:
-    """The config; a broken one is logged and shown in a notification,
-    and the default config used in its place, like qtile: better than no
-    window manager, and a reload reads the user's again. One given that
-    doesn't exist is an error."""
+    """The config.
+
+    A broken one is logged and shown in a notification, and the default config
+    used in its place, like qtile: better than no window manager, and a reload
+    reads the user's again. One given that doesn't exist is an error.
+    """
     from macintile import confreader
     from macintile.native.notify import notify
 

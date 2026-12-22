@@ -26,8 +26,10 @@ PROBE_TIMEOUT = 0.1  # to ask an app known to hang whether it is back
 
 
 def is_trusted(prompt: bool = False) -> bool:
-    """Whether this process has the Accessibility permission; with
-    ``prompt``, ask macOS to show its permission dialog if not."""
+    """Whether this process has the Accessibility permission.
+
+    With `prompt`, ask macOS to show its permission dialog if not.
+    """
     if prompt:
         opts = {AS.kAXTrustedCheckOptionPrompt: True}
         return bool(AS.AXIsProcessTrustedWithOptions(opts))
@@ -48,9 +50,11 @@ AS.AXUIElementSetMessagingTimeout(_system_wide, MESSAGING_TIMEOUT)
 
 
 def focused_app_pid() -> int | None:
-    """The focused app's pid. Accessibility knows best (it sees panels such
-    as Spotlight), but it answers nothing while Chrome is focused: then ask
-    NSWorkspace for the front app."""
+    """The focused app's pid.
+
+    Accessibility knows best (it sees panels such as Spotlight), but it answers
+    nothing while Chrome is focused: then ask NSWorkspace for the front app.
+    """
     app = get(_system_wide, AS.kAXFocusedApplicationAttribute)
     if app is not None:
         err, pid = AS.AXUIElementGetPid(app, None)
@@ -71,8 +75,11 @@ class AXApp:
         AS.AXUIElementSetMessagingTimeout(self.element, MESSAGING_TIMEOUT)
 
     def window_elements(self) -> list[Any] | None:
-        """The app's windows; None if it doesn't answer (it hangs), which
-        says nothing about its windows."""
+        """The app's windows.
+
+        None if it doesn't answer (it hangs), which says nothing about its
+        windows.
+        """
         err, val = AS.AXUIElementCopyAttributeValue(
             self.element, AS.kAXWindowsAttribute, None
         )
@@ -81,8 +88,10 @@ class AXApp:
         return list(val or []) if err == OK else []
 
     def answers(self) -> bool:
-        """Whether an app that hung answers again. Asked with a short
-        timeout: keys wait while we do."""
+        """Whether an app that hung answers again.
+
+        Asked with a short timeout: keys wait while we do.
+        """
         AS.AXUIElementSetMessagingTimeout(self.element, PROBE_TIMEOUT)
         try:
             err, _ = AS.AXUIElementCopyAttributeValue(
@@ -109,8 +118,11 @@ class AXApp:
 
     @contextlib.contextmanager
     def no_enhanced_ui(self) -> Generator[None, None, None]:
-        """Apps with AXEnhancedUserInterface on (set by some assistive tools)
-        animate every move/resize; switch it off while we place windows."""
+        """Switch off AXEnhancedUserInterface while windows are placed.
+
+        Apps with it on (set by some assistive tools) animate every move and
+        resize.
+        """
         enabled = get(self.element, "AXEnhancedUserInterface")
         if enabled:
             set_(self.element, "AXEnhancedUserInterface", False)

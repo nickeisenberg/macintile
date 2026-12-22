@@ -1,8 +1,10 @@
-"""Pictures for the bar: an ``Icon`` (``macintile.widget.base``) loaded
-as an NSImage once, then kept, and drawn into a square on a flipped view.
+"""Pictures for the bar.
+
+An `Icon` (`macintile.widget.base`) loaded as an NSImage once, then kept, and
+drawn into a square on a flipped view.
 
 An image that can't be loaded (no such file, no such app or symbol) is
-logged once and drawn as nothing; its room in the bar stays. ``clear``
+logged once and drawn as nothing; its room in the bar stays. `clear`
 forgets them all (a config reload), so a changed or new file is read
 again.
 """
@@ -92,7 +94,7 @@ def clear() -> None:
 
 
 def image(icon: Icon) -> Any:
-    """``icon`` as an NSImage, None if it can't be loaded."""
+    """`icon` as an NSImage, None if it can't be loaded."""
     icon = icon._replace(alpha=1.0)  # one image, however faded
     kept = _listed if icon.kind in LISTED else _images
     if icon in kept:
@@ -117,8 +119,10 @@ def image(icon: Icon) -> Any:
 
 
 def draw(icon: Icon, x: float, y: float) -> None:
-    """Draw ``icon`` in the ``icon.size`` square at ``x``, ``y`` (its top
-    left, on a flipped view), keeping the picture's shape."""
+    """Draw `icon` in the `icon.size` square at `x`, `y`.
+
+    Its top left, on a flipped view, keeping the picture's shape.
+    """
     found = image(icon)
     if found is None:
         return

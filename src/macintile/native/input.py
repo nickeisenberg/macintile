@@ -1,6 +1,9 @@
-"""Keyboard and mouse input: global hotkeys through a CGEventTap (bound keys
-are swallowed so they don't also reach the focused app; clicks are only
-reported), and whether the user just switched focus themselves."""
+"""Keyboard and mouse input.
+
+Global hotkeys through a CGEventTap (bound keys are swallowed so they don't
+also reach the focused app; clicks are only reported), and whether the user
+just switched focus themselves.
+"""
 
 from __future__ import annotations
 
@@ -101,8 +104,10 @@ def mouse_down() -> bool:
 
 
 def user_switched_focus(within: float = 1.0) -> bool:
-    """Whether a focus change was likely the user's doing: a mouse click in
-    the last ``within`` seconds, or cmd held (cmd-tab)."""
+    """Whether a focus change was likely the user's doing.
+
+    A mouse click in the last `within` seconds, or cmd held (cmd-tab).
+    """
     state = Quartz.kCGEventSourceStateHIDSystemState
     for kind in (Quartz.kCGEventLeftMouseDown, Quartz.kCGEventRightMouseDown):
         if Quartz.CGEventSourceSecondsSinceLastEventType(state, kind) < within:

@@ -1,8 +1,8 @@
 """A popup style drawn in points like an old desktop's menus.
 
-``theme="mac"``: classic Mac OS, a white menu with a 1-point black border,
+`theme="mac"`: classic Mac OS, a white menu with a 1-point black border,
 a hard black shadow, the selected line inverted and dotted separators.
-``theme="win95"``: Windows 95, a grey menu with a raised bevel, the
+`theme="win95"`: Windows 95, a grey menu with a raised bevel, the
 selected line in navy and etched separators.
 """
 
@@ -65,16 +65,18 @@ ICON_ROOM = 4.0  # points above and below an icon, in its line
 
 @dataclass(frozen=True)
 class RetroStyle(DrawnStyle):
-    """Menus like an old desktop's: ``theme`` "mac" (classic Mac OS) or
-    "win95". Each colour, and the font, defaults to the theme's; set one
-    to change it: ``foreground``, ``background``, ``dim`` (headings),
-    ``highlight`` (the selected line), ``highlight_text`` (its text),
-    ``border``, ``font``, ``fontsize``.
+    """Menus like an old desktop's.
 
-    ``icon_size``: points square of a line's ``icon``; two numbers,
-    ``(32, 16)``, for the menu itself and its submenus (Windows 95's
+    `theme` "mac" (classic Mac OS) or "win95". Each colour, and the font,
+    defaults to the theme's; set one to change it: `foreground`, `background`,
+    `dim` (headings), `highlight` (the selected line), `highlight_text` (its
+    text), `border`, `font`, `fontsize`.
+
+    `icon_size`: points square of a line's `icon`; two numbers,
+    `(32, 16)`, for the menu itself and its submenus (Windows 95's
     Start menu: large icons, small ones in Programs). Lines line up
-    whether or not they have an icon, and grow to fit it."""
+    whether or not they have an icon, and grow to fit it.
+    """
 
     theme: str = "mac"
     font: str | None = None
@@ -262,8 +264,10 @@ class RetroStyle(DrawnStyle):
 
     @staticmethod
     def _bevel(c: Canvas, r: Rect, light: RGBA, dark: RGBA) -> None:
-        """Lines along a rectangle's inside edges: ``light`` top and left,
-        ``dark`` bottom and right."""
+        """Lines along a rectangle's inside edges.
+
+        `light` top and left, `dark` bottom and right.
+        """
         x0, y0 = r.x + 0.5, r.y + 0.5
         x1, y1 = r.right - 0.5, r.bottom - 0.5
         c.line(x0, y0, x1, y0, light)
@@ -282,8 +286,10 @@ class RetroStyle(DrawnStyle):
         title_x: float,
         selected: bool,
     ) -> RGBA:
-        """Draw an item's line (its icon in a column ``icon`` points
-        wide, its title at ``title_x``); the colour of its text."""
+        """Draw an item's line, and return the colour of its text.
+
+        Its icon in a column `icon` points wide, its title at `title_x`.
+        """
         if item.action is None:
             fg = self.colour("dim")
         elif selected:
@@ -357,5 +363,7 @@ class RetroStyle(DrawnStyle):
 
 
 def _opens() -> None:
-    """The action of a submenu's line drawn as an item; never run (the
-    panel opens the submenu)."""
+    """The action of a submenu's line drawn as an item.
+
+    Never run (the panel opens the submenu).
+    """

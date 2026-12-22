@@ -1,21 +1,21 @@
 """How a widget's popup menu looks: the style abstraction.
 
-A widget builds its menu as a list of entries (``macintile.popup``) and
-``wm.show_popup`` hands it to the widget's style (its ``popup`` option):
+A widget builds its menu as a list of entries (`macintile.popup`) and
+`wm.show_popup` hands it to the widget's style (its `popup` option):
 
-- ``PopupStyle``: what every style is.
-- ``NativeStyle``: the standard macOS menu (the default). macOS draws and
+- `PopupStyle`: what every style is.
+- `NativeStyle`: the standard macOS menu (the default). macOS draws and
   runs it.
-- ``DrawnStyle``: macintile's own panel. macintile owns the window, places
+- `DrawnStyle`: macintile's own panel. macintile owns the window, places
   it under the widget, closes it (a click outside, Escape, a second click
   on the widget), and handles the arrow keys, Return, hover and slider
-  dragging (``Controller``). A drawn style only sizes the menu
-  (``layout``) and draws it (``draw``) on a ``Canvas``: it never handles
+  dragging (`Controller`). A drawn style only sizes the menu
+  (`layout`) and draws it (`draw`) on a `Canvas`: it never handles
   events.
 
-Nothing here imports AppKit: ``wm.show_popup`` hands a native style's
-menu to ``macintile.native.popup`` and a drawn one to
-``macintile.native.popuppanel``. So styles are checked as the config
+Nothing here imports AppKit: `wm.show_popup` hands a native style's
+menu to `macintile.native.popup` and a drawn one to
+`macintile.native.popuppanel`. So styles are checked as the config
 loads and can be tested alone.
 """
 
@@ -39,9 +39,11 @@ system's) and size."""
 
 @dataclass(frozen=True)
 class Row:
-    """Where an entry is drawn (``index`` in the entries), in points from
-    the popup's top-left; ``track`` is a slider's track, where a click or
-    drag sets its value."""
+    """Where an entry is drawn, in points from the popup's top-left.
+
+    `index` is its index in the entries; `track` is a slider's track, where a
+    click or drag sets its value.
+    """
 
     index: int
     rect: Rect
@@ -50,8 +52,11 @@ class Row:
 
 @dataclass(frozen=True)
 class Layout:
-    """The popup's size and where each entry is. ``data`` is the style's
-    own, for ``draw`` (a grid style keeps its cell size there)."""
+    """The popup's size and where each entry is.
+
+    `data` is the style's own, for `draw` (a grid style keeps its cell size
+    there).
+    """
 
     w: float
     h: float
@@ -61,9 +66,11 @@ class Layout:
 
 @dataclass
 class State:
-    """What changes while the popup is open: the selected entry (None:
-    none), the sliders' values, by entry index, and how far a popup
-    taller than its display is scrolled (points)."""
+    """What changes while the popup is open.
+
+    The selected entry (None: none), the sliders' values, by entry index, and
+    how far a popup taller than its display is scrolled (points).
+    """
 
     selected: int | None = None
     values: dict[int, float] = field(default_factory=dict)
@@ -76,8 +83,11 @@ class State:
 
 
 def selectable(entry: Entry) -> bool:
-    """Whether the selection can rest on an entry: an item with an
-    action, a slider or a submenu (not a heading or a separator)."""
+    """Whether the selection can rest on an entry.
+
+    An item with an action, a slider or a submenu (not a heading or a
+    separator).
+    """
     if isinstance(entry, Item):
         return entry.action is not None
     return isinstance(entry, (Slider, Submenu))
@@ -85,11 +95,14 @@ def selectable(entry: Entry) -> bool:
 
 @dataclass(frozen=True)
 class PopupStyle:
-    """What every popup style is. Styles are frozen dataclasses:
-    ``style.replace(foreground=...)`` makes a changed copy."""
+    """What every popup style is.
+
+    Styles are frozen dataclasses: `style.replace(foreground=...)` makes a
+    changed copy.
+    """
 
     def replace(self, **changes: Any) -> Any:
-        """A copy with ``changes`` (checked like the original)."""
+        """A copy with `changes` (checked like the original)."""
         return dataclasses.replace(self, **changes)
 
 
@@ -100,12 +113,16 @@ class NativeStyle(PopupStyle):
 
 @dataclass(frozen=True)
 class DrawnStyle(PopupStyle):
-    """A popup macintile draws itself. A subclass fills in ``layout`` and
-    ``draw``; macintile does the rest."""
+    """A popup macintile draws itself.
+
+    A subclass fills in `layout` and `draw`; macintile does the rest.
+    """
 
     def layout(self, entries: Sequence[Entry], measure: Measure) -> Layout:
-        """The popup's size and each entry's ``Row``. Entries without a
-        row can't be clicked."""
+        """The popup's size and each entry's `Row`.
+
+        Entries without a row can't be clicked.
+        """
         raise NotImplementedError
 
     def draw(
@@ -119,9 +136,10 @@ class DrawnStyle(PopupStyle):
         raise NotImplementedError
 
     def at_depth(self, depth: int) -> DrawnStyle:
-        """The style of a menu ``depth`` submenus deep (0 the menu
-        itself): itself, unless it changes with depth (``RetroStyle``'s
-        ``icon_size``)."""
+        """The style of a menu `depth` submenus deep (0 the menu itself).
+
+        Itself, unless it changes with depth (`RetroStyle`'s `icon_size`).
+        """
         return self
 
 
@@ -132,12 +150,14 @@ SLIDER_STEP = 0.05  # a slider's change per arrow key
 
 @dataclass(frozen=True)
 class Effect:
-    """What an event asks of the panel: ``redraw`` it; ``close`` the
-    popup (and its submenus and the menus it opened from), then ``run``
-    an action (after closing, as a menu does); ``open`` the submenu of
-    entry ``open`` (after a moment if ``delay``: the pointer only
-    passing over it); ``close_child``: close its open submenu; ``back``:
-    close this submenu, back to the menu it opened from."""
+    """What an event asks of the panel.
+
+    `redraw` it; `close` the popup (and its submenus and the menus it opened
+    from), then `run` an action (after closing, as a menu does); `open` the
+    submenu of entry `open` (after a moment if `delay`: the pointer only
+    passing over it); `close_child`: close its open submenu; `back`: close this
+    submenu, back to the menu it opened from.
+    """
 
     redraw: bool = False
     close: bool = False
@@ -149,9 +169,11 @@ class Effect:
 
 
 class Controller:
-    """A drawn popup's behaviour: which entry is selected, what a click,
-    a drag or a key does. Events come in, in the popup's points (y down);
-    ``Effect`` s go out."""
+    """A drawn popup's behaviour.
+
+    Which entry is selected, what a click, a drag or a key does. Events come
+    in, in the popup's points (y down); `Effect` s go out.
+    """
 
     def __init__(
         self,
@@ -177,8 +199,10 @@ class Controller:
     # layout's are those plus how far it is scrolled.
 
     def scroll_by(self, dy: float) -> Effect:
-        """Scroll by ``dy`` points (down positive), within the layout. An
-        open submenu closes (its line moved)."""
+        """Scroll by `dy` points (down positive), within the layout.
+
+        An open submenu closes (its line moved).
+        """
         top = max(0.0, self.layout.h - self.visible_h)
         new = min(top, max(0.0, self.state.scroll + dy))
         if new == self.state.scroll:
@@ -187,8 +211,11 @@ class Controller:
         return Effect(redraw=True, close_child=True)
 
     def _reveal(self, index: int) -> None:
-        """Scroll so entry ``index`` shows (all the way to the top or
-        bottom for the first or last, so the border shows too)."""
+        """Scroll so entry `index` shows.
+
+        All the way to the top or bottom for the first or last, so the border
+        shows too.
+        """
         rows = self.layout.rows
         row = next((r for r in rows if r.index == index), None)
         if row is None:
@@ -262,8 +289,10 @@ class Controller:
         return Effect()
 
     def key(self, name: str) -> Effect:
-        """A key: "up", "down", "left", "right", "return", "escape". In a
-        submenu, Escape and left (off a slider) go back to its menu."""
+        """A key: "up", "down", "left", "right", "return", "escape".
+
+        In a submenu, Escape and left (off a slider) go back to its menu.
+        """
         if name == "escape":
             return Effect(back=True) if self.child else Effect(close=True)
         if name in ("up", "down"):
@@ -290,8 +319,10 @@ class Controller:
         return Effect()
 
     def select_first(self) -> None:
-        """Select the first entry that can be (a submenu opened from the
-        keyboard starts there)."""
+        """Select the first entry that can be.
+
+        A submenu opened from the keyboard starts there.
+        """
         self.state.selected = None
         self._move(1)
 
@@ -337,12 +368,14 @@ def place_beside(
     screen: Rect | None,
     last_row: float = 0.0,
 ) -> tuple[float, float]:
-    """Where a submenu of ``size`` goes (its top-left, screen coordinates,
-    y down): right of its menu ``parent``, its first line (``first_row``
-    points from its top) level with the line ``row`` it opened from; up
-    from the row if it doesn't fit below it, its last line (``last_row``
-    points from its bottom) level with the row; left of the menu if it
-    doesn't fit on the right; kept on ``screen``."""
+    """Where a submenu of `size` goes: its top-left, screen coordinates.
+
+    Y down: right of its menu `parent`, its first line (`first_row` points from
+    its top) level with the line `row` it opened from; up from the row if it
+    doesn't fit below it, its last line (`last_row` points from its bottom)
+    level with the row; left of the menu if it doesn't fit on the right; kept
+    on `screen`.
+    """
     w, h = size
     x, y = parent.right, row.y - first_row
     if screen is not None:
@@ -360,11 +393,12 @@ def place(
     pointer: tuple[float, float],
     screen: Rect | None,
 ) -> tuple[float, float]:
-    """Where a popup of ``size`` goes (its top-left, screen coordinates,
-    y down): under the widget's bottom-left (over its top-left if it
-    doesn't fit under it and there's more room above: a bottom bar),
-    else at the pointer, kept on ``screen`` (the display's usable
-    area)."""
+    """Where a popup of `size` goes: its top-left, screen coordinates.
+
+    Y down: under the widget's bottom-left (over its top-left if it doesn't fit
+    under it and there's more room above: a bottom bar), else at the pointer,
+    kept on `screen` (the display's usable area).
+    """
     w, h = size
     x, y = (anchor.x, anchor.bottom) if anchor is not None else pointer
     if anchor and screen and opens_up(h, anchor, screen):
@@ -376,13 +410,18 @@ def place(
 
 
 def opens_up(h: float, anchor: Rect, screen: Rect) -> bool:
-    """Whether a popup ``h`` tall opens up from ``anchor`` (a widget, on
-    ``screen``): it doesn't fit below it, and there's more room above."""
+    """Whether a popup `h` tall opens up from `anchor`.
+
+    `anchor` is a widget on `screen`: it doesn't fit below it, and there's more
+    room above.
+    """
     below = screen.bottom - anchor.bottom
     return h > below and anchor.y - screen.y > below
 
 
 def has_checks(entries: Sequence[Entry]) -> bool:
-    """Whether any item is checked (a style may keep room for the mark
-    only then)."""
+    """Whether any item is checked.
+
+    A style may keep room for the mark only then.
+    """
     return any(isinstance(e, Item) and e.checked for e in entries)

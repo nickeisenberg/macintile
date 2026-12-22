@@ -1,7 +1,8 @@
-"""The desktop picture of each display (``Screen(wallpaper=...)``).
+"""The desktop picture of each display (`Screen(wallpaper=...)`).
 
 macOS keeps one picture per display and Space: this sets the one of the
-Space each display shows now."""
+Space each display shows now.
+"""
 
 from __future__ import annotations
 
@@ -32,9 +33,11 @@ MODES = {
 
 
 def set_wallpaper(screen: NSScreen, path: str, mode: str) -> None:
-    """Show the picture at ``path`` on ``screen``, scaled by ``mode`` (a
-    ``MODES`` key). Set each time: macOS reports the new picture only a
-    moment later, so asking first could skip a change."""
+    """Show the picture at `path` on `screen`, scaled by `mode`.
+
+    `mode` is a `MODES` key. Set each time: macOS reports the new picture only
+    a moment later, so asking first could skip a change.
+    """
     workspace = NSWorkspace.sharedWorkspace()
     url = NSURL.fileURLWithPath_(path)
     scaling, clipping = MODES[mode]

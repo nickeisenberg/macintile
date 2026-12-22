@@ -16,10 +16,10 @@ FLOATING_SUBROLES = {"AXDialog", "AXFloatingWindow", "AXSystemDialog"}
 
 
 def classify(win: Any, float_rules: Iterable[Match]) -> Kind | None:
-    """``"tile"``, ``"float"``, or None to leave the window alone.
+    """`"tile"`, `"float"`, or None to leave the window alone.
 
-    ``win`` has ``role``, ``subrole``, ``minimized``, ``fullscreen``,
-    ``resizable`` and what :meth:`Match.compare` reads.
+    `win` has `role`, `subrole`, `minimized`, `fullscreen`,
+    `resizable` and what :meth:`Match.compare` reads.
     """
     if win.role != WINDOW_ROLE or win.minimized or win.fullscreen:
         return None
@@ -34,5 +34,5 @@ def classify(win: Any, float_rules: Iterable[Match]) -> Kind | None:
 
 
 def wants_center(win: Any, float_rules: Iterable[Match]) -> bool:
-    """True if a float rule with ``center=True`` matches ``win``."""
+    """True if a float rule with `center=True` matches `win`."""
     return any(rule.center and rule.compare(win) for rule in float_rules)

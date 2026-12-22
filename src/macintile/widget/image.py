@@ -10,8 +10,7 @@ from macintile.widget.base import Context, Icon, Piece, Widget, default_size
 
 
 def size_option(widget: str, option: str, value: object) -> float | None:
-    """A picture's size option (None: not set), checked as the config
-    loads."""
+    """A picture's size option (None: not set), checked as the config loads."""
     if value is None:
         return None
     if (

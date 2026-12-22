@@ -1,6 +1,8 @@
-"""Following apps and their windows: which apps run (NSWorkspace) and what
-their windows do (AX observers). Reports the windows to manage and to
-forget; knows nothing of groups or layouts."""
+"""Following apps and their windows.
+
+Which apps run (NSWorkspace) and what their windows do (AX observers). Reports
+the windows to manage and to forget; knows nothing of groups or layouts.
+"""
 
 from __future__ import annotations
 
@@ -42,7 +44,7 @@ class _App:
 
 
 def _retry_delay(attempt: int) -> float:
-    """How long to wait after the failed ``attempt`` (from 0)."""
+    """How long to wait after the failed `attempt` (from 0)."""
     for delay, times in RETRIES:
         if attempt < times:
             return delay
@@ -148,8 +150,10 @@ class AppTracker:
         self._attach(running, initial, 0)
 
     def _attach(self, running: Any, initial: bool, attempt: int) -> None:
-        """Observe an app, retrying while it is still launching: however
-        long that takes, or its windows would never be managed."""
+        """Observe an app, retrying while it is still launching.
+
+        However long that takes, or its windows would never be managed.
+        """
         if not self._running:
             return
         pid = running.processIdentifier()
