@@ -41,9 +41,11 @@ class Screen:
         return None
 
     def next_group(self) -> None:
+        """Show the next group that belongs on this screen, wrapping."""
         self.wm.cycle_group(self, 1)
 
     def prev_group(self) -> None:
+        """Show the previous group that belongs on this screen, wrapping."""
         self.wm.cycle_group(self, -1)
 
     def __repr__(self) -> str:
