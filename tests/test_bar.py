@@ -1847,3 +1847,11 @@ def test_show_popup_takes_a_function_and_binds_its_lines(monkeypatch):
     ((terminal,),) = shown
     terminal.action()
     assert ran == ["term", "after"]
+
+
+def test_control_center_can_show_an_icon():
+    picture = widget.Symbol("switch.2", color="#000000", size=16)
+    (piece,) = widget.ControlCenter(picture).pieces(cast(Any, None))
+    assert piece.image is not None and piece.image.value == "switch.2"
+    (piece,) = widget.ControlCenter().pieces(cast(Any, None))
+    assert piece.text == "\u2630"

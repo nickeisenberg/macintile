@@ -15,6 +15,8 @@ macintile master branch:
       - the example configs start with the bar, then the rest, which is
         the same in each; `no_macintile_bar` is gone: it was the default
         config. The docs show how to split a config into files
+      - `ControlCenter`'s `text` can be a `Picture` or a `Text`, or a list of
+        them, as `AppleLogo`'s
 
 macintile 0.9.0, released 2026-12-21:
     * features

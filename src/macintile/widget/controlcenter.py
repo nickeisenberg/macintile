@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from macintile.popup import Entry, Item, Separator
-from macintile.widget.base import Context, Piece, Widget
+from macintile.widget.base import (
+    Context,
+    Label,
+    Piece,
+    Widget,
+    content_option,
+    default_size,
+    to_pieces,
+)
 
 
 class ControlCenter(Widget):
@@ -15,16 +24,19 @@ class ControlCenter(Widget):
     Sound, Displays, Focus, Battery, Control Center.
 
     Args:
-        text: What it shows.
+        text: What it shows: a `Label` (a string, a `Text` or a `Picture`) or
+            a list of them.
         **kwargs: The options every widget takes: see `Widget`.
     """
 
-    def __init__(self, text: str = "\u2630", **kwargs: Any) -> None:
+    def __init__(
+        self, text: Label | Sequence[Label] = "\u2630", **kwargs: Any
+    ) -> None:
         super().__init__(**kwargs)
-        self.text = str(text)
+        self.text = content_option("ControlCenter", "text", text)
 
     def pieces(self, ctx: Context) -> list[Piece]:
-        return [Piece(self.text)]
+        return to_pieces(self.text, default_size(self))
 
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         if button == 1:
