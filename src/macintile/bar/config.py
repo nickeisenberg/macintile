@@ -36,12 +36,19 @@ POSITIONS = ("top", "bottom")  # where a Screen's bars go
 
 
 class Bar:
-    """`widgets` left to right.
+    """A bar of widgets, like qtile's `Bar`.
 
-    `size`: the height in points; `background`: its colour (`"#rrggbb"`,
-    `"#rgb"` or `"#rrggbbaa"`); `margin`: points it floats off the display's
-    edges; `radius`: its corners' rounding; `border`, `border_width` (1 with a
-    `border`): its outline.
+    Example:
+        `bar.Bar([widget.GroupBox(), widget.Spacer(), widget.Clock()], 24)`
+
+    Args:
+        widgets: The widgets, left to right.
+        size: The height in points.
+        background: Its colour: `"#rrggbb"`, `"#rgb"` or `"#rrggbbaa"`.
+        margin: Points it floats off the display's edges.
+        radius: How round its corners are, in points.
+        border: The colour of its outline. None: none.
+        border_width: Its outline's width in points. None: 1 with a `border`.
     """
 
     def __init__(

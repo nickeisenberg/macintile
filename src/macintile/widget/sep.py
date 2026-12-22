@@ -8,10 +8,13 @@ from macintile.widget.base import Context, Piece, Widget
 
 
 class Sep(Widget):
-    """A vertical line between widgets.
+    """A vertical line between widgets, in the widget's `foreground`.
 
-    `linewidth` points wide, `size_percent` of the bar's height, in
-    `foreground`, with `padding` points of room either side.
+    Args:
+        linewidth: Points wide.
+        size_percent: How tall, in percent of the bar's height.
+        padding: Points of room either side.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(

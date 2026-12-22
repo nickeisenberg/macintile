@@ -19,10 +19,18 @@ WALLPAPER_MODES = ("fill", "fit", "stretch", "center")
 
 
 class Key:
-    """A hotkey: `Key(["mod1", "control"], "h", lazy.layout.left())`.
+    """A hotkey, which the focused app never sees.
 
-    Modifiers: `mod1`/`alt`/`option`, `mod4`/`cmd`/`super`,
-    `control`/`ctrl`, `shift`.
+    Example:
+        `Key(["mod1", "control"], "h", lazy.layout.left())`
+
+    Args:
+        modifiers: Any of `mod1` (also `alt`, `option`), `mod4` (`cmd`,
+            `super`), `control` (`ctrl`) and `shift`.
+        key: The key: a letter, a digit, `Return`, `Tab`, `space`, ...
+        *commands: What it runs: lazy commands, or functions given the window
+            manager.
+        desc: What it does, for a list of the keys.
     """
 
     def __init__(
@@ -43,10 +51,16 @@ class Key:
 
 @dataclass
 class Group:
-    """A workspace.
+    """A workspace, as qtile's `Group`.
 
-    `screen_affinity` pins it to a monitor (0 = primary). `matches`: new
-    windows matching any of these open in this group.
+    Args:
+        name: Its name, which commands use: `lazy.group["3"]`.
+        label: What the bar and the indicator show. None: the name.
+        screen_affinity: The display it belongs on: 0 is the main one. None:
+            any.
+        layout: The name of the layout it starts in, e.g. `"monadtall"`.
+            None: the first in `layouts`.
+        matches: New windows matching any of these open in this group.
     """
 
     name: str
@@ -63,13 +77,20 @@ class Group:
 
 @dataclass
 class Match:
-    """Matches windows, e.g. for ``float_rules``. Strings match exactly,
-    compiled regexes with ``search``, ``func`` is called with the window
-    (one that raises doesn't match; the error is logged once). All given
-    fields must match.
+    """Matches windows, e.g. for `float_rules`.
 
-    ``center``: in ``float_rules``, a new window this rule floats is
-    centred on its screen, keeping its own size. Not used for matching."""
+    All the fields given must match. Strings match exactly; compiled regexes
+    with `search`.
+
+    Args:
+        app: The app's name, e.g. "Calculator".
+        bundle_id: The app's bundle id, e.g. "com.apple.calculator".
+        title: The window's title.
+        func: Called with the window; True matches. One that raises doesn't
+            match, and the error is logged once.
+        center: In `float_rules`, a new window this rule floats is centred on
+            its screen, keeping its own size. Not used for matching.
+    """
 
     app: str | re.Pattern[str] | None = None
     bundle_id: str | re.Pattern[str] | None = None
@@ -111,18 +132,19 @@ class Match:
 
 
 class Screen:
-    """A display's bar, like qtile's `Screen`.
+    """A display's bars and wallpaper, like qtile's `Screen`.
 
-    `screens[0]` is the main display, the others follow left to right. `top`,
-    `bottom`: its bars, or None for none. Displays without an entry in
-    `screens` get no bar.
+    `screens[0]` in the config is the main display, the others follow left
+    to right. Displays without an entry get no bar.
 
-    `wallpaper`: a picture's path (`~` allowed; a relative one is
-    from the config's folder) for the display's
-    desktop, set as the config loads (None: left as it is);
-    `wallpaper_mode`: how it fills the display, as System Settings
-    offers: "fill" (cropped to cover it), "fit", "stretch" or
-    "center".
+    Args:
+        top: The bar at its top. None: none.
+        bottom: The bar at its bottom. None: none.
+        wallpaper: A picture for the display's desktop, set as the config
+            loads. `~` is expanded; a relative path is from the config's
+            folder. None: left as it is.
+        wallpaper_mode: How it fills the display, as System Settings offers:
+            "fill" (cropped to cover it), "fit", "stretch" or "center".
     """
 
     def __init__(
@@ -162,18 +184,23 @@ class ScreenIndicator:
     """How the menu bar indicator shows each screen's groups and layout.
 
     `1 (2) 3 4 5 6  columns` by default. Set `screen_indicator = None` in the
-    config for no indicator.
+    config for no indicator. Colours are `"#rrggbb"`, `"#rgb"` or
+    `"#rrggbbaa"`.
 
-    `current`: the group on the screen, `{}` is its label;
-    `focused`: the group on the focused screen (with more than one
-    display), `focused_color` its colour, with one display too (None: as
-    the other groups);
-    `other`: the other groups; `separator`: between groups;
-    `hide_empty`: leave out groups with no windows (never the one on the
-    screen); `show_layout`, `layout_format`: the screen's layout name;
-    `active` / `inactive`: the colour of groups with / without windows
-    and `layout_color`: the layout name's (`"#rrggbb"`, `"#rgb"` or
-    `"#rrggbbaa"`).
+    Args:
+        current: The group on the screen; `{}` is its label.
+        focused: The group on the focused screen, with more than one display.
+        other: The other groups.
+        separator: Between groups.
+        hide_empty: Leave out groups with no windows; never the one on the
+            screen.
+        show_layout: Show the screen's layout name.
+        layout_format: How the layout name is shown; `{}` is the name.
+        active: The colour of groups with windows.
+        inactive: The colour of groups without windows.
+        layout_color: The colour of the layout name.
+        focused_color: The colour of the focused screen's group, with one
+            display too. None: as the other groups.
     """
 
     def __init__(

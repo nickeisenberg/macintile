@@ -7,6 +7,24 @@ from macintile.layout.base import Layout, Placement, Win
 
 
 class Floating(Layout):
+    """Windows stay where they are put, as qtile's `Floating`.
+
+    Its border options also give floating windows' border in any group with a
+    Floating layout.
+
+    Args:
+        border_width: The focused window's border width in points. 0: none.
+        border_focus: The focused window's border colour, `"#rrggbb"`; a list
+            gives its first colour.
+        border_radius: How round the border's corners are. None: each
+            window's own, as macOS rounds it.
+        border_normal: Accepted so a qtile config loads; not drawn.
+        border_focus_stack: Accepted so a qtile config loads; not drawn.
+        border_normal_stack: Accepted so a qtile config loads; not drawn.
+        single_border_width: Accepted so a qtile config loads; not drawn.
+        border_on_single: Accepted so a qtile config loads; not drawn.
+    """
+
     def __init__(
         self,
         *,
@@ -20,11 +38,6 @@ class Floating(Layout):
         single_border_width: float | None = None,
         border_on_single: bool | None = None,
     ) -> None:
-        """Set up the layout.
-
-        The border options also give floating windows' border in any group with
-        a Floating layout (see `Layout`).
-        """
         super().__init__(
             border_width=border_width,
             border_focus=border_focus,

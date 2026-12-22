@@ -65,17 +65,27 @@ ICON_ROOM = 4.0  # points above and below an icon, in its line
 
 @dataclass(frozen=True)
 class RetroStyle(DrawnStyle):
-    """Menus like an old desktop's.
+    """Menus like an old desktop's: classic Mac OS or Windows 95.
 
-    `theme` "mac" (classic Mac OS) or "win95". Each colour, and the font,
-    defaults to the theme's; set one to change it: `foreground`, `background`,
-    `dim` (headings), `highlight` (the selected line), `highlight_text` (its
-    text), `border`, `font`, `fontsize`.
+    Each colour, and the font, defaults to the theme's; set one to change it.
 
-    `icon_size`: points square of a line's `icon`; two numbers,
-    `(32, 16)`, for the menu itself and its submenus (Windows 95's
-    Start menu: large icons, small ones in Programs). Lines line up
-    whether or not they have an icon, and grow to fit it.
+    Example:
+        `RetroStyle(theme="win95", icon_size=(32, 16))`
+
+    Args:
+        theme: "mac" (classic Mac OS) or "win95".
+        font: The font. None: the theme's.
+        fontsize: Points.
+        foreground: The text colour. None: the theme's.
+        background: The background colour. None: the theme's.
+        dim: The colour of headings. None: the theme's.
+        highlight: The selected line's colour. None: the theme's.
+        highlight_text: The selected line's text colour. None: the theme's.
+        border: The border's colour. None: the theme's.
+        icon_size: Points square of a line's `icon`. Two numbers, `(32, 16)`,
+            are for the menu itself and its submenus (Windows 95's Start
+            menu: large icons, small ones in Programs). Lines line up whether
+            or not they have an icon, and grow to fit it.
     """
 
     theme: str = "mac"

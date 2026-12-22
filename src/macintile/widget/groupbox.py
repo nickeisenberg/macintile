@@ -17,24 +17,27 @@ from macintile.widget.base import (
 
 
 class GroupBox(Widget):
-    """Each group's label.
+    """Each group's label; clicking one shows that group.
 
-    Groups with windows are drawn in `active`, empty ones in `inactive`. The
-    group shown on this bar's screen is highlighted in
-    `this_current_screen_border` when that screen has focus, else
-    `this_screen_border`; one shown on another screen, in
-    `other_screen_border`.
+    A clicked group shows on its own screen, else on this bar's.
 
-    `highlight_method`: `"text"` colours the label, `"block"` fills
-    behind it (the label then in `block_highlight_text_color`, None: as
-    it would be).
-
-    `visible_groups`: the names of the groups to show; None: those that
-    belong on this screen (shown on it, or pinned to it by
-    `screen_affinity`; groups without one belong on the main display).
-    `hide_unused`: leave out empty groups not shown anywhere.
-    `spacing`: room around each label, in points. Clicking a label shows
-    that group (on its own screen, else this bar's).
+    Args:
+        active: The colour of groups with windows.
+        inactive: The colour of empty groups.
+        this_current_screen_border: The highlight of the group shown on this
+            bar's screen, while that screen has focus.
+        this_screen_border: The same while the screen doesn't have focus.
+        other_screen_border: The highlight of a group shown on another screen.
+        highlight_method: `"text"` colours the label, `"block"` fills behind
+            it.
+        block_highlight_text_color: With `"block"`, the colour of the
+            highlighted label. None: as it would be.
+        visible_groups: The names of the groups to show. None: those that
+            belong on this screen (shown on it, or pinned to it by
+            `screen_affinity`; groups without one belong on the main display).
+        hide_unused: Leave out empty groups not shown anywhere.
+        spacing: Room around each label, in points.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(

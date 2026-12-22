@@ -12,10 +12,12 @@ class WindowName(Widget):
 
     It takes the bar's free room, and is cut short with "…" to fit.
 
-    `fmt`: `"{}"` / `{name}` is the title, `{app}` the app's
-    name; `empty_text`: shown when the group has no window;
-    `for_current_screen`: show the focused screen's window on every
-    bar.
+    Args:
+        fmt: What it shows: `"{}"` or `{name}` is the title, `{app}` the app's
+            name.
+        empty_text: Shown when the group has no window.
+        for_current_screen: Show the focused screen's window on every bar.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     stretch = True

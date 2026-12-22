@@ -33,26 +33,34 @@ def use_backend(backend: Any) -> None:
 
 
 class Battery(Widget):
-    """The battery, every ``update_interval`` seconds, shown as
-    ``format`` says, with these fields:
+    """The battery's charge and state.
 
-    - ``{char}``: what the battery is doing, one of four: ``charge_char``
-      while charging, ``discharge_char`` on battery, ``full_char`` full
-      on power, ``not_charging_char`` on power but not charging (held,
-      e.g. at 80%)
-    - ``{icon}``: how full it is: the one of ``icons`` (lowest first)
-      for the charge; ``thresholds`` says where each but the first
-      starts (``[0.1]``: two icons, the first below 10%), None: equal
-      slices; "" without ``icons``
-    - ``{percent}``: the charge as 0..1 (``{percent:2.0%}`` shows "80%")
-    - ``{hour}``, ``{min}``: the time to empty (to full while charging;
-      0:00 when macOS doesn't know yet)
+    Shows nothing on a Mac without a battery. A click opens a menu under it:
+    the charge, the power source, the time left, and the Battery settings.
 
-    Each ``*_char`` and each of ``icons`` is a ``Label``: a string, a
-    ``Text`` (its own colours) or a ``Picture``, drawn where its field
-    is. Shows nothing on a Mac without a battery. A click opens a menu
-    under it: the charge, the power source, the time left, and the
-    Battery settings."""
+    Args:
+        format: What it shows. Its fields:
+
+            - `{char}`: what the battery is doing, one of the four `*_char`
+              options.
+            - `{icon}`: how full it is: the one of `icons` for the charge;
+              "" without `icons`.
+            - `{percent}`: the charge as 0..1; `{percent:2.0%}` shows "80%".
+            - `{hour}`, `{min}`: the time to empty, or to full while
+              charging; 0:00 when macOS doesn't know yet.
+        charge_char: `{char}` while charging.
+        discharge_char: `{char}` on battery.
+        full_char: `{char}` when full, on power.
+        not_charging_char: `{char}` on power but not charging (held, e.g. at
+            80%).
+        icons: `{icon}` by the charge, lowest first. Each `*_char` and each of
+            `icons` is a `Label`: a string, a `Text` or a `Picture`, drawn
+            where its field is.
+        thresholds: Where each of `icons` but the first starts, 0..1: `[0.1]`
+            with two icons shows the first below 10%. None: equal slices.
+        update_interval: Seconds between updates.
+        **kwargs: The options every widget takes: see `Widget`.
+    """
 
     def __init__(
         self,

@@ -95,10 +95,10 @@ def selectable(entry: Entry) -> bool:
 
 @dataclass(frozen=True)
 class PopupStyle:
-    """What every popup style is.
+    """The base of every popup style.
 
-    Styles are frozen dataclasses: `style.replace(foreground=...)` makes a
-    changed copy.
+    A widget's `popup` option takes one. Styles are frozen dataclasses:
+    `style.replace(foreground=...)` makes a changed copy.
     """
 
     def replace(self, **changes: Any) -> Any:

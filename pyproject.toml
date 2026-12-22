@@ -71,6 +71,8 @@ ban-relative-imports = "all"
 # docstrings: the package's own; tests and stubs aren't documented
 "tests/**" = ["D"]
 "typings/**" = ["D"]
+# configs to copy, not the package's code
+"config_examples/**" = ["D"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

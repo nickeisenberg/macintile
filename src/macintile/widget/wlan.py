@@ -45,20 +45,29 @@ def quality(rssi: int) -> float:
 
 
 class Wlan(Widget):
-    """The Wi-Fi state, every ``update_interval`` seconds, shown as
-    ``format`` says: ``{essid}`` the network's name, ``{percent}`` the
-    signal as 0..1 (``{percent:2.0%}`` shows "80%"), ``{rssi}`` the
-    signal in dBm, ``{icon}`` the one of ``icons`` (weakest first) for
-    the signal (``thresholds``: where each but the first starts; None:
-    equal slices; "" without ``icons``). The name needs Location
-    Services permission for macintile (macOS 14 and later); without it
-    ``{essid}`` is empty. ``disconnected_message``: shown when not
-    joined to a network; ``off_message``: when Wi-Fi is off. Each of
-    ``icons`` and the messages is a ``Label``: a string, a ``Text`` or a
-    ``Picture``. ``interface``: e.g. "en0"; None: the default one. A
-    click opens a menu under it: Wi-Fi on or off, the network, its
-    signal, IP address and router, and the Wi-Fi settings (where other
-    networks are joined)."""
+    """The Wi-Fi state.
+
+    A click opens a menu under it: Wi-Fi on or off, the network, its signal,
+    IP address and router, and the Wi-Fi settings (where other networks are
+    joined).
+
+    Args:
+        format: What it shows. Its fields: `{essid}`, the network's name;
+            `{percent}`, the signal as 0..1 (`{percent:2.0%}` shows "80%");
+            `{rssi}`, the signal in dBm; `{icon}`, the one of `icons` for the
+            signal ("" without `icons`). The name needs Location Services
+            permission for macintile (macOS 14 and later); without it
+            `{essid}` is empty.
+        icons: `{icon}` by the signal, weakest first. Each is a `Label`: a
+            string, a `Text` or a `Picture`.
+        thresholds: Where each of `icons` but the first starts, 0..1. None:
+            equal slices.
+        disconnected_message: Shown when not joined to a network: a `Label`.
+        off_message: Shown when Wi-Fi is off: a `Label`.
+        interface: The Wi-Fi interface, e.g. "en0". None: the default one.
+        update_interval: Seconds between updates.
+        **kwargs: The options every widget takes: see `Widget`.
+    """
 
     def __init__(
         self,

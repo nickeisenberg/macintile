@@ -40,10 +40,16 @@ def screen_status(
     ind: ScreenIndicator = DEFAULT,
     focused: Screen | None = None,
 ) -> list[Segment]:
-    """`focused`.
+    """The indicator's text for `screen`, as coloured segments.
 
-    The screen with focus; its group is drawn in `ind.focused_color`, and with
-    more than one screen as `ind.focused`.
+    Args:
+        screen: The screen it is for.
+        screens: Every screen.
+        groups: Every group.
+        ind: How it looks.
+        focused: The screen with focus; its group is drawn in
+            `ind.focused_color`, and with more than one screen as
+            `ind.focused`.
     """
     is_focused = screen is focused
     out: list[Segment] = []

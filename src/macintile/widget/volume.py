@@ -34,16 +34,26 @@ def use_backend(backend: Any) -> None:
 
 
 class Volume(Widget):
-    """The output volume, every ``update_interval`` seconds, shown as
-    ``format`` says: ``{percent}`` the volume as 0..1 (``{percent:2.0%}``
-    shows "40%"), ``{icon}`` the one of ``icons`` (quietest first) for
-    the volume (``thresholds``: where each but the first starts; None:
-    equal slices; "" without ``icons``); ``mute_message`` in its place
-    while muted. (qtile's ``emoji_list`` puts the muted icon first; here
-    it is ``mute_message``.) Each of ``icons`` and ``mute_message`` is a
-    ``Label``: a string, a ``Text`` or a ``Picture``. Shows nothing for
-    an output without a volume. A click opens a menu under it: a volume
-    slider, mute, the outputs to play through, and the Sound settings."""
+    """The output volume.
+
+    Shows nothing for an output without a volume. A click opens a menu under
+    it: a volume slider, mute, the outputs to play through, and the Sound
+    settings.
+
+    Args:
+        format: What it shows. Its fields: `{percent}`, the volume as 0..1
+            (`{percent:2.0%}` shows "40%"), and `{icon}`, the one of `icons`
+            for the volume ("" without `icons`).
+        icons: `{icon}` by the volume, quietest first. Each is a `Label`: a
+            string, a `Text` or a `Picture`.
+        thresholds: Where each of `icons` but the first starts, 0..1. None:
+            equal slices.
+        mute_message: Shown in place of `format` while muted: a `Label`.
+            (qtile's `emoji_list` puts the muted icon first; here it is
+            `mute_message`.)
+        update_interval: Seconds between updates.
+        **kwargs: The options every widget takes: see `Widget`.
+    """
 
     def __init__(
         self,

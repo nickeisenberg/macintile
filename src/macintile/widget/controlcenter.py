@@ -12,7 +12,11 @@ class ControlCenter(Widget):
     """A system menu.
 
     A click opens a menu under it of System Settings pages: Wi-Fi, Bluetooth,
-    Sound, Displays, Focus, Battery, Control Center. `text`: what it shows.
+    Sound, Displays, Focus, Battery, Control Center.
+
+    Args:
+        text: What it shows.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(self, text: str = "\u2630", **kwargs: Any) -> None:

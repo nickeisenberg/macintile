@@ -37,6 +37,33 @@ NewClientPosition = Literal["after_current", "before_current", "top", "bottom"]
 
 
 class MonadTall(Layout):
+    """A main window and a column of secondary ones, as qtile's `MonadTall`.
+
+    Args:
+        margin: The gap around each window: a number, or
+            `[top, right, bottom, left]`.
+        single_margin: The gap when there is one window. None: `margin`.
+        ratio: The main window's share of the width.
+        min_ratio: The smallest `ratio` may get.
+        max_ratio: The largest `ratio` may get.
+        change_ratio: How much `grow_main` and `shrink_main` change `ratio`.
+        change_size: How much `grow` and `shrink` resize a secondary window,
+            in points.
+        min_secondary_size: How small a secondary window may get, in points.
+        align: The main window's side: `MonadTall._left` or
+            `MonadTall._right`.
+        new_client_position: Where a new window goes: `"after_current"`,
+            `"before_current"`, `"top"` (it becomes the main one) or
+            `"bottom"`.
+        border_width: The focused window's border width in points. 0: none.
+        border_focus: The focused window's border colour, `"#rrggbb"`; a list
+            gives its first colour.
+        border_radius: How round the border's corners are. None: each
+            window's own, as macOS rounds it.
+        border_normal: Accepted so a qtile config loads; not drawn.
+        single_border_width: Accepted so a qtile config loads; not drawn.
+    """
+
     _left = LEFT
     _right = RIGHT
 
@@ -60,18 +87,6 @@ class MonadTall(Layout):
         border_normal: str | list[str] | None = None,
         single_border_width: float | None = None,
     ) -> None:
-        """`margin`.
-
-        The gap around each window; `single_margin`: the gap when there is one
-        window (default: `margin`). `ratio`: the main window's share of the
-        width, kept within `min_ratio` and `max_ratio`, changed by
-        `change_ratio`. `change_size` and `min_secondary_size`: in points, how
-        much `grow`/`shrink` resize a secondary window and how small one may
-        get. `align`: the main window's side, `MonadTall._left` or `._right`.
-        `new_client_position`: where a new window goes, `"after_current"`,
-        `"before_current"`, `"top"` (it becomes the main one) or `"bottom"`.
-        Borders: see `Layout`.
-        """
         super().__init__(
             border_width=border_width,
             border_focus=border_focus,

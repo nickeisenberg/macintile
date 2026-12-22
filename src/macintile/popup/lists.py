@@ -72,11 +72,18 @@ def AppleMenu() -> Lines:
 
 
 def Applications(*folders: str, icon: Icons | None = None) -> Lines:
-    """Your apps, by name.
+    """Your apps, by name; picking one opens it.
 
-    Each folder of them a submenu (Utilities, ...), first. `folders`: where
-    they are (None given: /Applications, the system's apps and ~/Applications,
-    together). Picking an app opens it.
+    Each folder of them (Utilities, ...) is a submenu, first.
+
+    Args:
+        *folders: Where the apps are. None given: /Applications, the system's
+            apps and ~/Applications, together.
+        icon: Changes the lines' icons, Finder's by default: a table
+            (`{"folder": ..., "Terminal": ..., ".txt": ..., "*": ...}`: every
+            folder; by name, an app's without `.app`; by file type; everything
+            else) or a function given each path that returns a picture (None:
+            the usual icon). See the module's docstring.
     """
     folders = folders or (
         "/Applications",
@@ -114,10 +121,17 @@ def Applications(*folders: str, icon: Icons | None = None) -> Lines:
 
 
 def Folder(path: str, *, icon: Icons | None = None) -> Lines:
-    """A folder's files.
+    """A folder's files; picking one opens it, as a double-click in Finder.
 
-    Its folders first, each a submenu of its own; picking a file opens it, as a
-    double-click in Finder.
+    Its folders come first, each a submenu of its own.
+
+    Args:
+        path: The folder. `~` is expanded.
+        icon: Changes the lines' icons, Finder's by default: a table
+            (`{"folder": ..., "Terminal": ..., ".txt": ..., "*": ...}`: every
+            folder; by name, an app's without `.app`; by file type; everything
+            else) or a function given each path that returns a picture (None:
+            the usual icon). See the module's docstring.
     """
     _check_icons("Folder", icon)
 
@@ -147,10 +161,17 @@ def Folder(path: str, *, icon: Icons | None = None) -> Lines:
 def RecentItems(
     kind: str = "applications", *, icon: Icons | None = None
 ) -> Lines:
-    """The recent `kind` macOS keeps, newest first.
+    """The recent apps or documents macOS keeps, newest first.
 
-    `kind` is "applications" or "documents", as the Apple menu's Recent Items
-    lists them. Picking one opens it.
+    As the Apple menu's Recent Items lists them. Picking one opens it.
+
+    Args:
+        kind: "applications" or "documents".
+        icon: Changes the lines' icons, Finder's by default: a table
+            (`{"folder": ..., "Terminal": ..., ".txt": ..., "*": ...}`: every
+            folder; by name, an app's without `.app`; by file type; everything
+            else) or a function given each path that returns a picture (None:
+            the usual icon). See the module's docstring.
     """
     kinds = {"applications": "Applications", "documents": "Documents"}
     if kind not in kinds:
@@ -177,12 +198,20 @@ def RecentFiles(
     days: float = 7,
     icon: Icons | None = None,
 ) -> Lines:
-    """The files you changed lately, newest first.
+    """The files you changed lately, newest first; picking one opens it.
 
-    `count` of them, changed in the last `days` days, in `folders` (None given:
-    your home folder), by Spotlight. Edits from any app count, a terminal's
-    too; hidden files, ~/Library and what is inside packages (a Photos library)
-    don't. Picking one opens it.
+    Found by Spotlight. Edits from any app count, a terminal's too; hidden
+    files, ~/Library and what is inside packages (a Photos library) don't.
+
+    Args:
+        *folders: Where to look. None given: your home folder.
+        count: How many to list.
+        days: How far back, in days.
+        icon: Changes the lines' icons, Finder's by default: a table
+            (`{"folder": ..., "Terminal": ..., ".txt": ..., "*": ...}`: every
+            folder; by name, an app's without `.app`; by file type; everything
+            else) or a function given each path that returns a picture (None:
+            the usual icon). See the module's docstring.
     """
     folders = folders or ("~",)
     if isinstance(count, bool) or not isinstance(count, int) or count < 1:
@@ -208,11 +237,14 @@ def RecentFiles(
 
 
 def Windows(*, icon: Icons | None = None) -> Lines:
-    """The open windows, by group.
+    """The open windows, by group; picking one shows its group and focuses it.
 
     A greyed heading for each group that has any, then its windows, each with
-    its app's icon. Picking one shows its group and focuses it. `icon`'s table
-    is by app name.
+    its app's icon.
+
+    Args:
+        icon: Changes the icons, as for `Applications`; the table is by app
+            name.
     """
     _check_icons("Windows", icon)
 

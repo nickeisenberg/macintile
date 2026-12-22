@@ -17,10 +17,12 @@ from macintile.widget.base import (
 
 
 class TextBox(Widget):
-    """Fixed text.
+    """Fixed text; give it `mouse_callbacks` to make a button.
 
-    A `Label` (a string, a `Text` or a `Picture`) or a list of them. Give it a
-    `mouse_callbacks` to make it a button.
+    Args:
+        text: What it shows: a `Label` (a string, a `Text` or a `Picture`) or
+            a list of them.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(

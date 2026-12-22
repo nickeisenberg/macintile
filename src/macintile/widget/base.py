@@ -82,11 +82,17 @@ class Piece(NamedTuple):
 
 
 class Text:
-    """Text with its own colours, for a function to return to the bar
-    (``GenPollText``): ``Text("online", color="#7ec27e")``. ``color`` None:
-    the widget's foreground; ``background`` None: none of its own.
-    Colours are ``"#rrggbb"``, ``"#rgb"`` or ``"#rrggbbaa"``; a bad one
-    fails here, where the Text is made."""
+    """Text with its own colours, wherever a widget shows a `Label`.
+
+    A function can return it to the bar (`GenPollText`):
+    `Text("online", color="#7ec27e")`. Colours are `"#rrggbb"`, `"#rgb"` or
+    `"#rrggbbaa"`; a bad one fails here, where the Text is made.
+
+    Args:
+        text: The text.
+        color: Its colour. None: the widget's `foreground`.
+        background: Its background colour. None: none of its own.
+    """
 
     def __init__(
         self,
@@ -116,15 +122,23 @@ class Text:
 
 
 class Picture:
-    """An image file, shown wherever a widget shows text (a ``Label``),
-    and as a menu line's ``icon``: ``Picture("~/icons/battery.png",
-    size=20)``; a relative path is from the config's folder. ``size``:
-    points square (None: a bit taller than the widget's text; in a menu,
-    the style's ``icon_size``); ``alpha``: how opaque, 0..1;
-    ``pixelated``: scaled without smoothing, so pixel art (old icons)
-    stays sharp. A bad one fails here, where the Picture is made.
+    """An image file, shown wherever a widget shows a `Label`.
 
-    ``AppIcon``, ``FileIcon`` and ``Symbol`` are pictures too."""
+    Also a menu line's `icon`. A bad one fails here, where the Picture is
+    made. `AppIcon`, `FileIcon` and `Symbol` are pictures too.
+
+    Example:
+        `Picture("~/icons/battery.png", size=20)`
+
+    Args:
+        path: The image file: png, icns, pdf, svg, ... `~` is expanded; a
+            relative path is from the config's folder.
+        size: Points square. None: a bit taller than the widget's text; in a
+            menu, the style's `icon_size`.
+        alpha: How opaque, 0..1.
+        pixelated: Scale it without smoothing, so pixel art (old icons) stays
+            sharp.
+    """
 
     kind = "file"  # the Icon kind it draws as
 
@@ -206,10 +220,17 @@ class Picture:
 
 
 class AppIcon(Picture):
-    """An app's own icon.
+    """An app's own icon, as a `Picture`.
 
-    `AppIcon("Safari")`, by its name, bundle id ("com.apple.Safari") or path
-    ("/Applications/Safari.app").
+    Example:
+        `AppIcon("Safari")`
+
+    Args:
+        app: The app: its name, bundle id ("com.apple.Safari") or path
+            ("/Applications/Safari.app").
+        size: Points square, as `Picture`'s.
+        alpha: How opaque, 0..1.
+        pixelated: Scale it without smoothing.
     """
 
     kind = "app"
@@ -231,10 +252,18 @@ class AppIcon(Picture):
 
 
 class FileIcon(Picture):
-    """The icon Finder shows for a file or folder.
+    """The icon Finder shows for a file or folder, as a `Picture`.
 
-    `FileIcon("~/notes.txt")` (a document's icon by its type, a folder's, an
-    app's).
+    A document's icon by its type, a folder's, an app's.
+
+    Example:
+        `FileIcon("~/notes.txt")`
+
+    Args:
+        path: The file or folder. `~` is expanded.
+        size: Points square, as `Picture`'s.
+        alpha: How opaque, 0..1.
+        pixelated: Scale it without smoothing.
     """
 
     kind = "path"
@@ -251,8 +280,17 @@ class FileIcon(Picture):
 
 
 class Symbol(Picture):
-    """An SF Symbol by name, ``Symbol("wifi")``, in ``color`` (None:
-    black; "#rrggbb", "#rgb" or "#rrggbbaa")."""
+    """An SF Symbol, as a `Picture`.
+
+    Example:
+        `Symbol("wifi")`
+
+    Args:
+        name: The symbol's name, as the SF Symbols app shows it.
+        color: Its colour: "#rrggbb", "#rgb" or "#rrggbbaa". None: black.
+        size: Points square, as `Picture`'s.
+        alpha: How opaque, 0..1.
+    """
 
     kind = "symbol"
 
@@ -321,18 +359,25 @@ Callback = Callable[[Any], Any]  # a lazy command, or fn(wm)
 
 
 class Widget:
-    """Options every widget takes.
+    """The base of every widget: the options they all take.
 
-    `font`, `fontsize`, `foreground`, `background`, `padding`, `popup`,
-    `decorations` (unset ones come from `widget_defaults`) and
-    `mouse_callbacks`, e.g. `{"Button1": lazy.spawn("...")}` (Button1 left,
-    Button2 middle, Button3 right), which run in place of the widget's own
-    click.
+    Options left unset come from the config's `widget_defaults`, then from
+    these defaults.
 
-    `popup`: how the widget's popup menu looks, a style from
-    `macintile.popupstyle` (`TerminalStyle(...)`, ...); None: the
-    standard macOS menu. `decorations`: what is drawn behind it, from
-    `macintile.decoration` (`Pill(...)`, `Powerline(...)`).
+    Args:
+        font: A font name, e.g. "Menlo". None: the system font.
+        fontsize: Points. Default 13.
+        foreground: The text colour. Default "#ffffff".
+        background: The widget's background colour. None: the bar's.
+        padding: Points left and right of the widget's text. Default 6.
+        popup: How the widget's popup menu looks: a style from
+            `macintile.popupstyle`, e.g. `TerminalStyle(...)`. None: the
+            standard macOS menu.
+        decorations: What is drawn behind it, from `macintile.decoration`,
+            e.g. `[Pill(...)]`.
+        mouse_callbacks: What a click runs, in place of the widget's own,
+            e.g. `{"Button1": lazy.spawn("...")}`. Button1 is the left
+            button, Button2 the middle, Button3 the right.
     """
 
     stretch = False  # takes the bar's free room (WindowName, Spacer)

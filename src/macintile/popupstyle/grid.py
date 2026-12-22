@@ -164,7 +164,13 @@ class Grid:
 
 @dataclass(frozen=True)
 class GridStyle(DrawnStyle):
-    """A drawn style on a character grid; see the module's docstring."""
+    """A drawn style on a character grid; see the module's docstring.
+
+    Args:
+        font: A monospaced font.
+        fontsize: Points.
+        padding: Cells between the border and the text.
+    """
 
     font: str | None = "Menlo"
     fontsize: float = 13
@@ -318,19 +324,28 @@ class GridStyle(DrawnStyle):
 
 @dataclass(frozen=True)
 class TerminalStyle(GridStyle):
-    """A terminal look.
+    """A terminal look: a box-drawn border, a block cursor, `[████░░]` sliders.
 
-    A box-drawn border, a block cursor, `[████░░]` sliders.
+    Example:
+        `TerminalStyle(foreground="#c0caf5", background="#1a1b26")`
 
-    `foreground`: text; `background`; `dim`: headings; `highlight`:
-    the selected line's cursor; `cursor`: "block" (the line inverted),
-    "arrow" (a `>` before it) or "underline"; `border`: its colour;
-    `border_style`: "single", "double", "rounded", "heavy", "ascii" or
-    "none"; `check`: the mark before a checked item; `arrow`: the mark
-    after a line that opens a submenu; `bar`: a slider's
-    filled and empty characters; `slider_width`: its track, in cells;
-    `padding`: cells between the border and the text; `font` (a
-    monospaced one) and `fontsize`.
+    Args:
+        foreground: The text colour.
+        background: The background colour.
+        dim: The colour of headings.
+        highlight: The colour of the selected line's cursor.
+        cursor: How the selected line is shown: "block" (the line inverted),
+            "arrow" (a `>` before it) or "underline".
+        border: The border's colour.
+        border_style: "single", "double", "rounded", "heavy", "ascii" or
+            "none".
+        check: The mark before a checked item.
+        arrow: The mark after a line that opens a submenu.
+        bar: A slider's filled and empty characters.
+        slider_width: A slider's track, in cells.
+        font: A monospaced font.
+        fontsize: Points.
+        padding: Cells between the border and the text.
     """
 
     foreground: str = "#33ff66"
@@ -534,9 +549,27 @@ class TerminalStyle(GridStyle):
 
 @dataclass(frozen=True)
 class FlatStyle(TerminalStyle):
-    """A plain list, like dmenu or rofi.
+    """A plain list, like dmenu or rofi: no border, the selected line filled.
 
-    No border, the selected line filled. The options are `TerminalStyle`'s.
+    Its options are `TerminalStyle`'s, with other defaults.
+
+    Args:
+        foreground: The text colour.
+        background: The background colour.
+        dim: The colour of headings.
+        highlight: The colour of the selected line's cursor.
+        cursor: How the selected line is shown: "block" (the line inverted),
+            "arrow" (a `>` before it) or "underline".
+        border: The border's colour.
+        border_style: "single", "double", "rounded", "heavy", "ascii" or
+            "none".
+        check: The mark before a checked item.
+        arrow: The mark after a line that opens a submenu.
+        bar: A slider's filled and empty characters.
+        slider_width: A slider's track, in cells.
+        font: A monospaced font.
+        fontsize: Points.
+        padding: Cells between the border and the text.
     """
 
     foreground: str = "#c8c8d0"

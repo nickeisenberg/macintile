@@ -87,7 +87,7 @@ def run(args: argparse.Namespace) -> None:
 
 
 def _load_config(given: str | None) -> Config:
-    """The config.
+    """Load the config, or the default one in place of a broken one.
 
     A broken one is logged and shown in a notification, and the default config
     used in its place, like qtile: better than no window manager, and a reload

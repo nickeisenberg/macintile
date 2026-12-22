@@ -10,12 +10,14 @@ from macintile.widget.base import Widget
 class Spacer(Widget):
     """Empty room.
 
-    `length` None: all the free room (shared with the other stretching
-    widgets); a number: that many points.
-
     On a display with a camera notch (the menu bar hidden), the first
-    stretching Spacer is where the notch goes: the widgets before it go
-    left of the notch, the rest right of it.
+    stretching Spacer is where the notch goes: the widgets before it go left
+    of the notch, the rest right of it.
+
+    Args:
+        length: Points wide. None: all the free room, shared with the other
+            stretching widgets.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(self, length: float | None = None, **kwargs: Any) -> None:

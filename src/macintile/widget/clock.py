@@ -10,9 +10,13 @@ from macintile.widget.base import Context, Piece, Widget
 
 
 class Clock(Widget):
-    """The time, as `strftime` writes `format`.
+    """The time.
 
-    `"%H:%M"` by default, `"%a %d %b %H:%M"` for the date too.
+    Args:
+        format: How it is written, as `strftime` writes it: `"%H:%M"`, or
+            `"%a %d %b %H:%M"` for the date too.
+        update_interval: Seconds between updates.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(
