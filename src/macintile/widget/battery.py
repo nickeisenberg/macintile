@@ -28,6 +28,11 @@ _backend: Any = None
 
 
 def use_backend(backend: Any) -> None:
+    """Set where the widget reads its state from.
+
+    The bar sets the macOS one; the widget module itself imports no AppKit, so
+    tests can pass a fake.
+    """
     global _backend
     _backend = backend
 

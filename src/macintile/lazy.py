@@ -24,6 +24,13 @@ Selector = tuple[str, Any]
 
 
 class LazyCall:
+    """A command a key or click runs later: `lazy.window.kill()` makes one.
+
+    Called with the window manager, it follows the selectors (`window`,
+    `group["2"]`, ...) from it and runs the command on what they reach;
+    nothing to run it on, or no such command, does nothing.
+    """
+
     def __init__(
         self,
         selectors: tuple[Selector, ...],
@@ -72,6 +79,8 @@ class _LazyMethod:
 
 
 class _LazyGraph:
+    """The `lazy` object: each attribute a selector or a command."""
+
     def __init__(self, selectors: tuple[Selector, ...] = ()) -> None:
         self._selectors = selectors
 

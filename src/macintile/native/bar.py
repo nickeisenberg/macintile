@@ -242,6 +242,8 @@ class _BarPanel(NSPanel):
 
 
 class BarWindow:
+    """The window a bar is drawn in: borderless, on every Space."""
+
     def __init__(self, on_click: Callable[[float, int], None]) -> None:
         panel = _BarPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, 10, 10),
@@ -338,5 +340,6 @@ class BarWindow:
         self.view.setNeedsDisplay_(True)
 
     def close(self) -> None:
+        """Close the window for good."""
         self.view.on_click = None
         self.panel.orderOut_(None)

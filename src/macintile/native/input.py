@@ -22,6 +22,11 @@ Keymap = dict[tuple[int, int], Any]
 
 
 class HotkeyTap:
+    """The configured keys, caught before the focused app sees them.
+
+    Bound keys are swallowed; clicks are only reported (`on_click`).
+    """
+
     def __init__(
         self,
         keymap: Keymap,
@@ -35,6 +40,11 @@ class HotkeyTap:
         self._source: Any = None
 
     def start(self) -> bool:
+        """Start catching keys.
+
+        Returns:
+            False when macOS refused the event tap (no permission).
+        """
         self._tap = Quartz.CGEventTapCreate(
             Quartz.kCGSessionEventTap,
             Quartz.kCGHeadInsertEventTap,
@@ -55,6 +65,7 @@ class HotkeyTap:
         return True
 
     def stop(self) -> None:
+        """Stop catching keys."""
         if self._tap is not None:
             Quartz.CGEventTapEnable(self._tap, False)
             Quartz.CFRunLoopRemoveSource(

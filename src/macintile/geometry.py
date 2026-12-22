@@ -14,6 +14,8 @@ Margin = int | float | Sequence[int | float]
 
 @dataclass(frozen=True)
 class Rect:
+    """A rectangle in Accessibility coordinates: points, y down."""
+
     x: float
     y: float
     w: float
@@ -32,9 +34,11 @@ class Rect:
         return (self.x + self.w / 2, self.y + self.h / 2)
 
     def contains_point(self, px: float, py: float) -> bool:
+        """Whether the point is inside (the right and bottom edges not)."""
         return self.x <= px < self.right and self.y <= py < self.bottom
 
     def intersection_area(self, other: Rect) -> float:
+        """The area this rect shares with `other`; 0 if they don't meet."""
         dx = min(self.right, other.right) - max(self.x, other.x)
         dy = min(self.bottom, other.bottom) - max(self.y, other.y)
         return dx * dy if dx > 0 and dy > 0 else 0
@@ -56,9 +60,11 @@ class Rect:
         )
 
     def rounded(self) -> Rect:
+        """The rect with each value rounded to whole points."""
         return Rect(round(self.x), round(self.y), round(self.w), round(self.h))
 
     def close_to(self, other: Rect, tol: float = 1.0) -> bool:
+        """Whether each value is within `tol` points of `other`'s."""
         return (
             abs(self.x - other.x) <= tol
             and abs(self.y - other.y) <= tol

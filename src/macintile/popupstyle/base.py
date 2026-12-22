@@ -77,6 +77,7 @@ class State:
     scroll: float = 0.0
 
     def value(self, entries: Sequence[Entry], index: int) -> float:
+        """Slider `index`'s value: as dragged, else its entry's own."""
         entry = entries[index]
         assert isinstance(entry, Slider)
         return self.values.get(index, entry.value)
@@ -232,6 +233,7 @@ class Controller:
         self.state.scroll = min(top, max(0.0, self.state.scroll))
 
     def row_at(self, x: float, y: float) -> Row | None:
+        """The row at the point, or None."""
         for row in self.layout.rows:
             r = row.rect
             if r.x <= x < r.right and r.y <= y < r.bottom:
@@ -239,6 +241,11 @@ class Controller:
         return None
 
     def hover(self, x: float, y: float) -> Effect:
+        """The pointer moved to the point: select the line under it.
+
+        A submenu's line opens its submenu after a moment; leaving towards an
+        open submenu keeps its line selected.
+        """
         row = self.row_at(x, y + self.state.scroll)
         index = row.index if row is not None else None
         selected = self.state.selected
@@ -266,6 +273,7 @@ class Controller:
         return Effect(redraw=True, close_child=index is not None)
 
     def press(self, x: float, y: float) -> Effect:
+        """A click at the point: pick an item, open a submenu, or drag."""
         row = self.row_at(x, y + self.state.scroll)
         if row is None or not selectable(self.entries[row.index]):
             return Effect()
@@ -279,12 +287,14 @@ class Controller:
         return self._pick(row.index)
 
     def drag(self, x: float, y: float) -> Effect:
+        """The pointer moved with the button down: move the slider."""
         if self._dragging is None:
             return Effect()
         row = next(r for r in self.layout.rows if r.index == self._dragging)
         return self._set_from(row, x)
 
     def release(self) -> Effect:
+        """The button was let go: end a slider's drag."""
         self._dragging = None
         return Effect()
 

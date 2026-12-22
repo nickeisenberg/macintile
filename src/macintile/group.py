@@ -20,6 +20,12 @@ if TYPE_CHECKING:
 
 
 class Group:
+    """A running group: its windows, its layouts, its focus history.
+
+    Made from the config's `config.Group`. Shown on at most one screen at a
+    time; the others' windows are parked off screen.
+    """
+
     def __init__(
         self, wm: Any, spec: config.Group, layouts: Sequence[Layout]
     ) -> None:
@@ -113,6 +119,7 @@ class Group:
                 layout.add_client(win)
 
     def remove(self, win: Any) -> None:
+        """Take a window out of the group and its layouts."""
         self.windows.remove(win)
         if win in self.floating:
             self.floating.discard(win)
@@ -126,6 +133,7 @@ class Group:
         win.group = None
 
     def focus(self, win: Any) -> None:
+        """Note that `win` has focus, in the history and the layouts."""
         if win not in self.windows:
             return
         if win in self.focus_history:
@@ -156,6 +164,11 @@ class Group:
     # -- geometry -----------------------------------------------------------
 
     def layout_all(self) -> None:
+        """Place the windows as the current layout says.
+
+        A second pass lets the layout share the space again when a window
+        turned out to have a minimum size.
+        """
         if self.screen is None:
             return
         rect = self.screen.rect
@@ -208,6 +221,7 @@ class Group:
     # -- commands (lazy.group...) -------------------------------------------
 
     def select(self, sel: str, key: Any) -> Any:
+        """Resolve `lazy.group[...].layout`, `.window` or `.screen`."""
         if sel == "layout":
             return self.layout if key is None else self.layouts[key]
         if sel == "window":

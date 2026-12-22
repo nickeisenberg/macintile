@@ -49,6 +49,8 @@ class ServiceError(MacintileError):
 
 @dataclass(frozen=True)
 class Status:
+    """The login service's state, as `macintile service status` shows it."""
+
     enabled: bool  # starts at login
     loaded: bool  # launchd has the service (it runs, or will be restarted)
     pid: int | None  # the launcher's, while it runs
@@ -95,6 +97,7 @@ def restart() -> None:
 
 
 def status() -> Status:
+    """The login service's state now."""
     printed = _launchctl("print", _target(), check=False)
     loaded = printed.returncode == 0
     return Status(
@@ -201,12 +204,14 @@ def _info_plist() -> dict:
 
 
 def write_command(command: list[str]) -> None:
+    """Write the command the launcher runs: one argument a line."""
     path = paths.launch_command_file()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(command) + "\n")
 
 
 def read_command() -> list[str] | None:
+    """The command the launcher runs, or None if none was written."""
     try:
         text = paths.launch_command_file().read_text()
     except OSError:
@@ -218,6 +223,7 @@ def read_command() -> list[str] | None:
 
 
 def write_agent() -> None:
+    """Write the LaunchAgent that starts the launcher at login."""
     state = paths.state_dir()
     state.mkdir(parents=True, exist_ok=True)
     AGENT.parent.mkdir(parents=True, exist_ok=True)

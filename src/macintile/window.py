@@ -26,6 +26,8 @@ _clock = time.monotonic  # tests replace it
 
 
 class Window:
+    """A managed window: its Accessibility element, its group, its commands."""
+
     def __init__(self, ax: AXWindow, wm: Any) -> None:
         self.ax = ax
         self.wm = wm

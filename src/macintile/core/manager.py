@@ -66,6 +66,13 @@ BORDER_RADIUS = 10  # a border's corners when macOS won't say the window's
 
 
 class WindowManager:
+    """The window manager: groups, screens, windows, and the commands keys run.
+
+    `lazy.<command>()` in a config runs the method of that name here;
+    `lazy.window`, `lazy.group`, `lazy.layout` and `lazy.screen` reach the
+    objects it selects (see `select`).
+    """
+
     def __init__(self, config: Config) -> None:
         self.config = config
         self.keymap = confreader.build_keymap(config.keys)
@@ -468,11 +475,18 @@ class WindowManager:
     # ======================================================================
 
     def run(self) -> None:
+        """Start, then run until macintile quits."""
         runloop.init(on_quit=self.stop)
         self.start()
         runloop.run()
 
     def start(self) -> None:
+        """Take over: screens and bars, then the open windows, laid out.
+
+        Raises:
+            RuntimeError: The keyboard event tap could not be made (no
+                Accessibility or Input Monitoring permission).
+        """
         self._setup_screens()
         shown = state.take_shown()
         if shown is not None:

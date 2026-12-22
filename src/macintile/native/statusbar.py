@@ -214,6 +214,11 @@ def _appkit_screen(frame: Rect) -> Any:
 
 
 class StatusBar:
+    """The `screen_indicator` item in the macOS menu bar, and its menu.
+
+    The menu has Retile, Reload config and Quit.
+    """
+
     def __init__(
         self,
         retile: Callable[[], None],
