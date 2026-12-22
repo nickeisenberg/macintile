@@ -1,8 +1,8 @@
 # Menus and popups
 
 Several widgets open a menu when clicked: `Volume`, `Wlan`, `Battery` and
-`ControlCenter` their own, `AppleLogo` the Apple menu, `AppMenu` the front
-app's. `widget.Menu` opens one you write. Each widget's `popup` option
+`ControlCenter` their own, `AppleLogo` the Apple menu, `AppName` and
+`AppMenu` the front app's. `widget.Menu` opens one you write. Each widget's `popup` option
 sets how its menu looks.
 
 ## Popup styles
@@ -34,9 +34,11 @@ taller than its display scrolls (the wheel, or the arrow keys).
 
 ## The app's menus
 
-`AppMenu` puts the front app's menus in the bar, as the macOS menu bar
-shows them, so with the menu bar hidden they are still a click away.
-After `AppleLogo`, it reads like the classic Mac bar:
+`AppName` and `AppMenu` put the front app's menus in the bar, as the
+macOS menu bar shows them, so with the menu bar hidden they are still a
+click away: `AppName` its name (its own menu: About, Settings, Hide,
+Quit), `AppMenu` the rest (File, Edit, View, ...). After `AppleLogo`,
+side by side, they read like the classic Mac bar:
 
 ```python
 from macintile.popupstyle import RetroStyle
@@ -47,7 +49,8 @@ mac = RetroStyle(theme="mac")
 bar.Bar(
     [
         widget.AppleLogo(popup=mac),
-        widget.AppMenu(popup=mac),  # Finder  File  Edit  View  Go  Help
+        widget.AppName(popup=mac),  # Finder
+        widget.AppMenu(popup=mac),  # File  Edit  View  Go  Help
         widget.GroupBox(  # the current group inverted, white on black
             active="#000000",
             this_current_screen_border="#000000",
@@ -61,11 +64,21 @@ bar.Bar(
 )
 ```
 
-It follows the app in front, whichever it is: every app publishes its
+They follow the app in front, whichever it is: every app publishes its
 menus the same way. A click on a title opens that menu under it, in the
 widget's popup style, and the item picked does what it does in the app.
 
-Its width changes with the app, so widgets after it (here `GroupBox`)
+Being two widgets, they can go apart. Mac OS 9 kept the app's name at the
+right of the bar, with its icon:
+
+```python
+widget.AppName(bold=False, icon={"Finder": Picture("finder.png")})
+```
+
+`icon=True` shows each app's own icon; a table swaps in pictures of yours
+for the apps it names, by their name.
+
+`AppMenu`'s width changes with the app, so widgets after it (here `GroupBox`)
 shift when you switch apps; put them after the `Spacer` to keep them
 still. Beside a camera notch, everything before the first `Spacer` must
 fit left of the notch, so an app with many menus runs out of room

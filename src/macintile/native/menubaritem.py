@@ -165,6 +165,18 @@ def front_pid() -> int | None:
     return front.processIdentifier() if front is not None else None
 
 
+def app_path(pid: int) -> str | None:
+    """The path of a running app's .app, else of its executable.
+
+    None if it isn't running, or has neither.
+    """
+    app = NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
+    if app is None:
+        return None
+    url = app.bundleURL() or app.executableURL()
+    return str(url.path()) if url is not None else None
+
+
 def menu_titles(pid: int) -> list[str]:
     """The titles of an app's menu bar items, the Apple menu's first.
 

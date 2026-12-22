@@ -124,6 +124,8 @@ widget.Image(symbol="wifi", foreground="#5a6fbf")
 
 ::: macintile.widget.AppMenu
 
+::: macintile.widget.AppName
+
 ::: macintile.widget.Battery
 
 ::: macintile.widget.Clock

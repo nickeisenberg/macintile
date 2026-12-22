@@ -820,9 +820,10 @@ def test_apple_logo_as_a_start_button():
 class FakeMenuBar:
     """Stands in for ``native.menubaritem``: each app's menu titles."""
 
-    def __init__(self, front, menus):
+    def __init__(self, front, menus, paths=None):
         self.front: Any = front
         self.menus = menus
+        self.paths = paths or {}
         self.reads = 0
 
     def front_pid(self):
@@ -831,6 +832,9 @@ class FakeMenuBar:
     def menu_titles(self, pid):
         self.reads += 1
         return list(self.menus[pid])
+
+    def app_path(self, pid):
+        return self.paths.get(pid)
 
 
 FINDER = ["Apple", "Finder", "File", "Edit", "View", "Go", "Window", "Help"]
@@ -843,13 +847,78 @@ def test_app_menu_shows_the_front_apps_menus(monkeypatch):
     backend = FakeMenuBar(10, {10: FINDER, 20: TERMINAL})
     monkeypatch.setattr(appmenu, "_backend", backend)
     m = widget.AppMenu()
-    first, *rest = m.pieces(NO_CTX)
-    assert first == Piece("Finder", key=(10, 1, "Finder"), pad=7, bold=True)
-    assert [p.text for p in rest] == FINDER[2:]  # no Apple menu
-    assert not any(p.bold for p in rest)
-    assert rest[0].key == (10, 2, "File")
+    pieces = m.pieces(NO_CTX)
+    # no Apple menu, no app name (that is AppName)
+    assert [p.text for p in pieces] == FINDER[2:]
+    assert not any(p.bold for p in pieces)
+    assert pieces[0] == Piece("File", key=(10, 2, "File"), pad=7)
     backend.front = 20  # another app in front: its menus, at once
-    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[1:]
+    assert [p.text for p in m.pieces(NO_CTX)] == TERMINAL[2:]
+
+
+def test_app_name_shows_the_front_apps_name(monkeypatch):
+    from macintile.widget import appmenu
+
+    backend = FakeMenuBar(10, {10: FINDER, 20: TERMINAL})
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    n = widget.AppName()
+    assert n.anchor_piece  # its menu opens under it
+    assert n.pieces(NO_CTX) == [
+        Piece("Finder", key=(10, 1, "Finder"), bold=True)
+    ]
+    backend.front = 20
+    assert widget.AppName(bold=False).pieces(NO_CTX) == [
+        Piece("Terminal", key=(20, 1, "Terminal"))
+    ]
+    backend.menus[30] = ["Apple", ""]  # its name empty: nothing
+    backend.front = 30
+    assert n.pieces(NO_CTX) == []
+    backend.menus[40] = []  # no menu bar (not answering): nothing
+    backend.front = 40
+    assert n.pieces(NO_CTX) == []
+
+
+def test_app_name_and_app_menu_share_one_read(monkeypatch):
+    from macintile.widget import appmenu
+
+    backend = FakeMenuBar(10, {10: FINDER})
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    n, m = widget.AppName(), widget.AppMenu()
+    n.pieces(NO_CTX)
+    m.pieces(NO_CTX)
+    n.poll()
+    m.poll()
+    assert backend.reads == 1
+
+
+def test_app_name_icon(monkeypatch):
+    from macintile.widget import appmenu
+
+    paths = {10: "/System/Library/CoreServices/Finder.app", 20: "/bin/zsh"}
+    backend = FakeMenuBar(10, {10: FINDER, 20: TERMINAL}, paths)
+    monkeypatch.setattr(appmenu, "_backend", backend)
+    own = widget.AppName(icon=True, fontsize=12)
+    icon, name = own.pieces(NO_CTX)
+    # the app's own icon, a bit taller than the text, then its name
+    assert icon.image == Icon("app", paths[10], 15)
+    assert icon.key == name.key == (10, 1, "Finder")
+    assert (name.text, name.bold) == (" Finder", True)
+    face = Picture("/i/finder.png", size=16, pixelated=True)
+    mapped = widget.AppName(icon={"Finder": face}, fontsize=12)
+    assert mapped.pieces(NO_CTX)[0].image == face.icon(16)  # the table's
+    backend.front = 20  # not in the table (and no .app): its own
+    assert mapped.pieces(NO_CTX)[0].image == Icon("app", "/bin/zsh", 15)
+    backend.paths = {}  # its app unknown: the name alone
+    backend.front = 30
+    backend.menus[30] = TERMINAL
+    assert [p.text for p in mapped.pieces(NO_CTX)] == ["Terminal"]
+
+
+def test_app_name_bad_icon():
+    with pytest.raises(ValueError, match="icon"):
+        widget.AppName(icon=cast(Any, "finder.png"))
+    with pytest.raises(ValueError, match="Picture"):
+        widget.AppName(icon=cast(Any, {"Finder": "finder.png"}))
 
 
 def test_app_menu_reads_titles_only_on_a_switch_or_when_stale(monkeypatch):
@@ -887,7 +956,7 @@ def test_app_menu_leaves_a_slow_app_alone_for_a_while(monkeypatch):
     now[0] += appmenu.REFRESH  # due again, and away and back
     m.poll()
     backend.front = 20
-    assert [p.text for p in m.pieces(NO_CTX)] == FINDER[1:]
+    assert [p.text for p in m.pieces(NO_CTX)] == FINDER[2:]
     backend.front = 10
     assert m.pieces(NO_CTX) == []
     assert backend.reads == 2  # only Finder read: the hung app left alone
@@ -903,36 +972,41 @@ def test_app_menu_shows_nothing_while_macintile_is_in_front(monkeypatch):
 
     backend = FakeMenuBar(10, {10: FINDER})
     monkeypatch.setattr(appmenu, "_backend", backend)
-    m = widget.AppMenu(show_app_name=False, spacing=3)
+    m, n = widget.AppMenu(spacing=3), widget.AppName()
     pieces = m.pieces(NO_CTX)
-    assert [p.text for p in pieces] == FINDER[2:]  # no app name
+    assert [p.text for p in pieces] == FINDER[2:]
     assert pieces[0].pad == 3
     backend.front = os.getpid()  # an empty group: macintile in front
     assert m.pieces(NO_CTX) == []  # Finder's menus would act on Finder
+    assert n.pieces(NO_CTX) == []
     backend.front = 10  # back to the app: its menus again
     assert len(m.pieces(NO_CTX)) == len(FINDER) - 2
     backend.front = None  # no front app for a moment: keep them
     assert len(m.pieces(NO_CTX)) == len(FINDER) - 2
+    assert [p.text for p in n.pieces(NO_CTX)] == ["Finder"]
 
 
-def test_app_menu_click_opens_that_menu(monkeypatch):
+def test_app_menu_and_app_name_click_opens_that_menu(monkeypatch):
     from macintile.widget import appmenu
 
     monkeypatch.setattr(appmenu, "_backend", FakeMenuBar(10, {10: FINDER}))
     opened = []
     wm = SimpleNamespace(open_app_menu=lambda *a: opened.append(a))
     c = cast(Context, SimpleNamespace(wm=wm))
-    m = widget.AppMenu()
+    m, n = widget.AppMenu(), widget.AppName()
     assert m.anchor_piece  # its menus open under their titles
     m.click(c, (10, 3, "Edit"), 3)
     m.click(c, None, 1)
     m.click(c, (10, 3, "Edit"), 1)
-    assert opened == [(10, 3, "Edit")]
+    n.click(c, (10, 1, "Finder"), 1)
+    assert opened == [(10, 3, "Edit"), (10, 1, "Finder")]
 
 
 def test_app_menu_bad_spacing():
     with pytest.raises(ValueError, match="spacing"):
         widget.AppMenu(spacing=-1)
+    with pytest.raises(ValueError, match="spacing"):
+        widget.AppMenu(spacing=cast(Any, True))
 
 
 def test_bold_pieces_are_measured_bold():
