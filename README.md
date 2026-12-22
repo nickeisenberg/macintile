@@ -37,9 +37,9 @@ asks for its own. The first run writes the default config to
 
 ## Learn more
 
-- [Getting started](https://nickeisenberg.github.io/macintile/dev/getting-started/install/): install, permissions,
+- [Getting started](https://nickeisenberg.github.io/macintile/latest/getting-started/install/): install, permissions,
   starting at login, macOS settings
-- [Configuration](https://nickeisenberg.github.io/macintile/dev/configuration/): keys, groups, layouts, screens, the
+- [Configuration](https://nickeisenberg.github.io/macintile/latest/configuration/): keys, groups, layouts, screens, the
   bar and its widgets, menus, decorations
 - [Example configs](config_examples/): complete configs to copy
 
