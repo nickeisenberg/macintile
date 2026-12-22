@@ -36,29 +36,43 @@ jobs:
           name: dist
           path: dist/
 
-  test:
-    # the tests, as CI runs them, on the tagged commit: nothing untested
-    # goes to PyPI
-    strategy:
-      matrix:
-        include:
-          - { os: macos-15, python: "3.10" }
-          - { os: macos-26, python: "3.12" }
-          - { os: macos-26, python: "3.13" }
-    runs-on: ${{ matrix.os }}
+  ci-passed:
+    # Nothing untested goes to PyPI: CI must have passed on the tagged
+    # commit, on every Mac it tests. The tests aren't run again here, so a
+    # release doesn't wait on scarce Mac runners a second time. The commit
+    # and its tag are pushed together, so CI is usually still running: wait
+    # for it. If it failed or was cancelled, re-run it, then re-run this.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    timeout-minutes: 100
     steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0  # tags, for the version
-      - uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev]"
-      - run: pytest
-      - run: macintile --version
+      - name: Wait for CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA"
+          for i in $(seq 180); do  # 90 minutes
+            # the newest CI run on this commit (a re-run keeps its run)
+            state=$(gh api "$runs" -q '.workflow_runs[0] // empty | (.status + " " + (.conclusion // ""))')
+            case "$state" in
+              "completed success")
+                echo "CI passed on $GITHUB_SHA"; exit 0;;
+              completed*)
+                echo "::error::CI on $GITHUB_SHA ended ${state#completed }: re-run it, then re-run this workflow"
+                exit 1;;
+              "")
+                echo "no CI run on $GITHUB_SHA yet";;
+              *)
+                echo "CI is $state";;
+            esac
+            sleep 30
+          done
+          echo "::error::CI on $GITHUB_SHA didn't finish in 90 minutes"
+          exit 1
 
   publish:
-    needs: [build, test]
+    needs: [build, ci-passed]
     runs-on: ubuntu-latest
     environment:
       name: pypi
