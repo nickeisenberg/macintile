@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.9.0, released 2026-12-21:
     * features
       - `widget.AppName`: the front app's name, its own menu (About,
         Settings, Hide, Quit) on a click; `bold` (as macOS shows it, the
