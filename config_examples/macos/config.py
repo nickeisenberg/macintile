@@ -180,7 +180,12 @@ keys = [
     Key([mod, "control"], "r", lazy.reload_config(), desc="Reload config"),
     Key([mod, "shift"], "q", lazy.shutdown(), desc="Quit macintile"),
     # every key above, to look up or pick
-    Key([mod], "slash", lazy.show_popup(Keys(), POPUP), desc="Show the keys"),
+    Key(
+        [mod],
+        "slash",
+        lazy.show_popup(Keys(), POPUP, at="bot_right", margin=30),
+        desc="Show the keys",
+    ),
 ]
 
 # Groups 1-6 live on the primary display, 7-0 on the second one.

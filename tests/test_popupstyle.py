@@ -22,7 +22,14 @@ from macintile.popupstyle import (
     State,
     TerminalStyle,
 )
-from macintile.popupstyle.base import Controller, Effect, place, place_beside
+from macintile.popupstyle.base import (
+    Controller,
+    Effect,
+    Spot,
+    check_at,
+    place,
+    place_beside,
+)
 from macintile.widget.base import Context
 
 CELL = (8.0, 16.0)
@@ -976,3 +983,71 @@ def test_shortcuts_end_at_the_right(style):
         ends[y] = max(ends.get(y, 0.0), x + len(text) * CELL[0])
     first, second, third = (ends[y] for y in sorted(ends))
     assert first == second > third  # one column, whatever their lengths
+
+
+@pytest.mark.parametrize(
+    ("mouse_y", "y"),
+    [
+        (600, 600),  # room under the pointer (y up)
+        (100, 300),  # none: up, to end at the display's bottom
+    ],
+)
+def test_a_standard_menu_at_the_pointer_fits(monkeypatch, mouse_y, y):
+    from macintile.native import popup as native_popup
+
+    whole = SimpleNamespace(
+        origin=SimpleNamespace(x=0, y=0),
+        size=SimpleNamespace(width=1440, height=900),
+    )
+    screen = SimpleNamespace(frame=lambda: whole, visibleFrame=lambda: whole)
+    monkeypatch.setattr(
+        native_popup, "NSScreen", SimpleNamespace(screens=lambda: [screen])
+    )
+    mouse = SimpleNamespace(x=50, y=mouse_y)
+    monkeypatch.setattr(
+        native_popup, "NSEvent", SimpleNamespace(mouseLocation=lambda: mouse)
+    )
+    menu = SimpleNamespace(size=lambda: SimpleNamespace(height=300))
+    assert native_popup.pointer_point(menu) == (50, y)
+
+
+@pytest.mark.parametrize(
+    ("at", "size", "corner"),
+    [
+        ("center", (400, 300), (500 + 520, 30 + 285)),  # below the bar
+        ((200, 100), (400, 300), (700, 100)),  # from the display's top left
+        ((1400, 850), (400, 300), (500 + 1040, 600)),  # moved to fit
+        ((-50, -50), (400, 300), (500, 0)),
+        ("center", (400, 2000), (500 + 520, 30)),  # too tall: its top shows
+    ],
+)
+def test_a_popup_goes_where_it_is_told(at, size, corner):
+    spot = Spot(at, Rect(500, 0, 1440, 900), Rect(500, 30, 1440, 870))
+    assert spot.place(*size) == corner
+
+
+@pytest.mark.parametrize(
+    ("at", "corner"),
+    [
+        ("top_left", (520, 50)),  # 20 from the edges, and from the bar
+        ("top_right", (1520, 50)),
+        ("bot_left", (520, 580)),
+        ("bot_right", (1520, 580)),
+    ],
+)
+def test_a_popup_in_a_corner_keeps_a_margin(at, corner):
+    frame, usable = Rect(500, 0, 1440, 900), Rect(500, 30, 1440, 870)
+    assert Spot(at, frame, usable, 20).place(400, 300) == corner
+    x, y = Spot(at, frame, usable).place(400, 300)  # some by default
+    assert (abs(x - corner[0]), abs(y - corner[1])) == (10, 10)
+    # as tall as the display: all of it, whatever the margin
+    assert Spot(at, frame, usable, 20).place(400, 870)[1] == 30
+
+
+def test_a_popups_at_is_checked():
+    assert check_at("center") == "center"
+    assert check_at("bot_right") == "bot_right"
+    assert check_at([200, 100]) == (200, 100)
+    for wrong in ("centre", (1,), (1, "2"), (1, float("nan")), 5):
+        with pytest.raises(ValueError, match="center"):
+            check_at(wrong)

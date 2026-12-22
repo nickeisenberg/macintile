@@ -52,6 +52,7 @@ from macintile.popupstyle.base import (
     Controller,
     DrawnStyle,
     Effect,
+    Spot,
     place,
     place_beside,
 )
@@ -214,6 +215,7 @@ class _Popup:
         parent: The menu it opened from. None: it is the menu.
         index: The line of `parent` it opened from.
         owner: The widget whose click opened it.
+        spot: Where it goes, in place of the widget or the pointer.
     """
 
     def __init__(
@@ -224,6 +226,7 @@ class _Popup:
         parent: _Popup | None = None,
         index: int | None = None,
         owner: object = None,
+        spot: Spot | None = None,
     ) -> None:
         self.style = style
         self.entries = list(entries)
@@ -267,6 +270,9 @@ class _Popup:
             if screen is not None:
                 h = min(h, screen.h - 2 * EDGE_ROOM)
             x, y = place_beside((w, h), f, row_on_screen, first, screen, last)
+        elif spot is not None:
+            h = min(h, spot.room.h - 2 * EDGE_ROOM)
+            x, y = spot.place(w, h)
         else:
             mouse = NSEvent.mouseLocation()
             pointer = (mouse.x, _primary_h() - mouse.y)
@@ -478,6 +484,7 @@ def show(
     entries: Sequence[Entry],
     anchor: Rect | None,
     owner: object = None,
+    spot: Spot | None = None,
 ) -> None:
     """Open a drawn popup.
 
@@ -489,6 +496,7 @@ def show(
         owner: The clicked widget (or the widget and its clicked piece,
             compared by equality): a click on it while its popup is open, or
             that just closed it, only closes it.
+        spot: Where to open, in place of the widget or the pointer.
     """
     global _open
     if _open is not None:
@@ -498,7 +506,7 @@ def show(
             return
     elif closing_click(owner, *_closed):
         return
-    popup = _Popup(style.at_depth(0), entries, anchor, owner=owner)
+    popup = _Popup(style.at_depth(0), entries, anchor, owner=owner, spot=spot)
     _open = popup
     popup.open()
 

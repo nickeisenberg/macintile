@@ -35,7 +35,7 @@ from macintile.popup import (
     Submenu,
     contents,
 )
-from macintile.popupstyle.base import opens_up
+from macintile.popupstyle.base import Spot, opens_up
 
 log = logging.getLogger(__name__)
 
@@ -129,21 +129,24 @@ class _Filler(NSObject):
             menu.addItem_(_item(entry, self.target, self.actions))
 
 
-def show(entries: list[Entry], anchor: Rect | None) -> None:
+def show(
+    entries: list[Entry], anchor: Rect | None, spot: Spot | None = None
+) -> None:
     """Show the menu with its top-left at the widget's bottom-left.
 
     At the pointer without one; over the widget if it doesn't fit under it.
-    Returns once it closes.
+    With a `spot`, there. Returns once it closes.
     """
     actions: list[Callable[..., Any]] = []
     target = _Target.alloc().initWithActions_(actions)
     target.fillers = []  # a menu's delegate is weak: they live as long
     menu = _menu(entries, target, actions)
-    if anchor is not None:
+    if spot is not None:
+        point = spot_point(menu, spot)
+    elif anchor is not None:
         point = menu_point(menu, anchor)
     else:
-        mouse = NSEvent.mouseLocation()
-        point = (mouse.x, mouse.y)
+        point = pointer_point(menu)
     menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
 
 
@@ -188,6 +191,34 @@ def menu_point(menu: Any, anchor: Rect) -> tuple[float, float]:
             return anchor.x, primary_h - (anchor.y - h + padding)
         break
     return anchor.x, primary_h - (anchor.bottom + padding)
+
+
+def spot_point(menu: Any, spot: Spot) -> tuple[float, float]:
+    """The point to show an NSMenu at so that it is at `spot`."""
+    size = menu.size()
+    x, y = spot.place(size.width, size.height)
+    primary_h = NSScreen.screens()[0].frame().size.height
+    return x, primary_h - (y + menu_padding())
+
+
+def pointer_point(menu: Any) -> tuple[float, float]:
+    """The point to show an NSMenu at from a key: the pointer.
+
+    Higher if the menu doesn't fit under it: macOS would cut it short, to
+    scroll.
+    """
+    mouse = NSEvent.mouseLocation()
+    h = menu.size().height
+    for screen in NSScreen.screens():
+        f, v = screen.frame(), screen.visibleFrame()
+        if (
+            f.origin.x <= mouse.x < f.origin.x + f.size.width
+            and f.origin.y <= mouse.y <= f.origin.y + f.size.height
+        ):
+            lowest = v.origin.y + h  # y up
+            highest = v.origin.y + v.size.height
+            return mouse.x, min(max(mouse.y, lowest), highest)
+    return mouse.x, mouse.y
 
 
 def _menu(

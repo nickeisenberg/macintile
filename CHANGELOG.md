@@ -3,7 +3,14 @@ macintile master branch:
       - `Keys()` in `macintile.popup`: a menu of your hotkeys, each with what
         it does (its `desc`); picking one presses it. `alt+/` opens it in the
         default config and the examples: `lazy.show_popup(Keys())`
+      - `show_popup` has `at`, where the menu opens: `"center"`; a corner,
+        `"top_left"`, `"top_right"`, `"bot_left"` or `"bot_right"`, `margin`
+        points from the edges (10); or `(x, y)` from the display's top left.
+        Without it, at the pointer as before
       - a menu's `Item` has a `shortcut`, shown at the right of its line
+    * bugfixes
+      - a standard macOS menu opened at the pointer moves up to fit, in place
+        of being cut short near the bottom of the display
 
 macintile 0.9.1, released 2026-12-22:
     * bugfixes

@@ -22,6 +22,7 @@ loads and can be tested alone.
 from __future__ import annotations
 
 import dataclasses
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -443,6 +444,74 @@ def place(
         x = max(screen.x, min(x, screen.right - w))
         y = max(screen.y, min(y, screen.bottom - h))
     return x, y
+
+
+CORNERS = ("top_left", "top_right", "bot_left", "bot_right")
+MARGIN = 10.0  # points between a popup in a corner and the edges
+
+
+@dataclass(frozen=True)
+class Spot:
+    """Where a popup goes when it is told where: `show_popup`'s `at`.
+
+    Attributes:
+        at: "center", one of `CORNERS`, or its top-left from the display's:
+            (x, y), points.
+        frame: The whole display, in screen coordinates.
+        usable: The display without its bars, where the center and the corners
+            are.
+        margin: Points between a popup in a corner and the edges.
+    """
+
+    at: str | tuple[float, float]
+    frame: Rect
+    usable: Rect
+    margin: float = MARGIN
+
+    @property
+    def room(self) -> Rect:
+        """What the popup is kept in."""
+        return self.usable if isinstance(self.at, str) else self.frame
+
+    def place(self, w: float, h: float) -> tuple[float, float]:
+        """The top-left of a popup `w` x `h`, kept on the display."""
+        room = self.room
+        if self.at in CORNERS:
+            top, left = self.at in CORNERS[:2], self.at in CORNERS[::2]
+            x = room.x + self.margin if left else room.right - self.margin - w
+            y = room.y + self.margin if top else room.bottom - self.margin - h
+        elif isinstance(self.at, str):
+            cx, cy = room.center
+            x, y = round(cx - w / 2), round(cy - h / 2)
+        else:
+            x, y = room.x + self.at[0], room.y + self.at[1]
+        x = max(room.x, min(x, room.right - w))
+        return x, max(room.y, min(y, room.bottom - h))
+
+
+def check_at(at: object) -> str | tuple[float, float]:
+    """A popup's `at`: "center", one of `CORNERS`, or two numbers.
+
+    Raises:
+        ValueError: Something else.
+    """
+    if isinstance(at, str) and at in ("center", *CORNERS):
+        return at
+    if (
+        isinstance(at, (tuple, list))
+        and len(at) == 2
+        and all(
+            isinstance(v, (int, float))
+            and not isinstance(v, bool)
+            and math.isfinite(v)
+            for v in at
+        )
+    ):
+        return float(at[0]), float(at[1])
+    raise ValueError(
+        f"show_popup: at must be 'center', {', '.join(map(repr, CORNERS))} "
+        f"or (x, y), not {at!r}"
+    )
 
 
 def opens_up(h: float, anchor: Rect, screen: Rect) -> bool:

@@ -146,8 +146,19 @@ greyed "(Error)" line, and the error is logged; an empty one, "(Empty)".
 
 ### A menu from a key
 
-A menu can open from a key too, at the pointer:
-`lazy.show_popup(entries, style)`.
+A menu can open from a key too: `lazy.show_popup(entries, style)`. It
+opens at the pointer, or where `at` says, on the display in use:
+
+```python
+lazy.show_popup(Windows(), POPUP)  # at the pointer
+lazy.show_popup(Windows(), POPUP, at="center")  # in the middle
+lazy.show_popup(Windows(), POPUP, at="top_right")  # in a corner
+lazy.show_popup(Windows(), POPUP, at=(200, 100))  # from the top left
+```
+
+The corners are `"top_left"`, `"top_right"`, `"bot_left"` and
+`"bot_right"`, clear of the bar and 10 points from the edges; `margin=20`
+leaves more.
 
 `Keys()` lists your hotkeys with their `desc`; picking one presses it. In
 the default config `alt+/` opens it:
@@ -155,7 +166,12 @@ the default config `alt+/` opens it:
 ```python
 from macintile.popup import Keys
 
-Key([mod], "slash", lazy.show_popup(Keys(), POPUP), desc="Show the keys")
+Key(
+    [mod],
+    "slash",
+    lazy.show_popup(Keys(), POPUP, at="center"),
+    desc="Show the keys",
+)
 ```
 
 ## Reference: popup styles

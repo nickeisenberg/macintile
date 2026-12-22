@@ -44,7 +44,9 @@ from macintile.native.events import observe_screens
 from macintile.native.input import HotkeyTap, mouse_down, user_switched_focus
 from macintile.native.notify import notify
 from macintile.native.statusbar import StatusBar
+from macintile.options import check_number
 from macintile.popupstyle import DrawnStyle, PopupStyle
+from macintile.popupstyle.base import MARGIN, Spot, check_at
 from macintile.rules import Kind, classify, wants_center
 from macintile.screen import Screen, affine_screen, assign_groups
 from macintile.status import format_status, screen_status
@@ -231,7 +233,11 @@ class WindowManager:
         self._open_menu_at_click(found)
 
     def show_popup(
-        self, entries: popup.Entries, style: PopupStyle | None = None
+        self,
+        entries: popup.Entries,
+        style: PopupStyle | None = None,
+        at: str | tuple[float, float] | None = None,
+        margin: float = MARGIN,
     ) -> None:
         """Show a widget's own menu (`macintile.popup`).
 
@@ -241,12 +247,29 @@ class WindowManager:
         Args:
             entries: Its lines, or a function returning them (called now).
             style: How it looks. None: the standard macOS menu.
+            at: Where it opens, on the current display: "center"; a corner,
+                "top_left", "top_right", "bot_left" or "bot_right"; or its
+                top-left as `(x, y)`, points from the display's. Moved to fit
+                if it would run off the display. None: under the clicked
+                widget, or at the pointer.
+            margin: Points between it and the edges, in a corner. Only for the
+                corners: "center" and `(x, y)` ignore it.
         """
+        spot = None
+        if at is not None:
+            try:
+                check_number("show_popup", "margin", margin)
+                screen = self.current_screen
+                spot = Spot(check_at(at), screen.frame, screen.rect, margin)
+            except ValueError as e:
+                log.error("%s", e)
         lines = popup.bind(popup.contents(popup.given(entries, self)), self)
         if isinstance(style, DrawnStyle):
-            popuppanel.show(style, lines, self.click_anchor, self.click_owner)
+            popuppanel.show(
+                style, lines, self.click_anchor, self.click_owner, spot
+            )
         else:
-            native_popup.show(lines, self.click_anchor)
+            native_popup.show(lines, self.click_anchor, spot)
 
     def open_settings(self, page: str = "") -> None:
         """Open System Settings at `page`.

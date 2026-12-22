@@ -58,7 +58,7 @@ manager.
 | `lazy.open_menu_bar_item("App", item=None)` | open an app's menu bar menu; `item`: which of its icons, by identifier (see [Menus and popups](menus.md#apps-that-live-in-the-menu-bar)) |
 | `lazy.open_apple_menu()` | open the Apple menu (from a click in the bar, under the clicked widget) |
 | `lazy.open_settings(page="")` | open System Settings at a page: `"wifi"`, `"bluetooth"`, `"sound"`, `"displays"`, `"focus"`, `"battery"`, `"control_center"`; `""` the app |
-| `lazy.show_popup(entries, style=None)` | open a [menu](menus.md#your-own-menus) at the pointer, e.g. `Keys()` |
+| `lazy.show_popup(entries, style=None, at=None, margin=10)` | open a [menu](menus.md#your-own-menus), e.g. `Keys()`, at the pointer; `at="center"`: in the middle of the display; `at="top_right"`, ...: in a corner, `margin` points from the edges; `at=(200, 100)`: there, from the display's top left |
 | `lazy.toggle_menu_bar()` | hide the bars, to reach the system menu bar there; again to show them |
 | `lazy.next_layout()`, `lazy.prev_layout()` | |
 | `lazy.focus_screen(1)`, `lazy.next_screen()`, `lazy.prev_screen()` | |
