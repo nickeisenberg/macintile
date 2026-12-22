@@ -6,12 +6,24 @@ repo_name: nickeisenberg/macintile
 edit_uri: edit/master/docs/
 
 nav:
-  - Home: index.md
-  - Getting started: getting-started.md
-  - Configuration: configuration.md
-  - The bar: bar.md
-  - Reference:
-      - Widgets: reference/widgets.md
+  - Getting started:
+      - What is macintile: index.md
+      - Install: getting-started/install.md
+      - Permissions and first run: getting-started/first-run.md
+      - Starting at login: getting-started/login.md
+      - macOS settings: getting-started/macos-settings.md
+  - Configuration:
+      - Overview: configuration/index.md
+      - Keys and commands: configuration/keys.md
+      - Groups: configuration/groups.md
+      - Layouts: configuration/layouts.md
+      - Screens: configuration/screens.md
+      - The bar: configuration/bar.md
+      - Widgets: configuration/widgets.md
+      - Menus and popups: configuration/menus.md
+      - Decorations: configuration/decorations.md
+  - Examples:
+      - Example configs: examples.md
 
 theme:
   name: material
@@ -27,6 +39,9 @@ theme:
     - navigation.top
     - content.code.copy
     - search.highlight
+
+extra_css:
+  - stylesheets/extra.css
 
 markdown_extensions:
   - admonition
