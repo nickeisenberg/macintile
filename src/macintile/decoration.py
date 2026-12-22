@@ -55,13 +55,18 @@ from macintile.options import (
 
 @dataclass(frozen=True)
 class Context:
-    """What a decoration draws from.
+    """What a decoration draws from: the bar's points, its full height.
 
-    `box`: the widget (or the widgets of a group), less the decorations' room;
-    `outer`: with it; both in the bar's points, the full height of the bar.
-    `background`: the widget's own background colour (the first of a group's),
-    `before` and `after`: its neighbours' (None: none, the bar's shows), and
-    `bar_background`.
+    Attributes:
+        box: The widget (or the widgets of a group), less the decorations'
+            room.
+        outer: The same, with it.
+        height: The bar's height.
+        background: The widget's own background colour (the first of a
+            group's).
+        before: The left neighbour's background. None: none, the bar's shows.
+        after: The right neighbour's background. None: none, the bar's shows.
+        bar_background: The bar's background.
     """
 
     box: Rect
@@ -76,7 +81,9 @@ class Context:
 class Area(NamedTuple):
     """Where a widget's content goes inside a decoration.
 
-    `rect`, its corners rounded by `radius`.
+    Attributes:
+        rect: The rectangle.
+        radius: How round its corners are.
     """
 
     rect: Rect
@@ -126,10 +133,12 @@ def _inset(box: Rect, x: float, y: float) -> Rect:
 
 
 def _inside(r: Rect, radius: float, edge: float) -> Area:
-    """The area inside `r` and its `edge`.
+    """The area inside a rounded rectangle's edge.
 
-    `r` has corners `radius`; `edge` is a border's width. Nothing if none is
-    left.
+    Args:
+        r: The rectangle.
+        radius: Its corners' radius.
+        edge: A border's width. Nothing is left if it is too wide.
     """
     inner = _inset(r, edge, edge)
     if inner.w <= 0 or inner.h <= 0:
@@ -329,9 +338,15 @@ class Powerline(Decoration):
 def shape_points(
     shape: str, edge: float, top: float, size: float, h: float, sign: float
 ) -> list[tuple[float, float]]:
-    """A powerline shape's outline, `h` tall.
+    """A powerline shape's outline.
 
-    From `edge` out `size` points; `sign` 1 points right, -1 left.
+    Args:
+        shape: "arrow", "slant" or "round".
+        edge: The x it starts from.
+        top: Its top.
+        size: Points out from `edge`.
+        h: Its height.
+        sign: 1 points right, -1 left.
     """
     tip = edge + sign * size
     bottom = top + h
@@ -356,8 +371,13 @@ def shape_points(
 class Slot:
     """A laid-out widget, for `draw_all`.
 
-    Its box (`x`, `w`, with the decorations' room, `left` and `right` of it),
-    its decorations, and its background.
+    Attributes:
+        x: Its left edge, with the decorations' room.
+        w: Its width, with the decorations' room.
+        left: The widget's own left edge.
+        right: The widget's own right edge.
+        decorations: Its decorations.
+        background: Its background colour.
     """
 
     x: float
@@ -375,10 +395,16 @@ def _touching(a: Slot, b: Slot) -> bool:
 def _extent(
     slots: Sequence[Slot], i: int, deco: Decoration
 ) -> tuple[int, int]:
-    """The first and last of the slots that share `slots[i]`'s decoration.
+    """The run of touching widgets a decoration is drawn once over.
 
-    The run of touching widgets a grouped `deco` is drawn once over; just `i`
-    for one not grouped.
+    Args:
+        slots: The widgets, left to right.
+        i: The widget's index.
+        deco: Its decoration.
+
+    Returns:
+        The first and last of the slots that share it; just `i` for one not
+        grouped.
     """
     first = last = i
     if deco.group:
@@ -418,10 +444,18 @@ def draw_all(
 ) -> tuple[list[Op], list[Op]]:
     """Draw the decorations of a bar's shown widgets.
 
-    `slots` are left to right; drawing is recorded: those under the widgets'
-    backgrounds, then those over them. A grouped decoration is drawn once over
-    the run of touching widgets that share it. `top`, `height`: the band of the
-    bar's window the bar is drawn in (a floating bar's, inside its margin).
+    The drawing is recorded. A grouped decoration is drawn once over the run of
+    touching widgets that share it.
+
+    Args:
+        slots: The widgets, left to right.
+        height: The height of the band the bar is drawn in.
+        bar_background: The bar's background.
+        top: The top of that band in the bar's window (a floating bar's,
+            inside its margin).
+
+    Returns:
+        What goes under the widgets' backgrounds, and what goes over them.
     """
     under, over = Recording(), Recording()
     for i, slot in enumerate(slots):

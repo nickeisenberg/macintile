@@ -33,10 +33,15 @@ MODES = {
 
 
 def set_wallpaper(screen: NSScreen, path: str, mode: str) -> None:
-    """Show the picture at `path` on `screen`, scaled by `mode`.
+    """Show a picture on a display.
 
-    `mode` is a `MODES` key. Set each time: macOS reports the new picture only
-    a moment later, so asking first could skip a change.
+    Set each time: macOS reports the new picture only a moment later, so
+    asking first could skip a change.
+
+    Args:
+        screen: The display.
+        path: The picture.
+        mode: How it fills the display: a `MODES` key.
     """
     workspace = NSWorkspace.sharedWorkspace()
     url = NSURL.fileURLWithPath_(path)

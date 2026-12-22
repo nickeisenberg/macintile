@@ -28,7 +28,8 @@ PROBE_TIMEOUT = 0.1  # to ask an app known to hang whether it is back
 def is_trusted(prompt: bool = False) -> bool:
     """Whether this process has the Accessibility permission.
 
-    With `prompt`, ask macOS to show its permission dialog if not.
+    Args:
+        prompt: Ask macOS to show its permission dialog if not.
     """
     if prompt:
         opts = {AS.kAXTrustedCheckOptionPrompt: True}

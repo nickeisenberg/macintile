@@ -1,13 +1,13 @@
 """What was used lately.
 
-MacOS's own recent apps and documents (the Apple menu's Recent Items), and
-files changed lately (Spotlight).
+The recent apps and documents macOS keeps (the Apple menu's Recent Items),
+and files changed lately (Spotlight).
 
 macOS keeps Recent Items in "shared file lists",
-``~/Library/Application Support/com.apple.sharedfilelist/
-com.apple.LSSharedFileList.Recent<Kind>.sfl2` (`.sfl3`` from macOS
-14): a keyed archive whose items hold bookmarks to the files, newest
-first. The format is undocumented: what can't be read is left out.
+`com.apple.LSSharedFileList.Recent<Kind>.sfl2` (`.sfl3` from macOS 14) in
+`~/Library/Application Support/com.apple.sharedfilelist/`: a keyed
+archive whose items hold bookmarks to the files, newest first. The format
+is undocumented: what can't be read is left out.
 """
 
 from __future__ import annotations
@@ -46,9 +46,12 @@ MADE = ("__pycache__", "node_modules")
 
 
 def shared_list(kind: str) -> list[str]:
-    """The paths in macOS's recent list `kind`, newest first.
+    """The paths in one of macOS's recent lists, newest first.
 
-    `kind` is "Applications", "Documents" or "Servers"; only those still there.
+    Only those still there.
+
+    Args:
+        kind: "Applications", "Documents" or "Servers".
     """
     found = [
         os.path.join(LISTS, f"com.apple.LSSharedFileList.Recent{kind}{ext}")

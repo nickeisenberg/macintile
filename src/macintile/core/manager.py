@@ -213,10 +213,14 @@ class WindowManager:
     def open_menu_bar_item(self, app: str, item: str | None = None) -> None:
         """Open the menu of an app's item in the macOS menu bar.
 
-        `app` is its name, executable name or bundle id; `item` which of its
-        items, by identifier, e.g. `"com.apple.menuextra.wifi"` of
-        `"com.apple.controlcenter"` (None: its first). From a click in the bar
-        it opens under the clicked widget, else where the app puts it.
+        From a click in the bar it opens under the clicked widget, else where
+        the app puts it.
+
+        Args:
+            app: Its name, executable name or bundle id.
+            item: Which of its items, by identifier, e.g.
+                `"com.apple.menuextra.wifi"` of `"com.apple.controlcenter"`.
+                None: its first.
         """
         found = menubaritem.find(app, item)
         if found is None:
@@ -229,12 +233,14 @@ class WindowManager:
     def show_popup(
         self, entries: popup.Entries, style: PopupStyle | None = None
     ) -> None:
-        """Show a widget's own menu (`macintile.popup`) in `style`.
+        """Show a widget's own menu (`macintile.popup`).
 
-        `style` None is the standard macOS menu. It opens under the clicked
-        widget while a click in the bar runs, else at the pointer. `entries`
-        are its lines, or a function returning them (called now); their lazy
-        commands run on this window manager.
+        It opens under the clicked widget while a click in the bar runs, else
+        at the pointer. Its lazy commands run on this window manager.
+
+        Args:
+            entries: Its lines, or a function returning them (called now).
+            style: How it looks. None: the standard macOS menu.
         """
         lines = popup.bind(popup.contents(popup.given(entries, self)), self)
         if isinstance(style, DrawnStyle):
@@ -271,10 +277,14 @@ class WindowManager:
         self._open_menu_at_click(item)
 
     def open_app_menu(self, pid: int, index: int, title: str) -> None:
-        """Open a menu of an app's menu bar.
+        """Open a menu of an app's menu bar, as an `AppMenu` title does.
 
-        The menu titled `title` (at `index`) of the app `pid`, an `AppMenu`
-        title's: under the clicked title, else where macOS puts it.
+        Under the clicked title, else where macOS puts it.
+
+        Args:
+            pid: The app.
+            index: The menu's index in its menu bar.
+            title: The menu's title.
         """
         item = menubaritem.menu_bar_item(pid, index, title)
         if item is None:
@@ -373,8 +383,11 @@ class WindowManager:
     def _load_config(self, failed: str) -> tuple[Config, list[Group]] | None:
         """The config read again, and its groups.
 
-        None if it is broken: logged, and shown in a notification titled
-        `failed`.
+        Args:
+            failed: The title of the notification if it is broken.
+
+        Returns:
+            None if it is broken: logged, and shown in a notification.
         """
         try:
             new = confreader.load(self.config.path)
@@ -944,8 +957,9 @@ class WindowManager:
     def sync_focus(self, follow: bool) -> None:
         """Update our idea of focus from the OS.
 
-        `follow`: the OS moved focus (an event), so we may switch groups to go
-        along with it.
+        Args:
+            follow: The OS moved focus (an event), so we may switch groups to
+                go along with it.
         """
         key = self.apps.focused_window_key()
         win = self.windows.get(key) if key is not None else None
@@ -1052,7 +1066,14 @@ class WindowManager:
 
         Show its group (cmd-tab, a dock click) unless a window just closed:
         then the OS picked some other window of the app, so refocus the current
-        group. True if focus goes to `win`.
+        group.
+
+        Args:
+            win: The window.
+            follow: Whether the OS moved focus itself (an event).
+
+        Returns:
+            True if focus goes to `win`.
         """
         if not follow:
             self.focused = None
@@ -1332,7 +1353,7 @@ class WindowManager:
             win.hidden or target.screen is not src.screen
         ):
             # no layout takes it to the screen its group is on; left here,
-            # a later move puts it back in ``src``
+            # a later move puts it back in `src`
             self._float_onto(win, target.screen)
         if switch_group:
             self.show_group(target, focus=False)

@@ -41,9 +41,17 @@ def check_number(
     low: float = 0,
     whole: bool = False,
 ) -> None:
-    """A number option, at least `low`.
+    """Check a number option.
 
-    `whole`: a count (of cells), not a fraction.
+    Args:
+        owner: Who has the option, for the error.
+        option: Its name, for the error.
+        value: What it was given.
+        low: The least it may be.
+        whole: A count (of cells), not a fraction.
+
+    Raises:
+        ValueError: Not such a number.
     """
     kinds = (int,) if whole else (int, float)
     if (

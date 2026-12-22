@@ -30,9 +30,12 @@ _fonts: dict[tuple[str | None, float, bool], Any] = {}
 
 
 def font(name: str | None, size: float, bold: bool = False) -> Any:
-    """The font named `name` (None: the system's) at `size`.
+    """A font at a size.
 
-    `bold`: its bold version (the font itself if it has none).
+    Args:
+        name: Its name. None: the system's.
+        size: Points.
+        bold: Its bold version (the font itself if it has none).
     """
     key = (name, size, bold)
     found = _fonts.get(key)
@@ -78,8 +81,9 @@ def measure(text: str, name: str | None, size: float) -> tuple[float, float]:
 class NativeCanvas:
     """A `Canvas` on the view being drawn.
 
-    Its drawing shifted up by `scroll` points, for a popup taller than its
-    display.
+    Args:
+        scroll: Points to shift the drawing up by, for a popup taller than its
+            display.
     """
 
     def __init__(self, scroll: float = 0.0) -> None:

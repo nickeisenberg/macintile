@@ -39,8 +39,9 @@ class _Delegate(NSObject):
 def init(on_quit: Callable[[], None]) -> None:
     """Set up the app.
 
-    `on_quit` runs before the process exits, however it is asked to (it may run
-    more than once).
+    Args:
+        on_quit: Runs before the process exits, however it is asked to (it may
+            run more than once).
     """
     global _delegate
     app = NSApplication.sharedApplication()

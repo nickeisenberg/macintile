@@ -41,8 +41,10 @@ system's) and size."""
 class Row:
     """Where an entry is drawn, in points from the popup's top-left.
 
-    `index` is its index in the entries; `track` is a slider's track, where a
-    click or drag sets its value.
+    Attributes:
+        index: Its index in the entries.
+        rect: Its line.
+        track: A slider's track, where a click or drag sets its value.
     """
 
     index: int
@@ -54,8 +56,12 @@ class Row:
 class Layout:
     """The popup's size and where each entry is.
 
-    `data` is the style's own, for `draw` (a grid style keeps its cell size
-    there).
+    Attributes:
+        w: Its width.
+        h: Its height.
+        rows: Where each entry is.
+        data: The style's own, for `draw` (a grid style keeps its cell size
+            there).
     """
 
     w: float
@@ -153,11 +159,14 @@ SLIDER_STEP = 0.05  # a slider's change per arrow key
 class Effect:
     """What an event asks of the panel.
 
-    `redraw` it; `close` the popup (and its submenus and the menus it opened
-    from), then `run` an action (after closing, as a menu does); `open` the
-    submenu of entry `open` (after a moment if `delay`: the pointer only
-    passing over it); `close_child`: close its open submenu; `back`: close this
-    submenu, back to the menu it opened from.
+    Attributes:
+        redraw: Redraw it.
+        close: Close the popup (and its submenus and the menus it opened from).
+        run: An action to run, after closing, as a menu does.
+        open: Open the submenu of this entry.
+        delay: Open it after a moment: the pointer may only be passing over.
+        close_child: Close its open submenu.
+        back: Close this submenu, back to the menu it opened from.
     """
 
     redraw: bool = False
@@ -378,13 +387,21 @@ def place_beside(
     screen: Rect | None,
     last_row: float = 0.0,
 ) -> tuple[float, float]:
-    """Where a submenu of `size` goes: its top-left, screen coordinates.
+    """Where a submenu goes: right of its menu, level with its line.
 
-    Y down: right of its menu `parent`, its first line (`first_row` points from
-    its top) level with the line `row` it opened from; up from the row if it
-    doesn't fit below it, its last line (`last_row` points from its bottom)
-    level with the row; left of the menu if it doesn't fit on the right; kept
-    on `screen`.
+    Up from the line if it doesn't fit below it; left of the menu if it doesn't
+    fit on the right; kept on the screen. Y down.
+
+    Args:
+        size: The submenu's size.
+        parent: The menu it opens from.
+        row: The line it opens from.
+        first_row: Points from its top to its first line.
+        screen: The display's usable area.
+        last_row: Points from its bottom to its last line.
+
+    Returns:
+        Its top-left, in screen coordinates.
     """
     w, h = size
     x, y = parent.right, row.y - first_row
@@ -403,11 +420,20 @@ def place(
     pointer: tuple[float, float],
     screen: Rect | None,
 ) -> tuple[float, float]:
-    """Where a popup of `size` goes: its top-left, screen coordinates.
+    """Where a popup goes.
 
-    Y down: under the widget's bottom-left (over its top-left if it doesn't fit
-    under it and there's more room above: a bottom bar), else at the pointer,
-    kept on `screen` (the display's usable area).
+    Under the widget's bottom-left, or over its top-left if it doesn't fit
+    under it and there's more room above (a bottom bar); without a widget, at
+    the pointer. Kept on the screen. Y down.
+
+    Args:
+        size: The popup's size.
+        anchor: The widget. None: none.
+        pointer: Where the pointer is.
+        screen: The display's usable area.
+
+    Returns:
+        Its top-left, in screen coordinates.
     """
     w, h = size
     x, y = (anchor.x, anchor.bottom) if anchor is not None else pointer
@@ -420,10 +446,14 @@ def place(
 
 
 def opens_up(h: float, anchor: Rect, screen: Rect) -> bool:
-    """Whether a popup `h` tall opens up from `anchor`.
+    """Whether a popup opens up from its widget.
 
-    `anchor` is a widget on `screen`: it doesn't fit below it, and there's more
-    room above.
+    It does if it doesn't fit below it, and there's more room above.
+
+    Args:
+        h: The popup's height.
+        anchor: The widget.
+        screen: The display's usable area.
     """
     below = screen.bottom - anchor.bottom
     return h > below and anchor.y - screen.y > below

@@ -54,6 +54,12 @@ def split(
     too small gets its minimum, and the others share the rest. When the
     minimums do not fit, every span gets its minimum and they overlap evenly,
     so all stay within `total`.
+
+    Args:
+        start: Where the first span starts.
+        total: The points to share.
+        weights: Each span's share.
+        mins: Each span's smallest length.
     """
     n = len(weights)
     over = sum(mins) - total

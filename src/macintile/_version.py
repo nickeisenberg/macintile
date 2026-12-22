@@ -22,15 +22,15 @@ import importlib.metadata
 import subprocess
 from pathlib import Path
 
-# Release tags: ``v0.1.0``.
+# Release tags: `v0.1.0`.
 TAG = "v"
 
 # The package's folder, and the project's (the repository root) in a
-# checkout (``src/macintile``).
+# checkout (`src/macintile`).
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
 
-# In a built wheel: the version ``from_git`` gave at the build.
+# In a built wheel: the version `from_git` gave at the build.
 BUILT = "_built_version.txt"
 
 

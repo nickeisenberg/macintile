@@ -102,8 +102,12 @@ def _clipped_fill(
 class Shape(NamedTuple):
     """A floating, rounded or outlined bar.
 
-    One piece per span (x from, x to), `inset` points in from the window's top
-    and bottom, its corners rounded by `radius`, outlined in `border`.
+    Attributes:
+        spans: One piece per span: (x from, x to).
+        inset: Points in from the window's top and bottom.
+        radius: How round its corners are.
+        border: Its outline's colour, or None.
+        border_width: Its outline's width.
     """
 
     spans: tuple[tuple[float, float], ...]
@@ -310,13 +314,21 @@ class BarWindow:
         shape: Shape | None = None,
         pictures: Sequence[Image] = (),
     ) -> None:
-        """Draw the bar.
+        """Draw the bar, only if something changed.
 
-        `background`, `shapes` (decorations recorded on a
-        `macintile.canvas.Recording`), `fills`, `overlays` (the decorations
-        drawn over the fills), then `texts` and `pictures`; only when that
-        changed. `shape`: a floating, rounded or outlined bar's (None: the
-        background fills the window).
+        In this order: the background, `shapes`, `fills`, `overlays`, `texts`
+        and `pictures`.
+
+        Args:
+            background: The bar's colour.
+            fills: The widgets' backgrounds.
+            texts: The text.
+            shapes: Decorations under the fills, recorded on a
+                `macintile.canvas.Recording`.
+            overlays: Decorations over the fills.
+            shape: A floating, rounded or outlined bar's. None: the background
+                fills the window.
+            pictures: The pictures.
         """
         drawing = (
             background,

@@ -20,11 +20,14 @@ BACKUPS = 3  # macintile.log.1 ... .3
 
 
 def setup(verbose: bool, file: Path | None = None) -> None:
-    """Log to `file` and to the terminal.
+    """Log to a file and to the terminal.
 
-    At DEBUG with `verbose`, else INFO; `file` is rotated at 1 MB, 3 kept.
-    Without a terminal (at login) only to `file`, so its lines aren't written
-    twice.
+    Without a terminal (at login) only to the file, so its lines aren't
+    written twice.
+
+    Args:
+        verbose: Log at DEBUG, else INFO.
+        file: The log file, rotated at 1 MB, 3 kept.
     """
     root = logging.getLogger()
     root.setLevel(logging.DEBUG if verbose else logging.INFO)

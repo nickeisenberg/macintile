@@ -11,8 +11,8 @@ from typing import Any
 
 from macintile.widget.base import Context, Piece, Widget
 
-# What reads the front app's menu bar: ``macintile.native.menubaritem``,
-# which the bar (``bars``) hands in, so widgets stay free of macOS
+# What reads the front app's menu bar: `macintile.native.menubaritem`,
+# which the bar (`bars`) hands in, so widgets stay free of macOS
 # frameworks.
 _backend: Any = None
 
@@ -94,9 +94,11 @@ class AppMenu(Widget):
         ctx.wm.open_app_menu(pid, index, title)
 
     def _refresh(self, again_after: float | None = None) -> None:
-        """Read the front app's titles if it changed.
+        """Read the front app's titles if the front app changed.
 
-        Or, with `again_after`, if they were read that many seconds ago.
+        Args:
+            again_after: Also read them if they were read this many seconds
+                ago.
         """
         if _backend is None:
             return

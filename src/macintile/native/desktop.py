@@ -37,10 +37,12 @@ _asked = 0  # bumped by each focus(): a newer one cancels older retries
 
 
 def focus(frame: Rect, wanted: Callable[[], bool] | None = None) -> None:
-    """Take focus onto the display whose full frame is `frame`.
+    """Take focus onto a display.
 
-    `wanted`: asked before each later look, whether focus should still go there
-    (the user may have moved it on meanwhile).
+    Args:
+        frame: The display's full frame.
+        wanted: Asked before each later look whether focus should still go
+            there (the user may have moved it on meanwhile).
     """
     global _asked
     _asked += 1

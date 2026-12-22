@@ -69,9 +69,14 @@ class Border:
     def show(
         self, frame: Rect, wid: int, width: float, rgba: RGBA, radius: float
     ) -> None:
-        """Outline `frame` just above window `wid`.
+        """Outline a window, just above it.
 
-        `frame` is in Accessibility coordinates, the frame of that window.
+        Args:
+            frame: The window's frame, in Accessibility coordinates.
+            wid: The window's number.
+            width: The border's width.
+            rgba: Its colour.
+            radius: How round its corners are.
         """
         look = (width, rgba, radius)
         if look != self._look:

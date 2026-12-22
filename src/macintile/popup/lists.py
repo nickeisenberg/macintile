@@ -383,10 +383,14 @@ def _check_icons(owner: str, icon: object) -> None:
 def _icon(
     icon: Icons | None, path: str, name: str, folder: bool = False
 ) -> Picture:
-    """The picture for `path`.
+    """The picture for a path.
 
-    From `icon` (by name, then file type, "folder", "*"), else Finder's icon
-    for it.
+    Args:
+        icon: The table or function to look in (by name, then file type,
+            "folder", "*"). Nothing found there: Finder's icon.
+        path: The file or folder.
+        name: Its name, as the table has it.
+        folder: Whether it is a folder.
     """
     from macintile.widget.base import FileIcon
 

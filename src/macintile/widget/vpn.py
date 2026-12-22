@@ -14,13 +14,13 @@ from macintile.widget.base import (
 )
 from macintile.widget.generic_poll_text import GenPollText
 
-# how opaque ``text`` is while off, with no ``disconnected_text`` of its
+# how opaque `text` is while off, with no `disconnected_text` of its
 # own
 FADED = 0.4
-# ``text`` when not given: "VPN" in green
+# `text` when not given: "VPN" in green
 DEFAULT_TEXT = Text("VPN", color="#7ec27e")
 
-# What checks the VPN: ``macintile.native.vpn``, which the bar (``bars``)
+# What checks the VPN: `macintile.native.vpn`, which the bar (`bars`)
 # hands in, so widgets stay free of macOS.
 _backend: Any = None
 

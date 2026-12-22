@@ -15,8 +15,12 @@ if TYPE_CHECKING:
 class Screen:
     """A running screen: one display, the group it shows, its bars' room.
 
-    `rect` is where windows go (less the bars and the menu bar); `frame` is the
-    whole display.
+    Args:
+        wm: The window manager.
+        index: Its index: 0 is the main display.
+        rect: Where windows go (less the bars and the menu bar).
+        frame: The whole display.
+        bars: Its bars' geometry, by position.
     """
 
     def __init__(
@@ -74,8 +78,13 @@ def assign_groups(
 ) -> None:
     """Give every screen a group.
 
-    The one it showed before (`previous` by index), else the first free group
-    pinned to it, else any free group.
+    The one it showed before, else the first free group pinned to it, else any
+    free group.
+
+    Args:
+        screens: The screens.
+        groups: The groups.
+        previous: The group each screen showed before, by index.
     """
     shown: set[Group] = set()
 

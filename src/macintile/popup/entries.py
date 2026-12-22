@@ -37,7 +37,7 @@ class Item:
     """
 
     title: str
-    # a lazy command takes the window manager: ``bind`` gives it
+    # a lazy command takes the window manager: `bind` gives it
     action: Callable[..., Any] | None = None
     checked: bool = False
     icon: Picture | None = None
@@ -87,10 +87,12 @@ Entries: TypeAlias = "Sequence[Entry] | Callable[[], Iterable[Entry]]"
 def contents(entries: Entries) -> list[Entry]:
     """The lines a menu shows as it opens.
 
-    `entries`, or what the function `entries` returns, called now. Nothing to
-    show is a greyed "(Empty)" line; a function that fails, or returns
-    something other than lines, is logged and shows a greyed "(Error)" line, so
-    one bad menu doesn't stop the others opening.
+    Nothing to show is a greyed "(Empty)" line; a function that fails, or
+    returns something other than lines, is logged and shows a greyed "(Error)"
+    line, so one bad menu doesn't stop the others opening.
+
+    Args:
+        entries: The lines, or a function that returns them, called now.
     """
     if callable(entries):
         try:
@@ -168,8 +170,13 @@ def bind(entries: Sequence[Entry], wm: Any) -> list[Entry]:
 def _command(command: LazyCall, wm: Any) -> Callable[[], None]:
     """A lazy command as a line's action.
 
-    Run on `wm`, then what a command from a key does after (relayout, redraw
-    the bars): a drawn menu runs it after its click is done.
+    It runs on the window manager, then does what a command from a key does
+    after (relayout, redraw the bars): a drawn menu runs it after its click is
+    done.
+
+    Args:
+        command: The command.
+        wm: The window manager.
     """
 
     def run() -> None:
