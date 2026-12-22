@@ -83,6 +83,42 @@ def modmask(modifiers: Iterable[str]) -> int:
     return mask
 
 
+# how macOS's menus write a key; one not here is its name's character
+_SIGNS = {
+    "return": "\u21a9",
+    "tab": "\u21e5",
+    "space": "Space",
+    "backspace": "\u232b",
+    "escape": "\u238b",
+    "left": "\u2190",
+    "right": "\u2192",
+    "down": "\u2193",
+    "up": "\u2191",
+}
+_MODIFIER_SIGNS = (
+    (CONTROL, "\u2303"),
+    (ALT, "\u2325"),
+    (SHIFT, "\u21e7"),
+    (CMD, "\u2318"),
+)
+
+
+def shortcut(modifiers: Iterable[str], key: str) -> str:
+    """A key as macOS's menus write it: `\u2325\u21e7H` for alt, shift and h.
+
+    Raises:
+        ValueError: An unknown name.
+    """
+    keycode(key)
+    name = _ALIASES.get(key.lower(), key.lower())
+    sign = _SIGNS.get(name)
+    if sign is None:
+        characters = {v: k for k, v in _ALIASES.items() if len(k) == 1}
+        sign = characters.get(name, name).upper()
+    mask = modmask(modifiers)
+    return "".join(s for m, s in _MODIFIER_SIGNS if mask & m) + sign
+
+
 def parse(modifiers: Sequence[str], key: str) -> tuple[int, int]:
     """A key and its modifiers as (keycode, modifier mask), as keys are matched."""
     return keycode(key), modmask(modifiers)

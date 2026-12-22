@@ -27,12 +27,17 @@ import logging
 import os
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping
+from functools import partial
 from typing import TYPE_CHECKING, Any, TypeAlias
 
+from macintile.keys import shortcut
+from macintile.lazy import LazyCall
 from macintile.popup.entries import Entry, Item, Separator, Submenu
 
 if TYPE_CHECKING:
+    from macintile.config import Key
     from macintile.widget.base import Picture
 
 log = logging.getLogger(__name__)
@@ -41,6 +46,7 @@ Lines = Callable[..., list[Entry]]
 Icons: TypeAlias = "Mapping[str, Picture] | Callable[[str], Picture | None]"
 FOLDER_LIMIT = 300  # lines a folder's menu shows at most
 APP_DEPTH = 4  # folders deep an app is looked for, to make a program group
+ALIKE = 5  # hotkeys that differ in the last word, to make a submenu
 KEEP = 5.0  # seconds a slow list's lines are kept (hovering back and forth)
 
 
@@ -272,7 +278,60 @@ def Windows(*, icon: Icons | None = None) -> Lines:
     return lines
 
 
+def Keys() -> Lines:
+    """Your hotkeys, by what they do (their `desc`); picking one presses it.
+
+    Those that differ only in their last word (`Go to group 1`, `Go to group
+    2`, ...) are together in a submenu, when there are more than four.
+
+    Example:
+        `Key([mod], "slash", lazy.show_popup(Keys()), desc="Show the keys")`
+    """
+
+    @needs_wm
+    def lines(wm: Any) -> list[Entry]:
+        # as the keys are matched: a key given twice is there once
+        keys = [(_what(key), key) for key in wm.keymap.values()]
+        alike = Counter(_but_last(what) for what, _ in keys)
+        out: list[Entry] = []
+        submenus: dict[str, list[Entry]] = {}
+        for what, key in keys:
+            item = Item(
+                what,
+                partial(wm.run_key, key),
+                shortcut=shortcut(key.modifiers, key.key),
+            )
+            start = _but_last(what)
+            if not start or alike[start] < ALIKE:
+                out.append(item)
+                continue
+            if start not in submenus:
+                submenus[start] = []
+                out.append(Submenu(start, submenus[start]))
+            submenus[start].append(item)
+        return out
+
+    return lines
+
+
 # -- helpers --------------------------------------------------------------
+
+
+def _what(key: Key) -> str:
+    """What a key does: its `desc`, else its command."""
+    if key.desc:
+        return key.desc
+    if not key.commands:
+        return ""
+    command = key.commands[0]
+    if isinstance(command, LazyCall):
+        return repr(command)
+    return str(getattr(command, "__name__", command))
+
+
+def _but_last(what: str) -> str:
+    """`what` without its last word."""
+    return what.rpartition(" ")[0]
 
 
 def _listing(folder: str) -> list[tuple[str, str]]:

@@ -139,10 +139,24 @@ widget.Menu(
 
 Where a list of lines goes, a function returning them may go instead: it
 is called each time its menu opens, so the lines are up to date.
-`Applications`, `Folder`, `RecentItems`, `RecentFiles`, `Windows` and
-`AppleMenu` are ready-made ones. Each of their lines gets the icon Finder
+`Applications`, `Folder`, `RecentItems`, `RecentFiles`, `Windows`, `Keys`
+and `AppleMenu` are ready-made ones. Each of their lines gets the icon Finder
 shows for it; `icon=` changes them. A list that can't be read shows a
 greyed "(Error)" line, and the error is logged; an empty one, "(Empty)".
+
+### A menu from a key
+
+A menu can open from a key too, at the pointer:
+`lazy.show_popup(entries, style)`.
+
+`Keys()` lists your hotkeys with their `desc`; picking one presses it. In
+the default config `alt+/` opens it:
+
+```python
+from macintile.popup import Keys
+
+Key([mod], "slash", lazy.show_popup(Keys(), POPUP), desc="Show the keys")
+```
 
 ## Reference: popup styles
 
@@ -173,5 +187,7 @@ greyed "(Error)" line, and the error is logged; an empty one, "(Empty)".
 ::: macintile.popup.RecentFiles
 
 ::: macintile.popup.Windows
+
+::: macintile.popup.Keys
 
 ::: macintile.popup.AppleMenu

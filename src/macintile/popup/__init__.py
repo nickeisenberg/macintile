@@ -3,7 +3,7 @@
 Its lines, `Item`, `Submenu`, `Separator` and `Slider`
 (`macintile.popup.entries`), and ready-made lines made as the menu opens
 (`macintile.popup.lists`): `AppleMenu()`, `Applications()`, `Folder(path)`,
-`RecentItems(kind)`, `RecentFiles()` and `Windows()`.
+`RecentItems(kind)`, `RecentFiles()`, `Windows()` and `Keys()`.
 
 ```python
 from macintile.popup import AppleMenu, Item, Separator, Submenu
@@ -34,6 +34,7 @@ from macintile.popup.lists import (
     AppleMenu,
     Applications,
     Folder,
+    Keys,
     RecentFiles,
     RecentItems,
     Windows,
@@ -48,6 +49,7 @@ __all__ = [
     "Entry",
     "Folder",
     "Item",
+    "Keys",
     "RecentFiles",
     "RecentItems",
     "Separator",

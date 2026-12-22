@@ -9,10 +9,13 @@ from typing import Any, cast
 
 import pytest
 
+from macintile.config import Key
+from macintile.lazy import lazy
 from macintile.popup import (
     Applications,
     Folder,
     Item,
+    Keys,
     RecentFiles,
     RecentItems,
     Separator,
@@ -334,3 +337,53 @@ def test_listed_icons_are_kept_within_a_limit(monkeypatch):
     monkeypatch.setattr(image, "_load", lambda icon: "found")
     assert image.image(Icon("path", "/gone.txt", 16)) == "found"
     image.clear()
+
+
+# -- the hotkeys --------------------------------------------------------------
+
+
+def key_wm(*keys):
+    from macintile.confreader import build_keymap
+
+    pressed: list[Any] = []
+    keymap = build_keymap(list(keys))
+    return SimpleNamespace(keymap=keymap, run_key=pressed.append), pressed
+
+
+def test_keys_lists_the_hotkeys_and_presses_the_one_picked():
+    def mine(wm):
+        pass
+
+    close = Key(["mod1", "shift"], "q", lazy.window.kill(), desc="Close it")
+    wm, pressed = key_wm(
+        Key(["mod1"], "f", lazy.spawn("a"), desc="An older one"),
+        close,
+        Key(["mod1"], "x", lazy.window.kill()),  # no desc: its command
+        Key(["mod4"], "Return", mine),
+        Key(["mod1"], "f", lazy.spawn("b"), desc="The later one"),
+    )
+    lines = cast(Any, contents(given(Keys(), wm)))
+    assert [(e.title, e.shortcut) for e in lines] == [
+        ("The later one", "\u2325F"),
+        ("Close it", "\u2325\u21e7Q"),
+        ("lazy.window.kill()", "\u2325X"),
+        ("mine", "\u2318\u21a9"),
+    ]
+    lines[1].action()
+    assert pressed == [close]
+
+
+def test_keys_puts_many_alike_in_a_submenu():
+    def go(n):
+        return Key(["mod1"], str(n), lazy.spawn(""), desc=f"Go to group {n}")
+
+    def focus(key):
+        return Key(["control"], key, lazy.spawn(""), desc=f"Focus {key}")
+
+    keys = [go(1), focus("h"), go(2), go(3), go(4), go(5), focus("l")]
+    wm, _ = key_wm(*keys)
+    lines = cast(Any, contents(given(Keys(), wm)))
+    assert titles(lines) == ["Go to group", "Focus h", "Focus l"]
+    assert titles(contents(lines[0].entries)) == [
+        f"Go to group {n}" for n in range(1, 6)
+    ]

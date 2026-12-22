@@ -16,6 +16,7 @@ from macintile import bar, widget
 from macintile.config import Group, Key, Match, Screen
 from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
+from macintile.popup import Keys
 from macintile.popupstyle import TerminalStyle
 
 
@@ -165,6 +166,8 @@ keys = [
     ),
     Key([mod, "control"], "r", lazy.reload_config(), desc="Reload config"),
     Key([mod, "shift"], "q", lazy.shutdown(), desc="Quit macintile"),
+    # every key above, to look up or pick
+    Key([mod], "slash", lazy.show_popup(Keys(), POPUP), desc="Show the keys"),
 ]
 
 # Groups 1-6 live on the primary display, 7-0 on the second one.

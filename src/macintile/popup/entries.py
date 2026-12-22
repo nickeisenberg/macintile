@@ -34,6 +34,8 @@ class Item:
         checked: Show a check mark before it.
         icon: A picture before its title (`Picture`, `AppIcon`, `FileIcon` or
             `Symbol`), drawn at the style's `icon_size`.
+        shortcut: The hotkey that does the same, shown at the right:
+            "\u2325\u21e7H". Only shown: a `Key` in the config makes it work.
     """
 
     title: str
@@ -41,6 +43,7 @@ class Item:
     action: Callable[..., Any] | None = None
     checked: bool = False
     icon: Picture | None = None
+    shortcut: str = ""
 
 
 @dataclass(frozen=True)

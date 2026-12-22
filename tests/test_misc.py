@@ -273,3 +273,27 @@ def test_a_slow_window_title_is_not_read_again_for_a_while(monkeypatch):
     now[0] += window_mod.TITLE_BACKOFF + 1
     axw.hung = False
     assert win.name == "Inbox" and len(reads) == 3  # asked again later
+
+
+@pytest.mark.parametrize(
+    ("modifiers", "key", "sign"),
+    [
+        (["shift", "mod1"], "h", "\u2325\u21e7H"),  # in macOS's order
+        (["cmd", "ctrl"], "Return", "\u2303\u2318\u21a9"),
+        (["alt"], "slash", "\u2325/"),
+        ([], "/", "/"),
+        (["alt"], "f5", "\u2325F5"),
+        (["alt"], "space", "\u2325Space"),
+        ([], "Delete", "\u232b"),
+    ],
+)
+def test_a_shortcut_as_macos_writes_it(modifiers, key, sign):
+    assert keys.shortcut(modifiers, key) == sign
+
+
+def test_every_key_has_a_sign():
+    for name in keys.KEYCODES:
+        assert len(keys.shortcut([], name)) == 1 or name in (
+            "space",
+            *(f"f{n}" for n in range(1, 13)),
+        )

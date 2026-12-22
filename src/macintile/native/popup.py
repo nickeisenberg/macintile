@@ -58,6 +58,26 @@ def _set_icon(mi: Any, entry: Item | Submenu) -> None:
     mi.setImage_(found)
 
 
+# a shortcut's signs (`macintile.keys.shortcut`) as NSMenuItem takes them
+MODIFIER_FLAGS = {
+    "\u21e7": 1 << 17,
+    "\u2303": 1 << 18,
+    "\u2325": 1 << 19,
+    "\u2318": 1 << 20,
+}
+KEY_CHARACTERS = {
+    "\u21a9": "\r",
+    "\u21e5": "\t",
+    "Space": " ",
+    "\u232b": "\b",
+    "\u238b": "\x1b",
+    "\u2191": "\uf700",
+    "\u2193": "\uf701",
+    "\u2190": "\uf702",
+    "\u2192": "\uf703",
+}
+
+
 class _Target(NSObject):
     """Runs the Python callables behind the menu's items and slider."""
 
@@ -180,6 +200,27 @@ def _menu(
     return menu
 
 
+def _key_equivalent(shortcut: str) -> tuple[str, int] | None:
+    """A shortcut as NSMenuItem takes it: the key, and its modifiers' mask.
+
+    macOS then draws it at the right, as in any app's menus. None if there is
+    none, or it isn't one key.
+    """
+    mask = 0
+    key = shortcut
+    while len(key) > 1 and key[0] in MODIFIER_FLAGS:
+        mask |= MODIFIER_FLAGS[key[0]]
+        key = key[1:]
+    if key in KEY_CHARACTERS:
+        return KEY_CHARACTERS[key], mask
+    if key[:1] == "F" and key[1:].isdecimal():
+        return chr(0xF703 + int(key[1:])), mask  # NSF1FunctionKey, ...
+    if len(key) != 1:
+        return None
+    # (a capital would add shift)
+    return key.lower(), mask
+
+
 def _item(entry: Entry, target: Any, actions: list[Callable[..., Any]]) -> Any:
     if isinstance(entry, Separator):
         return NSMenuItem.separatorItem()
@@ -220,9 +261,15 @@ def _item(entry: Entry, target: Any, actions: list[Callable[..., Any]]) -> Any:
         mi.setView_(view)
         return mi
     assert isinstance(entry, Item)
+    pressed = _key_equivalent(entry.shortcut)
+    title = entry.title
+    if entry.shortcut and pressed is None:  # not one macOS can draw
+        title += f"   {entry.shortcut}"
+    key, mask = pressed or ("", 0)
     mi = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-        entry.title, "pick:" if entry.action else None, ""
+        title, "pick:" if entry.action else None, key
     )
+    mi.setKeyEquivalentModifierMask_(mask)
     mi.setEnabled_(entry.action is not None)
     mi.setState_(
         NSControlStateValueOn if entry.checked else NSControlStateValueOff

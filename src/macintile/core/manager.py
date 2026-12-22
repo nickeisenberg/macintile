@@ -517,7 +517,7 @@ class WindowManager:
             self._focus_again(shown)
         else:
             self.sync_focus(follow=False)
-        self._hotkeys = HotkeyTap(self.keymap, self._on_key, self._on_click)
+        self._hotkeys = HotkeyTap(self.keymap, self.run_key, self._on_click)
         if not self._hotkeys.start():
             raise RuntimeError("could not create the keyboard event tap")
         self.update_status()
@@ -1090,7 +1090,8 @@ class WindowManager:
     # keys
     # ======================================================================
 
-    def _on_key(self, key: Any) -> None:
+    def run_key(self, key: Any) -> None:
+        """Run a `Key`'s commands, as pressing it does."""
         log.debug("key %r", key)
         self._desktop_click = None  # keys say where focus goes now
         try:

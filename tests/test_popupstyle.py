@@ -929,3 +929,50 @@ def test_a_standard_menus_padding_is_a_few_points():
     from macintile.native import popup as native_popup
 
     assert 0 <= native_popup.menu_padding() < 20
+
+
+@pytest.mark.parametrize(
+    ("shortcut", "key", "mask"),
+    [
+        ("\u2325\u21e7H", "h", (1 << 19) | (1 << 17)),
+        ("\u2318Space", " ", 1 << 20),
+        ("\u2303F5", chr(0xF708), 1 << 18),
+        ("\u21a9", "\r", 0),
+        ("", "", 0),
+        ("twice", "", 0),  # not a key: after the title
+    ],
+)
+def test_a_native_items_shortcut(shortcut, key, mask):
+    from macintile.native import popup as native_popup
+
+    target = native_popup._Target.alloc().initWithActions_([])
+    item = Item("Go", lambda: None, shortcut=shortcut)
+    line = native_popup._item(item, target, [])
+    assert line.keyEquivalent() == key
+    if key:
+        assert line.keyEquivalentModifierMask() == mask
+    title = "Go   twice" if shortcut == "twice" else "Go"
+    assert line.title() == title
+
+
+@pytest.mark.parametrize(
+    "style",
+    [TerminalStyle(border_style="none"), FlatStyle(), RetroStyle()],
+    ids=lambda s: type(s).__name__,
+)
+def test_shortcuts_end_at_the_right(style):
+    lines = [
+        Item("A long title here", lambda: None, shortcut="\u2325H"),
+        Item("Short", lambda: None, shortcut="\u2325\u21e7Space"),
+        Item("None", lambda: None),
+    ]
+    plain = [Item(e.title, e.action) for e in lines]
+    layout = style.layout(lines, measure)
+    assert layout.w > style.layout(plain, measure).w
+    canvas = Recorder()
+    style.draw(cast(Any, canvas), lines, layout, State())
+    ends: dict[float, float] = {}  # where each line's text ends, by its y
+    for _, x, y, text, *_ in (c for c in canvas.calls if c[0] == "text"):
+        ends[y] = max(ends.get(y, 0.0), x + len(text) * CELL[0])
+    first, second, third = (ends[y] for y in sorted(ends))
+    assert first == second > third  # one column, whatever their lengths

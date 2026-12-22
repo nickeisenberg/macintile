@@ -57,6 +57,7 @@ PAD_X = 14.0  # points left and right of a line's text
 CHECK_W = 14.0  # points for the check mark, when an item has one
 SLIDER_W = 150.0  # points of a slider's track
 SEPARATOR_H = 8.0
+SHORTCUT_GAP = 24.0  # points, at least, between a title and a shortcut
 ARROW_W = 16.0  # points for a submenu's arrow, when a line has one
 ICON_PAD = 4.0  # points left of a line's icon
 ICON_GAP = 6.0  # points between a line's icon and its title
@@ -172,11 +173,15 @@ class RetroStyle(DrawnStyle):
         text_w = 0.0
         has_sub = any(isinstance(e, Submenu) for e in entries)
         arrow = ARROW_W if has_sub else 0.0
+        shortcuts: dict[str, float] = {}  # their widths
         for e in entries:
             if isinstance(e, (Item, Submenu)):
-                text_w = max(
-                    text_w, measure(e.title, self.face, self.fontsize)[0]
-                )
+                line_w = measure(e.title, self.face, self.fontsize)[0]
+                if isinstance(e, Item) and e.shortcut:
+                    s_w = measure(e.shortcut, self.face, self.fontsize)[0]
+                    shortcuts[e.shortcut] = s_w
+                    line_w += SHORTCUT_GAP + s_w
+                text_w = max(text_w, line_w)
             elif isinstance(e, Slider):
                 text_w = max(text_w, SLIDER_W)
         inner_w = title_x + text_w + arrow + PAD_X
@@ -198,7 +203,7 @@ class RetroStyle(DrawnStyle):
             w + self.shadow,
             h + self.shadow,
             tuple(rows),
-            (w, h, lead, line_h, icon, title_x),
+            (w, h, lead, line_h, icon, title_x, shortcuts),
         )
 
     # -- drawing --------------------------------------------------------------
@@ -210,7 +215,7 @@ class RetroStyle(DrawnStyle):
         layout: Layout,
         state: State,
     ) -> None:
-        w, h, lead, line_h, icon, title_x = layout.data
+        w, h, lead, line_h, icon, title_x, shortcuts = layout.data
         self._frame(canvas, w, h)
         for row in layout.rows:
             entry = entries[row.index]
@@ -222,7 +227,7 @@ class RetroStyle(DrawnStyle):
                     canvas, row, state.value(entries, row.index), selected
                 )
             elif isinstance(entry, Item):
-                self._item(
+                fg = self._item(
                     canvas,
                     row.rect,
                     entry,
@@ -232,6 +237,16 @@ class RetroStyle(DrawnStyle):
                     title_x,
                     selected,
                 )
+                if entry.shortcut:
+                    r = row.rect
+                    canvas.text(
+                        r.right - PAD_X - shortcuts[entry.shortcut],
+                        r.y + (r.h - line_h) / 2,
+                        entry.shortcut,
+                        fg,
+                        self.face,
+                        self.fontsize,
+                    )
             elif isinstance(entry, Submenu):
                 line = Item(entry.title, _opens, icon=entry.icon)  # as an item
                 fg = self._item(

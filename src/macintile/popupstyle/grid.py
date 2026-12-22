@@ -50,6 +50,9 @@ BORDERS: dict[str, str] = {
 BORDER_STYLES = (*BORDERS, "none")
 
 
+SHORTCUT_GAP = 3  # cells, at least, between a title and a shortcut
+
+
 def cells(s: str) -> int:
     """The cells `s` takes on a grid.
 
@@ -62,6 +65,11 @@ def cells(s: str) -> int:
             continue
         n += 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
     return n
+
+
+def shortcut_cells(item: Item) -> int:
+    """The cells an item's shortcut takes, and the room before it."""
+    return cells(item.shortcut) + SHORTCUT_GAP if item.shortcut else 0
 
 
 CURSORS = ("block", "arrow", "underline")
@@ -216,7 +224,7 @@ class GridStyle(DrawnStyle):
     def entry_width(self, entry: Entry, entries: Sequence[Entry]) -> int:
         """Cells an entry's content takes."""
         if isinstance(entry, Item):
-            return cells(entry.title)
+            return cells(entry.title) + shortcut_cells(entry)
         if isinstance(entry, Submenu):
             return cells(entry.title) + 2
         return 0
@@ -444,7 +452,7 @@ class TerminalStyle(GridStyle):
     def entry_width(self, entry: Entry, entries: Sequence[Entry]) -> int:
         lead = self._lead(entries)
         if isinstance(entry, Item):
-            return lead + cells(entry.title)
+            return lead + cells(entry.title) + shortcut_cells(entry)
         if isinstance(entry, Submenu):
             return lead + cells(entry.title) + 1 + cells(self.arrow)
         if isinstance(entry, Slider):
@@ -505,9 +513,12 @@ class TerminalStyle(GridStyle):
             at = col + self._lead(entries)
             grid.text(line, at, item.title, self.colour("dim"))
             return
-        self._line(
+        fg = self._line(
             grid, line, col, item.title, item.checked, entries, selected
         )
+        if item.shortcut:
+            at = col + width - cells(item.shortcut)
+            grid.text(line, at, item.shortcut, fg)
 
     def draw_submenu(
         self,
