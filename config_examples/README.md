@@ -8,7 +8,7 @@ macintile -c config_examples/pills/config.py run
 ```
 
 They all have the same keys, groups and layouts as the config macintile
-writes on its first run (see [Default keys](https://nickeisenberg.github.io/macintile/dev/configuration/keys/#default-keys));
+writes on its first run (see [Default keys](https://nickeisenberg.github.io/macintile/latest/configuration/keys/#default-keys));
 only the bar differs. The bars use fonts and icons every Mac has.
 
 | Example | What you get |

@@ -4,8 +4,8 @@ macintile 0.8.1, released 2026-12-21:
     * features
       - a documentation site, https://nickeisenberg.github.io/macintile/:
         Getting started, Configuration (each topic explained, then its
-        options, generated from the code) and Examples; `dev` follows
-        master, and each release from now on keeps a snapshot
+        options, generated from the code) and Examples; `master` follows
+        the master branch, and each release from now on keeps a snapshot
       - example configs to copy, in `config_examples/`:
         `no_macintile_bar`, `simple`, `pills`, `powerline`,
         `menus_and_icons`

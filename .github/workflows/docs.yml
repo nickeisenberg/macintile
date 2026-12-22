@@ -1,9 +1,9 @@
 name: Docs
 
 # The docs site, on the gh-pages branch, one folder per version (mike):
-# dev/ follows master; each v* tag adds a snapshot, and latest points to
+# master/ follows the master branch; each v* tag adds a snapshot, and latest points to
 # the newest one. https://nickeisenberg.github.io/macintile/ opens latest
-# (dev until the first release with these docs).
+# (master until the first release with these docs).
 
 on:
   push:
@@ -19,7 +19,7 @@ concurrency:
   # per queue and cancels an older waiting one, so a push to master (the
   # bump after a release) must never share a queue with a release. Runs in
   # different queues can update gh-pages at once: `deploy` retries that.
-  group: ${{ github.ref_type == 'tag' && format('docs-{0}', github.ref_name) || 'docs-dev' }}
+  group: ${{ github.ref_type == 'tag' && format('docs-{0}', github.ref_name) || 'docs-master' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,14 +43,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Deploy master as dev
+      - name: Deploy master
         if: github.ref_type == 'branch'
         run: |
           source .github/workflows/deploy.sh
-          deploy mike deploy --push dev
-          # until a release has docs, the site opens dev
+          deploy mike deploy --push master
+          # until a release has docs, the site opens master
           if ! mike list | grep -q '\[latest\]'; then
-            deploy mike set-default --push dev
+            deploy mike set-default --push master
           fi
       - name: Deploy a release
         if: github.ref_type == 'tag'
