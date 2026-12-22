@@ -1,5 +1,6 @@
-"""Simple: a solid dark bar, white separators between the widgets on the
-right, and the standard macOS popups.
+"""macOS: a see-through bar that looks like the macOS menu bar: the Apple
+menu, the front app's name and menus, then icons and the clock, each with a
+standard macOS menu. The one thing added is the groups.
 
 The bar takes the place of the macOS menu bar: set System Settings >
 Control Center > "Automatically hide and show the menu bar" to Always.
@@ -15,6 +16,7 @@ from macintile import bar, widget
 from macintile.config import Group, Key, Match, Screen
 from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
+from macintile.widget import Symbol
 
 
 # -- apps ---------------------------------------------------------------------
@@ -40,50 +42,70 @@ for _name in ("Google Chrome", "Firefox"):
         break
 
 # -- the bar ------------------------------------------------------------------
-BG, FG, BRIGHT, DIM, BLUE = (
-    "#1f1f28",
-    "#c8c8d0",
-    "#dcdce4",
-    "#6c6c7a",
-    "#7e98e8",
-)
+# macOS picks black or white by the wallpaper; here it is yours to pick:
+# "#000000" on a light one, "#ffffff" on a dark one.
+FG = "#000000"
+DIM = FG + "66"  # the empty groups
+SHADE = FG + "26"  # behind the group shown
 
 
+def icon(name, size=16):
+    """One of macOS's own icons (SF Symbols), in the bar's colour."""
+    return Symbol(name, color=FG, size=size)
+
+
+# No widget has a `popup`, so each opens a standard macOS menu.
 def make_bar():
-    widgets = [
-        widget.AppleLogo(fontsize=15),
-        widget.GroupBox(
-            active=BRIGHT,
-            inactive=DIM,
-            highlight_method="block",
-            this_current_screen_border="#c25670",
-            this_screen_border="#5a6fbf",
-            other_screen_border="#3a3a48",
-            block_highlight_text_color="#ffffff",
-            spacing=5,
-        ),
-        widget.CurrentLayout(foreground=BLUE),
-        widget.WindowName(fmt="{app}: {name}"),
-        widget.Spacer(),
-    ]
-    right = [
-        widget.Wlan(format="wifi {percent:2.0%}"),
-        widget.Volume(),
-        widget.Battery(format="bat {percent:2.0%}"),
-        widget.ControlCenter(),
-        widget.Clock(format="%a %d %b  %H:%M", foreground=BRIGHT),
-    ]
-    # white separators between the right-hand widgets
-    for i, w in enumerate(right):
-        if i:
-            widgets.append(
-                widget.Sep(foreground="#ffffff", size_percent=60, padding=4)
-            )
-        widgets.append(w)
-    return bar.Bar(widgets, 26, background=BG)
+    return bar.Bar(
+        [
+            widget.AppleLogo(icon("apple.logo")),
+            widget.AppName(),
+            widget.AppMenu(spacing=9, padding=0),
+            widget.Spacer(),
+            widget.GroupBox(
+                active=FG,
+                inactive=DIM,
+                highlight_method="block",
+                this_current_screen_border=SHADE,
+                this_screen_border=SHADE,
+                other_screen_border=SHADE,
+                spacing=5,
+            ),
+            widget.Volume(
+                format="{icon}",
+                icons=[
+                    icon("speaker.wave.1.fill"),
+                    icon("speaker.wave.2.fill"),
+                    icon("speaker.wave.3.fill"),
+                ],
+                mute_message=icon("speaker.slash.fill"),
+            ),
+            widget.Battery(
+                format="{icon}",
+                icons=[
+                    icon("battery.0", 24),
+                    icon("battery.25", 24),
+                    icon("battery.50", 24),
+                    icon("battery.75", 24),
+                    icon("battery.100", 24),
+                ],
+                thresholds=[0.1, 0.35, 0.6, 0.85],
+            ),
+            widget.Wlan(
+                format="{icon}",
+                icons=[icon("wifi")],
+                disconnected_message=icon("wifi.exclamationmark"),
+                off_message=icon("wifi.slash"),
+            ),
+            widget.ControlCenter(icon("switch.2")),
+            widget.Clock(format="%a %b %-d  %-I:%M %p"),
+        ],
+        24,
+        background="#00000000",  # see-through
+    )
 
 
-widget_defaults = dict(fontsize=13, foreground=FG, padding=6)
+widget_defaults = dict(fontsize=13, foreground=FG, padding=8)
 
 # One bar per display: screens[0] is the main one, then the others left
 # to right.

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from macintile import confreader, default_config
+from macintile import confreader, default_config, widget
 
 ROOT = Path(__file__).parent.parent / "config_examples"
 EXAMPLES = sorted(ROOT.glob("*/config.py"))
@@ -21,7 +21,13 @@ def _restore_sys_path():
 
 def test_there_are_examples():
     names = {p.parent.name for p in EXAMPLES}
-    assert names == {"simple", "pills", "powerline", "menus_and_icons"}
+    assert names == {
+        "macos",
+        "floating",
+        "pills",
+        "powerline",
+        "menus_and_icons",
+    }
 
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.parent.name)
@@ -30,6 +36,16 @@ def test_an_example_loads(path):
     assert cfg.keys and cfg.groups and cfg.layouts
     assert cfg.screens
     assert cfg.screen_indicator is None
+
+
+def test_the_menus_example_has_its_picture():
+    path = ROOT / "menus_and_icons" / "config.py"
+    menu = confreader.load(path).screens[0].bars["top"].widgets[0]
+    assert isinstance(menu, widget.Menu)
+    picture = menu.text
+    assert isinstance(picture, widget.Picture)
+    assert Path(picture.path) == path.parent / "apple.png"
+    assert Path(picture.path).is_file()
 
 
 def _rest(path):

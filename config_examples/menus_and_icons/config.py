@@ -1,12 +1,14 @@
-"""Menus and icons: a light bar with a Start menu of your own, quick-launch
-buttons and level icons, all drawn with icons macOS already has (apps'
-own icons, Finder's and SF Symbols), and classic-Mac popups.
+"""Menus and icons: a light bar with an Apple menu of your own, quick-launch
+buttons and level icons, and classic-Mac popups. The apple is a picture of
+our own, apple.png; the rest are icons macOS already has (apps' own icons,
+Finder's and SF Symbols).
 
 The bar takes the place of the macOS menu bar: set System Settings >
 Control Center > "Automatically hide and show the menu bar" to Always.
 mod+ctrl+b hides the bar, to reach the menu bar, and shows it again.
 
-Copy this file to ~/.config/macintile/config.py, or try it with
+Copy this file to ~/.config/macintile/config.py, and apple.png next to it,
+or try it with
 `macintile -c <this file> run`.
 """
 
@@ -26,7 +28,7 @@ from macintile.popup import (
     Windows,
 )
 from macintile.popupstyle import RetroStyle
-from macintile.widget import AppIcon, FileIcon, Symbol
+from macintile.widget import AppIcon, FileIcon, Picture, Symbol
 
 
 # -- apps ---------------------------------------------------------------------
@@ -60,10 +62,10 @@ POPUP = RetroStyle(theme="mac", icon_size=16)
 
 LOG_OUT = "osascript -e 'tell application \"System Events\" to log out'"
 
-# The Start menu: a line is an Item (runs its action), a Submenu (opens
+# The Apple menu: a line is an Item (runs its action), a Submenu (opens
 # more lines) or a Separator. Applications(), Folder(), RecentItems() and
 # Windows() make their lines as the menu opens, each with its own icon.
-START = [
+MENU = [
     Submenu("Applications", Applications(), icon=Symbol("square.grid.3x3")),
     Submenu("Documents", Folder("~/Documents"), icon=FileIcon("~/Documents")),
     Submenu("Downloads", Folder("~/Downloads"), icon=FileIcon("~/Downloads")),
@@ -89,8 +91,8 @@ def make_bar():
     return bar.Bar(
         [
             widget.Menu(
-                [Symbol("square.grid.2x2", color=FG), " Start"],
-                entries=START,
+                Picture("apple.png", size=18),  # next to this file
+                entries=MENU,
                 popup=POPUP,
             ),
             launcher("Terminal", terminal),

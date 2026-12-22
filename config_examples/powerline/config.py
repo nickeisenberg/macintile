@@ -1,8 +1,9 @@
-"""Powerline: coloured segments joined by arrows, and flat popups.
+"""Powerline: a bar at the bottom of the screen, its coloured segments joined
+by arrows, and flat popups that open upwards.
 
-The bar takes the place of the macOS menu bar: set System Settings >
-Control Center > "Automatically hide and show the menu bar" to Always.
-mod+ctrl+b hides the bar, to reach the menu bar, and shows it again.
+The macOS menu bar can stay at the top. To hide it: System Settings >
+Control Center > "Automatically hide and show the menu bar". mod+ctrl+b
+hides macintile's bar, and shows it again.
 
 Copy this file to ~/.config/macintile/config.py, or try it with
 `macintile -c <this file> run`.
@@ -111,7 +112,7 @@ widget_defaults = dict(fontsize=13, foreground=FG, padding=7)
 
 # One bar per display: screens[0] is the main one, then the others left
 # to right.
-screens = [Screen(top=make_bar()) for _ in range(2)]
+screens = [Screen(bottom=make_bar()) for _ in range(2)]
 
 # The bar shows the groups and layout: none in the menu bar.
 screen_indicator = None

@@ -15,6 +15,9 @@ macintile master branch:
       - the example configs start with the bar, then the rest, which is
         the same in each; `no_macintile_bar` is gone: it was the default
         config. The docs show how to split a config into files
+      - a `floating` example, in place of `simple`: one floating bar with
+        rounded ends and a thin outline; `powerline`'s bar is at the bottom
+      - a `macos` example: a see-through bar like the macOS menu bar's
       - `ControlCenter`'s `text` can be a `Picture` or a `Text`, or a list of
         them, as `AppleLogo`'s
 
