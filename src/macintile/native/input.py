@@ -24,7 +24,12 @@ Keymap = dict[tuple[int, int], Any]
 class HotkeyTap:
     """The configured keys, caught before the focused app sees them.
 
-    Bound keys are swallowed; clicks are only reported (`on_click`).
+    Bound keys are swallowed; clicks are only reported.
+
+    Args:
+        keymap: The keys, by (keycode, modifier mask).
+        on_key: Called with a bound key's binding.
+        on_click: Called with each click's point.
     """
 
     def __init__(
@@ -117,7 +122,10 @@ def mouse_down() -> bool:
 def user_switched_focus(within: float = 1.0) -> bool:
     """Whether a focus change was likely the user's doing.
 
-    A mouse click in the last `within` seconds, or cmd held (cmd-tab).
+    A mouse click lately, or cmd held (cmd-tab).
+
+    Args:
+        within: How many seconds back a click counts.
     """
     state = Quartz.kCGEventSourceStateHIDSystemState
     for kind in (Quartz.kCGEventLeftMouseDown, Quartz.kCGEventRightMouseDown):

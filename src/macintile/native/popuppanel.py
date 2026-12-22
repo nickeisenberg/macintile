@@ -202,11 +202,18 @@ def _screen_at(x: float, y: float) -> Rect | None:
 
 
 class _Popup:
-    """One open popup.
+    """One open popup: the menu, or a submenu of it.
 
-    The menu, or a submenu of it (`parent` the menu it opened from, `index` the
-    line). The first (`root`) holds the click monitors; closing it closes them
-    all.
+    The first (`root`) holds the click monitors; closing it closes them all.
+
+    Args:
+        style: How it looks.
+        entries: Its lines.
+        anchor: The widget it opens under, in screen coordinates. None: at the
+            pointer.
+        parent: The menu it opened from. None: it is the menu.
+        index: The line of `parent` it opened from.
+        owner: The widget whose click opened it.
     """
 
     def __init__(
@@ -436,8 +443,9 @@ class _Popup:
     def close(self, by_click: bool = False) -> None:
         """Close every popup of the chain.
 
-        `by_click`: a click outside them did (on their widget, it must not open
-        them again).
+        Args:
+            by_click: A click outside them did (on their widget, it must not
+                open them again).
         """
         global _open, _closed
         root = self.root
@@ -471,12 +479,16 @@ def show(
     anchor: Rect | None,
     owner: object = None,
 ) -> None:
-    """Open a popup drawn by `style` under `anchor`.
+    """Open a drawn popup.
 
-    `anchor` is the widget, in screen coordinates; None: at the pointer.
-    `owner` is the clicked widget (or the widget and its clicked piece,
-    compared by equality): a click on it while its popup is open, or that just
-    closed it, only closes it.
+    Args:
+        style: How it looks.
+        entries: Its lines.
+        anchor: The widget to open under, in screen coordinates. None: at the
+            pointer.
+        owner: The clicked widget (or the widget and its clicked piece,
+            compared by equality): a click on it while its popup is open, or
+            that just closed it, only closes it.
     """
     global _open
     if _open is not None:

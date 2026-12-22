@@ -16,10 +16,15 @@ FLOATING_SUBROLES = {"AXDialog", "AXFloatingWindow", "AXSystemDialog"}
 
 
 def classify(win: Any, float_rules: Iterable[Match]) -> Kind | None:
-    """`"tile"`, `"float"`, or None to leave the window alone.
+    """Whether a window tiles, floats, or is left alone.
 
-    `win` has `role`, `subrole`, `minimized`, `fullscreen`,
-    `resizable` and what :meth:`Match.compare` reads.
+    Args:
+        win: The window: its `role`, `subrole`, `minimized`, `fullscreen`,
+            `resizable` and what `Match.compare` reads.
+        float_rules: The config's `float_rules`.
+
+    Returns:
+        `"tile"`, `"float"`, or None to leave the window alone.
     """
     if win.role != WINDOW_ROLE or win.minimized or win.fullscreen:
         return None

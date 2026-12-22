@@ -122,7 +122,9 @@ def _note_helpers(before: set[str], directory: Path) -> None:
 def load(path: str | Path | None = None) -> Config:
     """Load the config.
 
-    `path`, else the default location, else the bundled default config.
+    Args:
+        path: The config file. None: the default location, else the bundled
+            default config.
     """
     if path is not None:
         p: Path | None = Path(path).expanduser()
@@ -170,7 +172,8 @@ def _where_and_what(e: Exception, path: Path | None) -> str:
 def load_default(path: Path | None) -> Config:
     """The bundled default config, in place of a broken one.
 
-    The broken one at `path` is read again on a reload.
+    Args:
+        path: The broken one, read again on a reload.
     """
     cfg = _config(_load_module(None), path)
     validate(cfg)

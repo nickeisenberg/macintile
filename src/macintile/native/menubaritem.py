@@ -99,11 +99,15 @@ _moved: dict[int, _Panel] = {}  # by pid
 
 
 def find(app: str, item: str | None = None) -> Any:
-    """A menu bar item of the running app `app`.
+    """A menu bar item of a running app.
 
-    `app` is its name, its executable's name or its bundle id. The item whose
-    identifier is `item` (e.g. `"com.apple.menuextra.wifi"`), else the first;
-    None if the app isn't running or has no such item.
+    Args:
+        app: Its name, its executable's name or its bundle id.
+        item: The item's identifier (e.g. `"com.apple.menuextra.wifi"`).
+            None: the first.
+
+    Returns:
+        None if the app isn't running or has no such item.
     """
     for running in NSWorkspace.sharedWorkspace().runningApplications():
         if app not in _names(running):
@@ -138,8 +142,14 @@ def menu_bar_items(
     """The items of an app's menu bar.
 
     The one macOS shows while it is in front: the Apple menu, the app's own
-    menu (its name), then File, Edit, ...; [] if it has none, or doesn't answer
-    within `timeout` seconds.
+    menu (its name), then File, Edit, ...
+
+    Args:
+        pid: The app.
+        timeout: Seconds to wait for it to answer.
+
+    Returns:
+        [] if it has none, or doesn't answer in time.
     """
     app = AS.AXUIElementCreateApplication(pid)
     AS.AXUIElementSetMessagingTimeout(app, timeout)
@@ -220,10 +230,16 @@ def press(element: Any) -> bool:
 
 
 def open_menu(item: Any, anchor: Rect | None, frame: Rect | None) -> bool:
-    """Open the item's menu under `anchor`.
+    """Open a menu bar item's menu.
 
-    `anchor` is the widget, in screen coordinates, on the display `frame`;
-    without one, where the app puts it. False if the item is gone.
+    Args:
+        item: The item.
+        anchor: The widget to open under, in screen coordinates. None: where
+            the app puts it.
+        frame: The display `anchor` is on.
+
+    Returns:
+        False if the item is gone.
     """
     if anchor is None:
         return press(item)
@@ -264,10 +280,15 @@ class Entry(NamedTuple):
 
 
 def read_menu(item: Any, depth: int = 0) -> list[Entry]:
-    """The items of the menu under `item`, read without opening it.
+    """The items of a menu, read without opening it.
 
-    `item` is a menu bar item, or a menu item with a submenu. [] for none: the
-    app opens a panel, or builds its menu only when opened.
+    Args:
+        item: A menu bar item, or a menu item with a submenu.
+        depth: How deep in submenus this is; deeper ones are left empty.
+
+    Returns:
+        [] for none: the app opens a panel, or builds its menu only when
+        opened.
     """
     menus = [
         c

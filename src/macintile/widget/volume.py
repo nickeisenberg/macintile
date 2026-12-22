@@ -23,8 +23,8 @@ from macintile.widget.base import (
     to_pieces,
 )
 
-# What reads and sets the volume: ``macintile.native.volume``, which the
-# bar (``bars``) hands in, so widgets stay free of macOS frameworks.
+# What reads and sets the volume: `macintile.native.volume`, which the
+# bar (`bars`) hands in, so widgets stay free of macOS frameworks.
 _backend: Any = None
 
 

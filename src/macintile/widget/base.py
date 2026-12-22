@@ -32,7 +32,7 @@ from macintile.popupstyle import PopupStyle
 
 log = logging.getLogger(__name__)
 
-# Options any widget takes, which ``widget_defaults`` in the config may set.
+# Options any widget takes, which `widget_defaults` in the config may set.
 STYLE_DEFAULTS: dict[str, Any] = {
     "font": None,  # a font name, e.g. "Menlo"; None: the system font
     "fontsize": 13,
@@ -45,13 +45,18 @@ STYLE_DEFAULTS: dict[str, Any] = {
 
 
 class Icon(NamedTuple):
-    """A picture for the bar to draw, `size` points square.
+    """A picture for the bar to draw.
 
-    `kind` "file" (`value` an image file's path: png, icns, pdf, svg, ...),
-    "app" (an app's own icon: `value` its name, bundle id or .app path), "path"
-    (Finder's icon for a file or folder: `value` its path) or "symbol" (an SF
-    Symbol's name, drawn in `color`); `alpha`: how opaque, 0..1 (a VPN that is
-    off: faded); `pixelated`: scaled without smoothing (pixel art stays sharp).
+    Attributes:
+        kind: "file", "app", "path" or "symbol".
+        value: For "file", an image file's path (png, icns, pdf, svg, ...); for
+            "app", an app's name, bundle id or .app path (its own icon); for
+            "path", a file or folder's path (Finder's icon for it); for
+            "symbol", an SF Symbol's name.
+        size: Points square.
+        color: A symbol's colour.
+        alpha: How opaque, 0..1 (a VPN that is off: faded).
+        pixelated: Scaled without smoothing (pixel art stays sharp).
     """
 
     kind: str
@@ -65,11 +70,14 @@ class Icon(NamedTuple):
 class Piece(NamedTuple):
     """A run of text in a widget.
 
-    `color` None: the widget's foreground; `background` None: none of its own;
-    `key`: what a click on it means to its widget (a group's name, ...); `pad`:
-    points of room left and right of the text, inside its background; `bold`:
-    in the bold version of the widget's font; `image`: an `Icon` drawn in place
-    of the text (which is then only its name).
+    Attributes:
+        text: The text (only its name, with an `image`).
+        color: Its colour. None: the widget's foreground.
+        background: Its background. None: none of its own.
+        key: What a click on it means to its widget (a group's name, ...).
+        pad: Points of room left and right of the text, inside its background.
+        bold: In the bold version of the widget's font.
+        image: An `Icon` drawn in place of the text.
     """
 
     text: str
@@ -318,9 +326,13 @@ Label = str | Text | Picture
 def to_pieces(value: object, default_size: float = 16.0) -> list[Piece]:
     """What a widget shows, as pieces.
 
-    A `Label` (a string, a `Text` or a `Picture`), a list of them, or None
-    (nothing); a Picture without a size is `default_size` points. Anything else
-    raises TypeError.
+    Args:
+        value: A `Label` (a string, a `Text` or a `Picture`), a list of them,
+            or None (nothing).
+        default_size: The size of a Picture without one, in points.
+
+    Raises:
+        TypeError: Anything else.
     """
     if value is None:
         return []
@@ -340,9 +352,16 @@ def to_pieces(value: object, default_size: float = 16.0) -> list[Piece]:
 
 @dataclass
 class Context:
-    """What a widget draws from.
+    """What a widget draws from: its screen and the window manager's state.
 
-    The bar's screen and the window manager's state. `wm` runs clicks.
+    Attributes:
+        wm: The window manager, which runs clicks.
+        screen: The bar's screen.
+        screens: Every screen.
+        groups: Every group.
+        focused_screen: The screen with focus.
+        anchor: On a click, where the clicked widget is (in screen
+            coordinates), for a menu to open under it.
     """
 
     wm: Any
@@ -423,8 +442,11 @@ class Widget:
     def configure(self, defaults: dict[str, Any]) -> None:
         """Settle the style options.
 
-        Given ones, else `defaults` (the config's `widget_defaults`), else the
-        built-in ones.
+        Each is the widget's own, else the default given here, else the
+        built-in one.
+
+        Args:
+            defaults: The config's `widget_defaults`.
         """
         unknown = set(defaults) - set(STYLE_DEFAULTS)
         if unknown:
@@ -482,8 +504,10 @@ class Widget:
     def button_press(self, ctx: Context, key: Any, button: int) -> None:
         """A click on the widget.
 
-        `key` is the clicked piece's (None between pieces), `button` 1 left, 2
-        middle, 3 right.
+        Args:
+            ctx: What the widget draws from.
+            key: The clicked piece's `key`. None: between pieces.
+            button: 1 left, 2 middle, 3 right.
         """
 
     # -- used by the bar ----------------------------------------------------
@@ -581,9 +605,17 @@ def content_option(
 def thresholds_option(
     widget: str, option: str, value: object, icons: Sequence[Any]
 ) -> tuple[float, ...] | None:
-    """Where each of `icons` but the first starts, checked as the config loads.
+    """Check a `thresholds` option as the config loads.
 
-    0..1, rising, one fewer than `icons`; None: equal slices.
+    Args:
+        widget: The widget, for the error.
+        option: The option's name, for the error.
+        value: Where each of `icons` but the first starts: 0..1, rising, one
+            fewer than `icons`. None: equal slices.
+        icons: The widget's icons.
+
+    Raises:
+        ValueError: Not such a list.
     """
     if value is None:
         return None
@@ -618,11 +650,16 @@ def level(
     fraction: float,
     thresholds: Sequence[float] | None = None,
 ) -> Label:
-    """The one of `icons` for `fraction` (0..1), the lowest first.
+    """The icon for a level, 0..1.
 
-    `thresholds` says where each but the first starts; None: 0..1 cut into
-    equal slices (4 icons: below 25%, below 50%, below 75%, the rest). "" with
-    no icons.
+    Args:
+        icons: The icons, the lowest first.
+        fraction: The level.
+        thresholds: Where each icon but the first starts. None: 0..1 cut into
+            equal slices (4 icons: below 25%, below 50%, below 75%, the rest).
+
+    Returns:
+        "" with no icons.
     """
     if not icons:
         return ""
@@ -638,11 +675,19 @@ def check_labels_format(
     fmt: str,
     labels: dict[str, Sequence[Label]],
 ) -> str:
-    """`fmt`, checked against the `Label`s its fields may hold.
+    """Check a format option against the `Label`s its fields may hold.
 
-    `fmt` is a format option already checked (`check_format`). A field that may
-    hold a Text or a Picture can't take a format spec or conversion
-    (`{char:>3}`): it is not text to pad.
+    A field that may hold a Text or a Picture can't take a format spec or
+    conversion (`{char:>3}`): it is not text to pad.
+
+    Args:
+        widget: The widget, for the error.
+        option: The option's name, for the error.
+        fmt: The format, already checked (`check_format`).
+        labels: What each field may hold.
+
+    Raises:
+        ValueError: A spec or conversion on such a field.
     """
     for _, name, spec, conversion in Formatter().parse(fmt):
         if name is None or not (spec or conversion):
@@ -661,11 +706,17 @@ def format_pieces(
     fields: dict[str, Any],
     default_size: float,
 ) -> list[Piece]:
-    """`fmt` filled in with `fields` as pieces.
+    """A format filled in, as pieces.
 
     A field holding a `Text` or a `Picture` becomes its own piece, where the
-    field is; the text around it the widget's own. Built from `fmt`'s parts, so
-    no field's text (a network's name) can be taken for anything but text.
+    field is; the text around it the widget's own. Built from the format's
+    parts, so no field's text (a network's name) can be taken for anything but
+    text.
+
+    Args:
+        fmt: The format.
+        fields: Its fields' values.
+        default_size: The size of a Picture without one, in points.
     """
     f = Formatter()
     out: list[Piece] = []

@@ -98,7 +98,7 @@ class RetroStyle(DrawnStyle):
     highlight_text: str | None = None
     border: str | None = None
     icon_size: float | tuple[float, float] = 16
-    # how deep in submenus this copy draws (``at_depth``)
+    # how deep in submenus this copy draws (`at_depth`)
     depth: int = field(default=0, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -276,7 +276,11 @@ class RetroStyle(DrawnStyle):
     def _bevel(c: Canvas, r: Rect, light: RGBA, dark: RGBA) -> None:
         """Lines along a rectangle's inside edges.
 
-        `light` top and left, `dark` bottom and right.
+        Args:
+            c: The canvas.
+            r: The rectangle.
+            light: The top and left lines' colour.
+            dark: The bottom and right lines' colour.
         """
         x0, y0 = r.x + 0.5, r.y + 0.5
         x1, y1 = r.right - 0.5, r.bottom - 0.5
@@ -296,9 +300,20 @@ class RetroStyle(DrawnStyle):
         title_x: float,
         selected: bool,
     ) -> RGBA:
-        """Draw an item's line, and return the colour of its text.
+        """Draw an item's line.
 
-        Its icon in a column `icon` points wide, its title at `title_x`.
+        Args:
+            c: The canvas.
+            r: The line.
+            item: The item.
+            lead: Points before the icon's column: room for a check mark.
+            line_h: The text's height.
+            icon: The icon's column, in points wide. 0: no icons.
+            title_x: Where its title starts, from the line's left.
+            selected: Whether it is selected.
+
+        Returns:
+            The colour of its text.
         """
         if item.action is None:
             fg = self.colour("dim")

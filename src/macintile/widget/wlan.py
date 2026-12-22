@@ -26,8 +26,8 @@ from macintile.widget.base import (
 
 log = logging.getLogger(__name__)
 
-# What reads the Wi-Fi state: ``macintile.native.wifi``, which the bar
-# (``bars``) hands in, so widgets stay free of macOS frameworks.
+# What reads the Wi-Fi state: `macintile.native.wifi`, which the bar
+# (`bars`) hands in, so widgets stay free of macOS frameworks.
 _backend: Any = None
 
 

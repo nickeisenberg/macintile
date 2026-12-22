@@ -201,9 +201,15 @@ class GridStyle(DrawnStyle):
     def slider_track(
         self, col: int, width: int, entries: Sequence[Entry]
     ) -> tuple[int, int]:
-        """The first cell and the number of cells of a slider's track.
+        """Where a slider's track is in its line.
 
-        In a line whose content starts at `col` and is `width` wide.
+        Args:
+            col: The first cell of the line's content.
+            width: The content's width in cells.
+            entries: The popup's entries.
+
+        Returns:
+            The track's first cell and its number of cells.
         """
         return col, width
 

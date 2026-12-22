@@ -182,9 +182,12 @@ def services_connected(
     exclude: Collection[str] = (),
     service: str | None = None,
 ) -> bool:
-    """Whether a registered service not in `exclude` is connected.
+    """Whether a registered VPN service is connected.
 
-    `service`, a name or UUID: only that one.
+    Args:
+        services: The registered services.
+        exclude: Names or UUIDs that never count.
+        service: A name or UUID: only that one counts.
     """
     return any(
         s.connected
@@ -202,9 +205,13 @@ def tunnels_connected(
     interface: str | None = None,
     exclude: Collection[str] = (),
 ) -> bool:
-    """Whether a `utun` tunnel not in `exclude` is up.
+    """Whether a `utun` tunnel is up.
 
-    `interface`: only that one.
+    Args:
+        interfaces: The network interfaces.
+        routes: The routing table.
+        interface: Only that tunnel counts.
+        exclude: Interface names that never count.
     """
     return any(
         tunnel_up(i, routes)
@@ -229,11 +236,16 @@ def is_connected(
 ) -> bool:
     """Whether a VPN is connected.
 
-    With neither `interface` nor `service`: any registered service
-    connected, or any `utun` tunnel up. `service` (a name or UUID):
-    only that service counts; `interface`: only that tunnel counts
-    (given both, either). `exclude`: interface and service names (or
-    UUIDs) that never count.
+    With neither `interface` nor `service`: any registered service connected,
+    or any `utun` tunnel up. Given both, either counts.
+
+    Args:
+        services: The registered services.
+        interfaces: The network interfaces.
+        routes: The routing table.
+        interface: Only that tunnel counts.
+        exclude: Interface and service names (or UUIDs) that never count.
+        service: A name or UUID: only that service counts.
     """
     check_services, check_tunnels = _checks(interface, service)
     return (

@@ -22,8 +22,8 @@ from macintile.widget.base import (
     thresholds_option,
 )
 
-# What reads the battery: ``macintile.native.battery``, which the bar
-# (``bars``) hands in, so widgets stay free of macOS frameworks.
+# What reads the battery: `macintile.native.battery`, which the bar
+# (`bars`) hands in, so widgets stay free of macOS frameworks.
 _backend: Any = None
 
 

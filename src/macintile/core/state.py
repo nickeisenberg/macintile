@@ -40,7 +40,7 @@ class Shown:
 
     groups: list[str | None]  # by screen: the name of the group on it
     current: int  # the current screen
-    focused: str | None  # the focused window's key (``key_of``), if any
+    focused: str | None  # the focused window's key (`key_of`), if any
 
     def env(self) -> dict[str, str]:
         """The environment variable that hands this to the new macintile."""
