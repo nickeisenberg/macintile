@@ -16,10 +16,8 @@ from macintile.config import Group, Key, Match, Screen
 from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
 
-mod = "mod1"  # alt / option
-sup = "mod4"  # cmd
 
-
+# -- apps ---------------------------------------------------------------------
 def _find_app(name):
     for d in ("/Applications", os.path.expanduser("~/Applications")):
         path = os.path.join(d, f"{name}.app")
@@ -40,6 +38,62 @@ for _name in ("Google Chrome", "Firefox"):
     if _app := _find_app(_name):
         browser = f"open -na '{_app}' --args --new-window"
         break
+
+# -- the bar ------------------------------------------------------------------
+BG, FG, BRIGHT, DIM, BLUE = (
+    "#1f1f28",
+    "#c8c8d0",
+    "#dcdce4",
+    "#6c6c7a",
+    "#7e98e8",
+)
+
+
+def make_bar():
+    widgets = [
+        widget.AppleLogo(fontsize=15),
+        widget.GroupBox(
+            active=BRIGHT,
+            inactive=DIM,
+            highlight_method="block",
+            this_current_screen_border="#c25670",
+            this_screen_border="#5a6fbf",
+            other_screen_border="#3a3a48",
+            block_highlight_text_color="#ffffff",
+            spacing=5,
+        ),
+        widget.CurrentLayout(foreground=BLUE),
+        widget.WindowName(fmt="{app}: {name}"),
+        widget.Spacer(),
+    ]
+    right = [
+        widget.Wlan(format="wifi {percent:2.0%}"),
+        widget.Volume(),
+        widget.Battery(format="bat {percent:2.0%}"),
+        widget.ControlCenter(),
+        widget.Clock(format="%a %d %b  %H:%M", foreground=BRIGHT),
+    ]
+    # white separators between the right-hand widgets
+    for i, w in enumerate(right):
+        if i:
+            widgets.append(
+                widget.Sep(foreground="#ffffff", size_percent=60, padding=4)
+            )
+        widgets.append(w)
+    return bar.Bar(widgets, 26, background=BG)
+
+
+widget_defaults = dict(fontsize=13, foreground=FG, padding=6)
+
+# One bar per display: screens[0] is the main one, then the others left
+# to right.
+screens = [Screen(top=make_bar()) for _ in range(2)]
+
+# The bar shows the groups and layout: none in the menu bar.
+screen_indicator = None
+
+# -- the rest: the same in every example --------------------------------------
+mod = "mod1"  # alt / option
 
 keys = [
     # focus
@@ -144,56 +198,3 @@ float_rules = [
 # shown (Desktop & Dock > Show Items: On Desktop). False: macintile takes
 # the keyboard and the last app stays in front, as on an empty Space.
 click_desktop_on_empty_group = False
-
-# The bar shows the groups and layout: none in the menu bar.
-screen_indicator = None
-
-# -- the bar ------------------------------------------------------------------
-BG, FG, BRIGHT, DIM, BLUE = (
-    "#1f1f28",
-    "#c8c8d0",
-    "#dcdce4",
-    "#6c6c7a",
-    "#7e98e8",
-)
-
-
-def make_bar():
-    widgets = [
-        widget.AppleLogo(fontsize=15),
-        widget.GroupBox(
-            active=BRIGHT,
-            inactive=DIM,
-            highlight_method="block",
-            this_current_screen_border="#c25670",
-            this_screen_border="#5a6fbf",
-            other_screen_border="#3a3a48",
-            block_highlight_text_color="#ffffff",
-            spacing=5,
-        ),
-        widget.CurrentLayout(foreground=BLUE),
-        widget.WindowName(fmt="{app}: {name}"),
-        widget.Spacer(),
-    ]
-    right = [
-        widget.Wlan(format="wifi {percent:2.0%}"),
-        widget.Volume(),
-        widget.Battery(format="bat {percent:2.0%}"),
-        widget.ControlCenter(),
-        widget.Clock(format="%a %d %b  %H:%M", foreground=BRIGHT),
-    ]
-    # white separators between the right-hand widgets
-    for i, w in enumerate(right):
-        if i:
-            widgets.append(
-                widget.Sep(foreground="#ffffff", size_percent=60, padding=4)
-            )
-        widgets.append(w)
-    return bar.Bar(widgets, 26, background=BG)
-
-
-widget_defaults = dict(fontsize=13, foreground=FG, padding=6)
-
-# One bar per display: screens[0] is the main one, then the others left
-# to right.
-screens = [Screen(top=make_bar()) for _ in range(2)]

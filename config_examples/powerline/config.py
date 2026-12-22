@@ -17,10 +17,8 @@ from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
 from macintile.popupstyle import FlatStyle
 
-mod = "mod1"  # alt / option
-sup = "mod4"  # cmd
 
-
+# -- apps ---------------------------------------------------------------------
 def _find_app(name):
     for d in ("/Applications", os.path.expanduser("~/Applications")):
         path = os.path.join(d, f"{name}.app")
@@ -41,6 +39,85 @@ for _name in ("Google Chrome", "Firefox"):
     if _app := _find_app(_name):
         browser = f"open -na '{_app}' --args --new-window"
         break
+
+# -- the bar ------------------------------------------------------------------
+BASE, FG, DARK, GUTTER, DIM = (
+    "#282c34",
+    "#abb2bf",
+    "#1e2127",
+    "#3e4451",
+    "#5c6370",
+)
+BLUE, GREEN, PURPLE, RED, YELLOW = (
+    "#61afef",
+    "#98c379",
+    "#c678dd",
+    "#e06c75",
+    "#e5c07b",
+)
+
+POPUP = FlatStyle(background=BASE, foreground=FG, highlight=BLUE)
+TO_RIGHT = Powerline(shape="arrow", side="right")
+TO_LEFT = Powerline(shape="arrow", side="left")
+
+
+def segment(bg, fg=DARK):
+    """A right-hand segment: its colours and the arrow to its left."""
+    return dict(foreground=fg, background=bg, decorations=[TO_LEFT])
+
+
+def make_bar():
+    widgets = [
+        widget.AppleLogo(
+            fontsize=15,
+            foreground=DARK,
+            background=BLUE,
+            popup=POPUP,
+            decorations=[TO_RIGHT],
+        ),
+        widget.GroupBox(
+            active=FG,
+            inactive=DIM,
+            highlight_method="block",
+            this_current_screen_border=RED,
+            this_screen_border=PURPLE,
+            other_screen_border=GUTTER,
+            block_highlight_text_color=DARK,
+            background=GUTTER,
+            spacing=4,
+            decorations=[TO_RIGHT],
+        ),
+        widget.CurrentLayout(
+            foreground=DARK, background=PURPLE, decorations=[TO_RIGHT]
+        ),
+        widget.WindowName(fmt="{app}: {name}"),
+        widget.Spacer(),
+        widget.Wlan(
+            format="wifi {percent:2.0%}", popup=POPUP, **segment(GREEN)
+        ),
+        widget.Volume(popup=POPUP, **segment(YELLOW)),
+        widget.Battery(
+            format="bat {percent:2.0%}", popup=POPUP, **segment(PURPLE)
+        ),
+        widget.ControlCenter(
+            background=GUTTER, popup=POPUP, decorations=[TO_LEFT]
+        ),
+        widget.Clock(format="%a %d %b  %H:%M", **segment(BLUE)),
+    ]
+    return bar.Bar(widgets, 26, background=BASE)
+
+
+widget_defaults = dict(fontsize=13, foreground=FG, padding=7)
+
+# One bar per display: screens[0] is the main one, then the others left
+# to right.
+screens = [Screen(top=make_bar()) for _ in range(2)]
+
+# The bar shows the groups and layout: none in the menu bar.
+screen_indicator = None
+
+# -- the rest: the same in every example --------------------------------------
+mod = "mod1"  # alt / option
 
 keys = [
     # focus
@@ -145,79 +222,3 @@ float_rules = [
 # shown (Desktop & Dock > Show Items: On Desktop). False: macintile takes
 # the keyboard and the last app stays in front, as on an empty Space.
 click_desktop_on_empty_group = False
-
-# The bar shows the groups and layout: none in the menu bar.
-screen_indicator = None
-
-# -- the bar ------------------------------------------------------------------
-BASE, FG, DARK, GUTTER, DIM = (
-    "#282c34",
-    "#abb2bf",
-    "#1e2127",
-    "#3e4451",
-    "#5c6370",
-)
-BLUE, GREEN, PURPLE, RED, YELLOW = (
-    "#61afef",
-    "#98c379",
-    "#c678dd",
-    "#e06c75",
-    "#e5c07b",
-)
-
-POPUP = FlatStyle(background=BASE, foreground=FG, highlight=BLUE)
-TO_RIGHT = Powerline(shape="arrow", side="right")
-TO_LEFT = Powerline(shape="arrow", side="left")
-
-
-def segment(bg, fg=DARK):
-    """A right-hand segment: its colours and the arrow to its left."""
-    return dict(foreground=fg, background=bg, decorations=[TO_LEFT])
-
-
-def make_bar():
-    widgets = [
-        widget.AppleLogo(
-            fontsize=15,
-            foreground=DARK,
-            background=BLUE,
-            popup=POPUP,
-            decorations=[TO_RIGHT],
-        ),
-        widget.GroupBox(
-            active=FG,
-            inactive=DIM,
-            highlight_method="block",
-            this_current_screen_border=RED,
-            this_screen_border=PURPLE,
-            other_screen_border=GUTTER,
-            block_highlight_text_color=DARK,
-            background=GUTTER,
-            spacing=4,
-            decorations=[TO_RIGHT],
-        ),
-        widget.CurrentLayout(
-            foreground=DARK, background=PURPLE, decorations=[TO_RIGHT]
-        ),
-        widget.WindowName(fmt="{app}: {name}"),
-        widget.Spacer(),
-        widget.Wlan(
-            format="wifi {percent:2.0%}", popup=POPUP, **segment(GREEN)
-        ),
-        widget.Volume(popup=POPUP, **segment(YELLOW)),
-        widget.Battery(
-            format="bat {percent:2.0%}", popup=POPUP, **segment(PURPLE)
-        ),
-        widget.ControlCenter(
-            background=GUTTER, popup=POPUP, decorations=[TO_LEFT]
-        ),
-        widget.Clock(format="%a %d %b  %H:%M", **segment(BLUE)),
-    ]
-    return bar.Bar(widgets, 26, background=BASE)
-
-
-widget_defaults = dict(fontsize=13, foreground=FG, padding=7)
-
-# One bar per display: screens[0] is the main one, then the others left
-# to right.
-screens = [Screen(top=make_bar()) for _ in range(2)]

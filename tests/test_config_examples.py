@@ -9,6 +9,7 @@ from macintile import confreader, default_config
 
 ROOT = Path(__file__).parent.parent / "config_examples"
 EXAMPLES = sorted(ROOT.glob("*/config.py"))
+REST = "# -- the rest: the same in every example "
 
 
 @pytest.fixture(autouse=True)
@@ -20,20 +21,38 @@ def _restore_sys_path():
 
 def test_there_are_examples():
     names = {p.parent.name for p in EXAMPLES}
-    assert {"no_macintile_bar", "simple", "pills"} <= names
+    assert names == {"simple", "pills", "powerline", "menus_and_icons"}
 
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.parent.name)
 def test_an_example_loads(path):
     cfg = confreader.load(path)
     assert cfg.keys and cfg.groups and cfg.layouts
-    bar = path.parent.name != "no_macintile_bar"
-    assert bool(cfg.screens) == bar
-    assert (cfg.screen_indicator is None) == bar
+    assert cfg.screens
+    assert cfg.screen_indicator is None
 
 
-def test_the_menu_bar_example_is_the_default_config():
-    example = confreader.load(ROOT / "no_macintile_bar" / "config.py")
+def _rest(path):
+    """An example's part after the bar's."""
+    _, found, rest = path.read_text().partition(REST)
+    assert found, f"{path}: no {REST!r} line"
+    return rest
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.parent.name)
+def test_only_the_bar_differs(path):
+    assert _rest(path) == _rest(EXAMPLES[0])
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.parent.name)
+def test_the_rest_is_as_in_the_default_config(path):
+    example = confreader.load(path)
     default = confreader.load(default_config.__file__)
-    assert [k.desc for k in example.keys] == [k.desc for k in default.keys]
+    # the examples add one key: hiding the bar to reach the menu bar
+    keys = [
+        repr(k)
+        for k in example.keys
+        if k.key != "b" or "control" not in k.modifiers
+    ]
+    assert keys == [repr(k) for k in default.keys]
     assert [g.name for g in example.groups] == [g.name for g in default.groups]

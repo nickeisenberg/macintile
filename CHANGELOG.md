@@ -2,6 +2,10 @@ macintile master branch:
     * bugfixes
       - no thin seam of the bar's colour where a powerline's arrow meets its
         widget's background: widgets start and end on whole points
+    * changes
+      - the example configs start with the bar, then the rest, which is
+        the same in each; `no_macintile_bar` is gone: it was the default
+        config. The docs show how to split a config into files
 
 macintile 0.9.0, released 2026-12-21:
     * features

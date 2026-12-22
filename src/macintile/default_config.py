@@ -12,7 +12,6 @@ from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
 
 mod = "mod1"  # alt / option
-sup = "mod4"  # cmd
 
 
 def _find_app(name):

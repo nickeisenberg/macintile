@@ -18,10 +18,8 @@ from macintile.layout import Columns, Floating, MonadTall
 from macintile.lazy import lazy
 from macintile.popupstyle import TerminalStyle
 
-mod = "mod1"  # alt / option
-sup = "mod4"  # cmd
 
-
+# -- apps ---------------------------------------------------------------------
 def _find_app(name):
     for d in ("/Applications", os.path.expanduser("~/Applications")):
         path = os.path.join(d, f"{name}.app")
@@ -42,6 +40,68 @@ for _name in ("Google Chrome", "Firefox"):
     if _app := _find_app(_name):
         browser = f"open -na '{_app}' --args --new-window"
         break
+
+# -- the bar ------------------------------------------------------------------
+BG, FG, DIM, ACCENT, PINK = (
+    "#1a1b26",
+    "#c0caf5",
+    "#565f89",
+    "#7aa2f7",
+    "#f7768e",
+)
+
+POPUP = TerminalStyle(
+    background=BG, foreground=FG, dim=DIM, highlight="#283457", border=ACCENT
+)
+SOLO = Pill(color=BG, radius=10, margin_y=4)  # a pill around one widget
+RIGHT = Pill(color=BG, radius=10, margin_y=4, group=True)  # one, many widgets
+
+
+def make_bar():
+    widgets = [
+        widget.AppleLogo(fontsize=15, popup=POPUP, decorations=[SOLO]),
+        widget.Spacer(length=4),
+        widget.GroupBox(
+            active=FG,
+            inactive=DIM,
+            highlight_method="text",
+            this_current_screen_border=PINK,
+            this_screen_border=ACCENT,
+            other_screen_border=DIM,
+            spacing=8,
+            decorations=[SOLO],
+        ),
+        widget.Spacer(length=4),
+        widget.CurrentLayout(foreground=ACCENT, decorations=[SOLO]),
+        widget.WindowName(fmt="{app}: {name}", foreground=DIM),
+        widget.Spacer(),
+        widget.Wlan(
+            format="wifi {percent:2.0%}", popup=POPUP, decorations=[RIGHT]
+        ),
+        widget.Volume(popup=POPUP, decorations=[RIGHT]),
+        widget.Battery(
+            format="bat {percent:2.0%}", popup=POPUP, decorations=[RIGHT]
+        ),
+        widget.ControlCenter(popup=POPUP, decorations=[RIGHT]),
+        widget.Spacer(length=4),
+        widget.Clock(
+            format="%a %d %b  %H:%M", foreground=ACCENT, decorations=[SOLO]
+        ),
+    ]
+    return bar.Bar(widgets, 30, background="#00000000")  # see-through
+
+
+widget_defaults = dict(fontsize=13, foreground=FG, padding=8)
+
+# One bar per display: screens[0] is the main one, then the others left
+# to right.
+screens = [Screen(top=make_bar()) for _ in range(2)]
+
+# The bar shows the groups and layout: none in the menu bar.
+screen_indicator = None
+
+# -- the rest: the same in every example --------------------------------------
+mod = "mod1"  # alt / option
 
 keys = [
     # focus
@@ -146,62 +206,3 @@ float_rules = [
 # shown (Desktop & Dock > Show Items: On Desktop). False: macintile takes
 # the keyboard and the last app stays in front, as on an empty Space.
 click_desktop_on_empty_group = False
-
-# The bar shows the groups and layout: none in the menu bar.
-screen_indicator = None
-
-# -- the bar ------------------------------------------------------------------
-BG, FG, DIM, ACCENT, PINK = (
-    "#1a1b26",
-    "#c0caf5",
-    "#565f89",
-    "#7aa2f7",
-    "#f7768e",
-)
-
-POPUP = TerminalStyle(
-    background=BG, foreground=FG, dim=DIM, highlight="#283457", border=ACCENT
-)
-SOLO = Pill(color=BG, radius=10, margin_y=4)  # a pill around one widget
-RIGHT = Pill(color=BG, radius=10, margin_y=4, group=True)  # one, many widgets
-
-
-def make_bar():
-    widgets = [
-        widget.AppleLogo(fontsize=15, popup=POPUP, decorations=[SOLO]),
-        widget.Spacer(length=4),
-        widget.GroupBox(
-            active=FG,
-            inactive=DIM,
-            highlight_method="text",
-            this_current_screen_border=PINK,
-            this_screen_border=ACCENT,
-            other_screen_border=DIM,
-            spacing=8,
-            decorations=[SOLO],
-        ),
-        widget.Spacer(length=4),
-        widget.CurrentLayout(foreground=ACCENT, decorations=[SOLO]),
-        widget.WindowName(fmt="{app}: {name}", foreground=DIM),
-        widget.Spacer(),
-        widget.Wlan(
-            format="wifi {percent:2.0%}", popup=POPUP, decorations=[RIGHT]
-        ),
-        widget.Volume(popup=POPUP, decorations=[RIGHT]),
-        widget.Battery(
-            format="bat {percent:2.0%}", popup=POPUP, decorations=[RIGHT]
-        ),
-        widget.ControlCenter(popup=POPUP, decorations=[RIGHT]),
-        widget.Spacer(length=4),
-        widget.Clock(
-            format="%a %d %b  %H:%M", foreground=ACCENT, decorations=[SOLO]
-        ),
-    ]
-    return bar.Bar(widgets, 30, background="#00000000")  # see-through
-
-
-widget_defaults = dict(fontsize=13, foreground=FG, padding=8)
-
-# One bar per display: screens[0] is the main one, then the others left
-# to right.
-screens = [Screen(top=make_bar()) for _ in range(2)]

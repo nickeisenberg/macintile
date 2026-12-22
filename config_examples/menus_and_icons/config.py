@@ -28,10 +28,8 @@ from macintile.popup import (
 from macintile.popupstyle import RetroStyle
 from macintile.widget import AppIcon, FileIcon, Symbol
 
-mod = "mod1"  # alt / option
-sup = "mod4"  # cmd
 
-
+# -- apps ---------------------------------------------------------------------
 def _find_app(name):
     for d in ("/Applications", os.path.expanduser("~/Applications")):
         path = os.path.join(d, f"{name}.app")
@@ -52,6 +50,110 @@ for _name in ("Google Chrome", "Firefox"):
     if _app := _find_app(_name):
         browser = f"open -na '{_app}' --args --new-window"
         break
+
+# -- the bar ------------------------------------------------------------------
+BG, FG, DIM, ACCENT = "#ececec", "#1d1d1f", "#8e8e93", "#0a64d2"
+
+# Other popup styles: NativeStyle() (macOS's own menus, the default),
+# TerminalStyle(), FlatStyle(), RetroStyle(theme="win95").
+POPUP = RetroStyle(theme="mac", icon_size=16)
+
+LOG_OUT = "osascript -e 'tell application \"System Events\" to log out'"
+
+# The Start menu: a line is an Item (runs its action), a Submenu (opens
+# more lines) or a Separator. Applications(), Folder(), RecentItems() and
+# Windows() make their lines as the menu opens, each with its own icon.
+START = [
+    Submenu("Applications", Applications(), icon=Symbol("square.grid.3x3")),
+    Submenu("Documents", Folder("~/Documents"), icon=FileIcon("~/Documents")),
+    Submenu("Downloads", Folder("~/Downloads"), icon=FileIcon("~/Downloads")),
+    Submenu("Recent", RecentItems("documents"), icon=Symbol("clock")),
+    Submenu("Windows", Windows(), icon=Symbol("macwindow")),
+    Separator(),
+    Item("Terminal", lazy.spawn(terminal), icon=AppIcon("Terminal")),
+    Item("Browser", lazy.spawn(browser), icon=AppIcon("Safari")),
+    Separator(),
+    Item("Sleep", lazy.spawn("pmset sleepnow"), icon=Symbol("moon")),
+    Item("Log Out...", lazy.spawn(LOG_OUT), icon=Symbol("power")),
+]
+
+
+def launcher(app, command):
+    """A quick-launch button: the app's own icon; a click runs command."""
+    return widget.Image(
+        app=app, size=18, mouse_callbacks={"Button1": lazy.spawn(command)}
+    )
+
+
+def make_bar():
+    return bar.Bar(
+        [
+            widget.Menu(
+                [Symbol("square.grid.2x2", color=FG), " Start"],
+                entries=START,
+                popup=POPUP,
+            ),
+            launcher("Terminal", terminal),
+            launcher("Safari", browser),
+            widget.GroupBox(
+                active=FG,
+                inactive=DIM,
+                highlight_method="block",
+                this_current_screen_border=ACCENT,
+                this_screen_border=DIM,
+                other_screen_border="#d0d0d4",
+                block_highlight_text_color="#ffffff",
+                spacing=4,
+            ),
+            widget.CurrentLayout(foreground=ACCENT),
+            widget.WindowName(fmt="{app}: {name}"),
+            widget.Spacer(),
+            # level icons: the first below the first threshold, and so on
+            widget.Volume(
+                format="{icon} {percent:2.0%}",
+                icons=[
+                    Symbol("speaker.wave.1", color=FG),
+                    Symbol("speaker.wave.2", color=FG),
+                    Symbol("speaker.wave.3", color=FG),
+                ],
+                thresholds=[0.33, 0.66],
+                mute_message=Symbol("speaker.slash", color=FG),
+                popup=POPUP,
+            ),
+            widget.Battery(
+                format="{char}{icon} {percent:2.0%}",
+                icons=[
+                    Symbol("battery.25", color="#d70015"),
+                    Symbol("battery.50", color=FG),
+                    Symbol("battery.75", color=FG),
+                    Symbol("battery.100", color=FG),
+                ],
+                thresholds=[0.2, 0.5, 0.8],
+                charge_char=Symbol("bolt.fill", color=FG),
+                discharge_char="",
+                full_char="",
+                not_charging_char="",
+                popup=POPUP,
+            ),
+            widget.ControlCenter(popup=POPUP),
+            widget.Clock(format="%a %d %b  %H:%M"),
+        ],
+        26,
+        background=BG,
+    )
+
+
+widget_defaults = dict(fontsize=13, foreground=FG, padding=6)
+
+# One bar per display: screens[0] is the main one, then the others left
+# to right.
+screens = [Screen(top=make_bar()) for _ in range(2)]
+
+# The bar shows the groups and layout: none in the menu bar.
+screen_indicator = None
+
+# -- the rest: the same in every example --------------------------------------
+mod = "mod1"  # alt / option
 
 keys = [
     # focus
@@ -156,104 +258,3 @@ float_rules = [
 # shown (Desktop & Dock > Show Items: On Desktop). False: macintile takes
 # the keyboard and the last app stays in front, as on an empty Space.
 click_desktop_on_empty_group = False
-
-# The bar shows the groups and layout: none in the menu bar.
-screen_indicator = None
-
-# -- the bar ------------------------------------------------------------------
-BG, FG, DIM, ACCENT = "#ececec", "#1d1d1f", "#8e8e93", "#0a64d2"
-
-# Other popup styles: NativeStyle() (macOS's own menus, the default),
-# TerminalStyle(), FlatStyle(), RetroStyle(theme="win95").
-POPUP = RetroStyle(theme="mac", icon_size=16)
-
-LOG_OUT = "osascript -e 'tell application \"System Events\" to log out'"
-
-# The Start menu: a line is an Item (runs its action), a Submenu (opens
-# more lines) or a Separator. Applications(), Folder(), RecentItems() and
-# Windows() make their lines as the menu opens, each with its own icon.
-START = [
-    Submenu("Applications", Applications(), icon=Symbol("square.grid.3x3")),
-    Submenu("Documents", Folder("~/Documents"), icon=FileIcon("~/Documents")),
-    Submenu("Downloads", Folder("~/Downloads"), icon=FileIcon("~/Downloads")),
-    Submenu("Recent", RecentItems("documents"), icon=Symbol("clock")),
-    Submenu("Windows", Windows(), icon=Symbol("macwindow")),
-    Separator(),
-    Item("Terminal", lazy.spawn(terminal), icon=AppIcon("Terminal")),
-    Item("Browser", lazy.spawn(browser), icon=AppIcon("Safari")),
-    Separator(),
-    Item("Sleep", lazy.spawn("pmset sleepnow"), icon=Symbol("moon")),
-    Item("Log Out...", lazy.spawn(LOG_OUT), icon=Symbol("power")),
-]
-
-
-def launcher(app, command):
-    """A quick-launch button: the app's own icon; a click runs command."""
-    return widget.Image(
-        app=app, size=18, mouse_callbacks={"Button1": lazy.spawn(command)}
-    )
-
-
-def make_bar():
-    return bar.Bar(
-        [
-            widget.Menu(
-                [Symbol("square.grid.2x2", color=FG), " Start"],
-                entries=START,
-                popup=POPUP,
-            ),
-            launcher("Terminal", terminal),
-            launcher("Safari", browser),
-            widget.GroupBox(
-                active=FG,
-                inactive=DIM,
-                highlight_method="block",
-                this_current_screen_border=ACCENT,
-                this_screen_border=DIM,
-                other_screen_border="#d0d0d4",
-                block_highlight_text_color="#ffffff",
-                spacing=4,
-            ),
-            widget.CurrentLayout(foreground=ACCENT),
-            widget.WindowName(fmt="{app}: {name}"),
-            widget.Spacer(),
-            # level icons: the first below the first threshold, and so on
-            widget.Volume(
-                format="{icon} {percent:2.0%}",
-                icons=[
-                    Symbol("speaker.wave.1", color=FG),
-                    Symbol("speaker.wave.2", color=FG),
-                    Symbol("speaker.wave.3", color=FG),
-                ],
-                thresholds=[0.33, 0.66],
-                mute_message=Symbol("speaker.slash", color=FG),
-                popup=POPUP,
-            ),
-            widget.Battery(
-                format="{char}{icon} {percent:2.0%}",
-                icons=[
-                    Symbol("battery.25", color="#d70015"),
-                    Symbol("battery.50", color=FG),
-                    Symbol("battery.75", color=FG),
-                    Symbol("battery.100", color=FG),
-                ],
-                thresholds=[0.2, 0.5, 0.8],
-                charge_char=Symbol("bolt.fill", color=FG),
-                discharge_char="",
-                full_char="",
-                not_charging_char="",
-                popup=POPUP,
-            ),
-            widget.ControlCenter(popup=POPUP),
-            widget.Clock(format="%a %d %b  %H:%M"),
-        ],
-        26,
-        background=BG,
-    )
-
-
-widget_defaults = dict(fontsize=13, foreground=FG, padding=6)
-
-# One bar per display: screens[0] is the main one, then the others left
-# to right.
-screens = [Screen(top=make_bar()) for _ in range(2)]
