@@ -15,7 +15,11 @@ permissions:
   contents: write  # mike commits to gh-pages
 
 concurrency:
-  group: docs  # one deploy at a time: each commits to gh-pages
+  # A queue for master and one per release. GitHub keeps one run waiting
+  # per queue and cancels an older waiting one, so a push to master (the
+  # bump after a release) must never share a queue with a release. Runs in
+  # different queues can update gh-pages at once: `deploy` retries that.
+  group: ${{ github.ref_type == 'tag' && format('docs-{0}', github.ref_name) || 'docs-dev' }}
   cancel-in-progress: false
 
 jobs:
@@ -42,13 +46,15 @@ jobs:
       - name: Deploy master as dev
         if: github.ref_type == 'branch'
         run: |
-          mike deploy --push dev
+          source .github/workflows/deploy.sh
+          deploy mike deploy --push dev
           # until a release has docs, the site opens dev
           if ! mike list | grep -q '\[latest\]'; then
-            mike set-default --push dev
+            deploy mike set-default --push dev
           fi
       - name: Deploy a release
         if: github.ref_type == 'tag'
         run: |
-          mike deploy --push --update-aliases "${GITHUB_REF_NAME#v}" latest
-          mike set-default --push latest
+          source .github/workflows/deploy.sh
+          deploy mike deploy --push --update-aliases "${GITHUB_REF_NAME#v}" latest
+          deploy mike set-default --push latest
