@@ -149,7 +149,7 @@ screen_indicator = ScreenIndicator(
 )
 
 # A bar like qtile's, instead of (or as well as) the menu bar indicator:
-# best with the menu bar set to hide (see "The bar" in the README).
+# best with the menu bar set to hide (see "The bar" in the docs).
 #
 # from macintile import bar, widget
 # from macintile.config import Screen
