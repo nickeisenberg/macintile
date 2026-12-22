@@ -44,8 +44,7 @@ AXHandler = Callable[[int, Any, str], None]
 
 
 class AppObserver:
-    """Delivers one app's AX notifications to
-    ``handler(pid, element, name)``."""
+    """Delivers one app's AX notifications to `handler(pid, element, name)`."""
 
     def __init__(self, pid: int, app_element: Any, handler: AXHandler) -> None:
         self.pid = pid
@@ -72,9 +71,11 @@ class AppObserver:
         )
 
     def watch_app(self) -> bool:
-        """Subscribe to app-level notifications. False if the app isn't
-        ready yet. Stops at the first that fails: an app that hangs holds
-        up each."""
+        """Subscribe to app-level notifications.
+
+        False if the app isn't ready yet. Stops at the first that fails: an app
+        that hangs holds up each.
+        """
         for name in APP_NOTIFICATIONS:
             err = AS.AXObserverAddNotification(
                 self._observer, self.app_element, name, None
@@ -136,8 +137,10 @@ def _observer(callbacks: dict[str, Callable[..., None]]) -> _Observer:
 def observe_apps(
     launched: AppCallback, terminated: AppCallback, activated: AppCallback
 ) -> Any:
-    """Call back on app launch, quit and activation. Returns the observer;
-    keep a reference to it."""
+    """Call back on app launch, quit and activation.
+
+    Returns the observer; keep a reference to it.
+    """
     obs = _observer(
         {
             "launched": launched,
@@ -156,8 +159,10 @@ def observe_apps(
 
 
 def observe_screens(changed: Callable[[], None]) -> Any:
-    """Call back when displays are added, removed or rearranged. Returns the
-    observer; keep a reference to it."""
+    """Call back when displays are added, removed or rearranged.
+
+    Returns the observer; keep a reference to it.
+    """
     obs = _observer({"screens_changed": changed})
     NSNotificationCenter.defaultCenter().addObserver_selector_name_object_(
         obs,

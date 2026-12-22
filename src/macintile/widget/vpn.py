@@ -117,8 +117,10 @@ class VPN(GenPollText):
         return pieces
 
     def _faded(self, p: Piece) -> Piece:
-        """``p`` drawn ``FADED`` as opaque: its colour (or the widget's
-        foreground), its background, its picture."""
+        """`p` drawn `FADED` as opaque.
+
+        Its colour (or the widget's foreground), its background, its picture.
+        """
 
         def fade(rgba: Any) -> Any:
             r, g, b, a = rgba

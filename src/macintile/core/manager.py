@@ -1,7 +1,9 @@
-"""The window manager: joins the native layer (apps, windows, input, menu
-bar) to the core (groups, layouts, screens) and runs commands.
+"""The window manager.
 
-The qtile-like methods at the top are what ``lazy`` commands and user
+Joins the native layer (apps, windows, input, menu bar) to the core (groups,
+layouts, screens) and runs commands.
+
+The qtile-like methods at the top are what `lazy` commands and user
 functions in the config call.
 """
 
@@ -153,7 +155,7 @@ class WindowManager:
         return None
 
     def select(self, sel: str, key: Any) -> Any:
-        """Resolve a ``lazy`` selector (``lazy.group["2"]`` etc.)."""
+        """Resolve a `lazy` selector (`lazy.group["2"]` etc.)."""
         if sel == "layout":
             group = self.current_group
             return group.layout if key is None else group.layouts[key]
@@ -187,11 +189,13 @@ class WindowManager:
         return fn(self, *args, **kwargs)
 
     def open_menu_bar_item(self, app: str, item: str | None = None) -> None:
-        """Open the menu of ``app``'s item in the macOS menu bar (``app``:
-        its name, executable name or bundle id; ``item``: which of its
-        items, by identifier, e.g. ``"com.apple.menuextra.wifi"`` of
-        ``"com.apple.controlcenter"``; None: its first). From a click in
-        the bar, under the clicked widget; else where the app puts it."""
+        """Open the menu of an app's item in the macOS menu bar.
+
+        `app` is its name, executable name or bundle id; `item` which of its
+        items, by identifier, e.g. `"com.apple.menuextra.wifi"` of
+        `"com.apple.controlcenter"` (None: its first). From a click in the bar
+        it opens under the clicked widget, else where the app puts it.
+        """
         found = menubaritem.find(app, item)
         if found is None:
             log.info(
@@ -203,11 +207,13 @@ class WindowManager:
     def show_popup(
         self, entries: popup.Entries, style: PopupStyle | None = None
     ) -> None:
-        """Show a widget's own menu (``macintile.popup``) in ``style``
-        (None: the standard macOS menu): under the clicked widget while a
-        click in the bar runs, else at the pointer. ``entries``: its
-        lines, or a function returning them (called now); their lazy
-        commands run on this window manager."""
+        """Show a widget's own menu (`macintile.popup`) in `style`.
+
+        `style` None is the standard macOS menu. It opens under the clicked
+        widget while a click in the bar runs, else at the pointer. `entries`
+        are its lines, or a function returning them (called now); their lazy
+        commands run on this window manager.
+        """
         lines = popup.bind(popup.contents(popup.given(entries, self)), self)
         if isinstance(style, DrawnStyle):
             popuppanel.show(style, lines, self.click_anchor, self.click_owner)
@@ -215,20 +221,27 @@ class WindowManager:
             native_popup.show(lines, self.click_anchor)
 
     def open_settings(self, page: str = "") -> None:
-        """Open System Settings at ``page``: "wifi", "bluetooth", "sound",
-        "displays", "focus", "battery", "control_center"; "" the app."""
+        """Open System Settings at `page`.
+
+        "wifi", "bluetooth", "sound", "displays", "focus", "battery",
+        "control_center"; "" the app.
+        """
         settings.open_page(page)
 
     def toggle_menu_bar(self) -> None:
-        """Hide the bars to reach the system menu bar where they were
-        (with it set to hide, the pointer at the top brings it down), or
-        show them again. Windows stay where they are."""
+        """Hide the bars to reach the system menu bar, or show them again.
+
+        With the menu bar set to hide, the pointer at the top brings it down
+        where the bars were. Windows stay where they are.
+        """
         self._bars.toggle()
 
     def open_apple_menu(self) -> None:
-        """Open the Apple menu (About This Mac, System Settings, Sleep,
-        ...). From a click in the bar, under the clicked widget; else at
-        the top left of the display whose menu bar is active."""
+        """Open the Apple menu (About This Mac, System Settings, Sleep, ...).
+
+        From a click in the bar it opens under the clicked widget, else at the
+        top left of the display whose menu bar is active.
+        """
         item = menubaritem.apple_menu()
         if item is None:
             log.info("open_apple_menu: no app in front to open it from")
@@ -236,9 +249,11 @@ class WindowManager:
         self._open_menu_at_click(item)
 
     def open_app_menu(self, pid: int, index: int, title: str) -> None:
-        """Open the menu titled ``title`` (at ``index``) of the menu bar of
-        the app ``pid`` (an ``AppMenu`` title's): under the clicked title,
-        else where macOS puts it."""
+        """Open a menu of an app's menu bar.
+
+        The menu titled `title` (at `index`) of the app `pid`, an `AppMenu`
+        title's: under the clicked title, else where macOS puts it.
+        """
         item = menubaritem.menu_bar_item(pid, index, title)
         if item is None:
             log.info("open_app_menu: %r has no menu %r", pid, title)
@@ -246,10 +261,13 @@ class WindowManager:
         self._open_menu_at_click(item)
 
     def _open_menu_at_click(self, item: Any) -> None:
-        """Open a menu bar item's menu: under the clicked widget while a
-        click in the bar runs, else where macOS puts it. A standard menu
-        clicked from a widget with a drawn popup style is shown in that
-        style (picking an item presses it in the app's menu)."""
+        """Open a menu bar item's menu.
+
+        Under the clicked widget while a click in the bar runs, else where
+        macOS puts it. A standard menu clicked from a widget with a drawn popup
+        style is shown in that style (picking an item presses it in the app's
+        menu).
+        """
         anchor, clicked = self.click_anchor, self.click_widget
         style = clicked.popup if clicked is not None else None
         if anchor is not None and isinstance(style, DrawnStyle):
@@ -289,9 +307,11 @@ class WindowManager:
         self.focus_screen((self._current_screen - 1) % len(self.screens))
 
     def reload_config(self) -> None:
-        """Re-read the config and apply all of it, like qtile: keys, float
-        rules, groups and layouts. A broken config keeps the old one, and
-        a notification says what is wrong."""
+        """Re-read the config and apply all of it, like qtile.
+
+        Keys, float rules, groups and layouts. A broken config keeps the old
+        one, and a notification says what is wrong.
+        """
         loaded = self._load_config("Config not reloaded")
         if loaded is None:
             return
@@ -319,8 +339,11 @@ class WindowManager:
         )
 
     def _load_config(self, failed: str) -> tuple[Config, list[Group]] | None:
-        """The config read again, and its groups. None if it is broken:
-        logged, and shown in a notification titled ``failed``."""
+        """The config read again, and its groups.
+
+        None if it is broken: logged, and shown in a notification titled
+        `failed`.
+        """
         try:
             new = confreader.load(self.config.path)
             return new, [Group(self, spec, new.layouts) for spec in new.groups]
@@ -333,10 +356,12 @@ class WindowManager:
         return None
 
     def replace_groups(self, groups: list[Group]) -> None:
-        """Swap in new groups (from a reloaded config). Screens keep showing
-        the group of the same name; windows stay in the group of the same
-        name, tiled, floating or fullscreen as they were; windows whose
-        group is gone join the group shown on their screen."""
+        """Swap in new groups (from a reloaded config).
+
+        Screens keep showing the group of the same name; windows stay in the
+        group of the same name, tiled, floating or fullscreen as they were;
+        windows whose group is gone join the group shown on their screen.
+        """
         by_name = {g.name: g for g in groups}
         old = self.groups
         # where each old group's windows are (or belong), before the swap
@@ -364,14 +389,16 @@ class WindowManager:
         self.update_status()
 
     def restart(self) -> None:
-        """Restart macintile in place, picking up its code and config
-        afresh: restore the windows, then exec the same command again.
-        Same process, so the service's launcher (and its Accessibility
-        permission) stays, and launchd doesn't hold the restart back.
+        """Restart macintile in place, picking up its code and config afresh.
+
+        It restores the windows, then execs the same command again. Same
+        process, so the service's launcher (and its Accessibility permission)
+        stays, and launchd doesn't hold the restart back.
 
         Like qtile, not with a broken config, which the new macintile
         would fail to start with: this one keeps running, and a
-        notification says what is wrong."""
+        notification says what is wrong.
+        """
         if self._load_config("Not restarted: broken config") is None:
             return
         log.info("restarting")
@@ -402,7 +429,7 @@ class WindowManager:
         self.update_status()
 
     def cycle_group(self, screen: Screen, step: int) -> None:
-        """Show the next/previous group that belongs on ``screen``."""
+        """Show the next/previous group that belongs on `screen`."""
         candidates = [g for g in self.groups if self.home_screen(g) is screen]
         if screen.group not in candidates or len(candidates) < 2:
             return
@@ -456,8 +483,10 @@ class WindowManager:
         )
 
     def _show_again(self, shown: state.Shown) -> None:
-        """After a restart, show the groups that were shown (those still
-        in the config), unless the number of displays changed."""
+        """After a restart, show the groups that were shown.
+
+        Those still in the config, unless the number of displays changed.
+        """
         if len(shown.groups) != len(self.screens):
             return
         previous = [
@@ -469,8 +498,10 @@ class WindowManager:
             self._current_screen = shown.current
 
     def _focus_again(self, shown: state.Shown) -> None:
-        """After a restart, focus the window that had focus, if it is in
-        the group shown again, else that group's."""
+        """After a restart, focus the window that had focus.
+
+        If it is in the group shown again; else that group's.
+        """
         group = self.current_screen.group
         if group is None:
             self.sync_focus(follow=False)
@@ -514,10 +545,12 @@ class WindowManager:
     # ======================================================================
 
     def _setup_screens(self) -> bool:
-        """Set up a screen per display, each showing the group it showed,
-        or that it showed before it went away. False if macOS reports no
-        display (all asleep, the lid closing): the screens are kept, for
-        the displays to come back to."""
+        """Set up a screen per display, each showing its group.
+
+        The group it showed, or that it showed before it went away. False if
+        macOS reports no display (all asleep, the lid closing): the screens are
+        kept, for the displays to come back to.
+        """
         geometry = self._screen_geometry()
         if not geometry and self.screens:
             log.info("no displays; keeping the screens until they are back")
@@ -543,8 +576,10 @@ class WindowManager:
         return True
 
     def _screen_geometry(self) -> list[tuple[Rect, Rect, dict[str, Any]]]:
-        """(usable rect, frame, bar geometries by position) per display: a
-        display's bars take their room from the rect its windows get."""
+        """(usable rect, frame, bar geometries by position) per display.
+
+        A display's bars take their room from the rect its windows get.
+        """
         configured = [s.bars for s in self.config.screens]
         self.menu_bar_hidden = any(configured) and displays.menu_bar_hidden()
         menu_bar = displays.menu_bar_height() if self.menu_bar_hidden else 0
@@ -569,7 +604,7 @@ class WindowManager:
         return out
 
     def _set_wallpapers(self) -> None:
-        """Each display's ``Screen(wallpaper=...)``, if it has one."""
+        """Each display's `Screen(wallpaper=...)`, if it has one."""
         specs = self.config.screens  # a display without one: none
         ns_screens = displays.ordered_screens()
         for spec, ns_screen in zip(specs, ns_screens, strict=False):
@@ -583,8 +618,10 @@ class WindowManager:
                 log.exception("could not set the wallpaper %s", spec.wallpaper)
 
     def _update_screen_geometry(self) -> None:
-        """Re-measure the screens in place (a reloaded config's bars); if
-        the displays themselves changed, set them up afresh."""
+        """Re-measure the screens in place (a reloaded config's bars).
+
+        If the displays themselves changed, set them up afresh.
+        """
         dims = self._screen_geometry()
         if len(dims) != len(self.screens):
             if self._setup_screens():
@@ -618,9 +655,12 @@ class WindowManager:
         self.update_status()
 
     def _park_hidden(self) -> None:
-        """Park the windows of hidden groups, and the hidden windows of
-        shown ones (stacked in a column, say), again: with the displays
-        changed, where they were parked may be on screen now."""
+        """Park hidden windows again after the displays changed.
+
+        The windows of hidden groups, and the hidden windows of shown ones
+        (stacked in a column, say): where they were parked may be on screen
+        now.
+        """
         for g in self.groups:
             for win in g.windows:
                 if g.screen is None:
@@ -703,19 +743,23 @@ class WindowManager:
         return group
 
     def _onto_its_screen(self, win: Window, screen: Screen) -> None:
-        """Bring a new window no layout places to its group's screen, if
-        it opened on another: macOS opens windows on the display that
-        last had a focused one, not on an empty group's, nor on that of
-        the group whose ``matches`` it matches. Left there, the next move
-        check would put it in the group shown there."""
+        """Bring a new window no layout places to its group's screen.
+
+        If it opened on another: macOS opens windows on the display that last
+        had a focused one, not on an empty group's, nor on that of the group
+        whose `matches` it matches. Left there, the next move check would put
+        it in the group shown there.
+        """
         frame = win.ax.frame()
         if frame is not None and self._screen_at(*frame.center) is not screen:
             self._float_onto(win, screen)
 
     def _rescue(self, win: Window, group: Group) -> None:
-        """At startup, bring back a floating window that is off every
-        screen: one a crashed macintile left parked. (Tiled ones come back
-        when their group is laid out.)"""
+        """At startup, bring back a floating window that is off every screen.
+
+        One a crashed macintile left parked. Tiled ones come back when their
+        group is laid out.
+        """
         frame = win.ax.frame()
         screens = [s.frame for s in self.screens]
         if frame is None or not geometry.stranded(frame, screens):
@@ -731,9 +775,11 @@ class WindowManager:
             self.focused = None
 
     def _group_for_new_window(self, win: Window, initial: bool) -> Group:
-        """New windows join the first group whose ``matches`` they match;
-        else the current group, or at startup the group of the screen they
-        are on."""
+        """New windows join the first group whose `matches` they match.
+
+        Else the current group, or at startup the group of the screen they are
+        on.
+        """
         for group in self.groups:
             if any(m.compare(win.ax) for m in group.matches):
                 return group
@@ -765,8 +811,10 @@ class WindowManager:
             runloop.call_later(MOVE_SETTLE, self._run_move_check)
 
     def _run_move_check(self) -> None:
-        """Once the drag is over (mouse up, nothing moved for a moment),
-        settle the moves."""
+        """Settle the moves once the drag is over.
+
+        Mouse up, and nothing moved for a moment.
+        """
         settling = time.monotonic() - self._last_move < MOVE_SETTLE
         if settling or mouse_down():
             runloop.call_later(MOVE_SETTLE, self._run_move_check)
@@ -778,9 +826,12 @@ class WindowManager:
             log.exception("checking moved windows failed")
 
     def settle_moves(self) -> None:
-        """After windows moved: those now on another screen change groups;
-        and if the user dragged or resized one, tiled windows go back to
-        their tiles (floating ones stay where they were put)."""
+        """After windows moved.
+
+        Those now on another screen change groups; and if the user dragged or
+        resized one, tiled windows go back to their tiles (floating ones stay
+        where they were put).
+        """
         self.adopt_moved_windows()
         if not self._user_moved:
             return
@@ -790,8 +841,10 @@ class WindowManager:
                 screen.group.layout_all()
 
     def adopt_moved_windows(self) -> None:
-        """A window dragged onto another screen joins the group shown there,
-        floating or tiled as it was, and both groups are laid out again."""
+        """Move windows dragged onto another screen to the group shown there.
+
+        Floating or tiled as they were; both groups are laid out again.
+        """
         touched: set[Group] = set()
         moved: Window | None = None
         for win in list(self.windows.values()):
@@ -848,8 +901,11 @@ class WindowManager:
             log.exception("focus sync failed")
 
     def sync_focus(self, follow: bool) -> None:
-        """Update our idea of focus from the OS. ``follow``: the OS moved
-        focus (an event), so we may switch groups to go along with it."""
+        """Update our idea of focus from the OS.
+
+        `follow`: the OS moved focus (an event), so we may switch groups to go
+        along with it.
+        """
         key = self.apps.focused_window_key()
         win = self.windows.get(key) if key is not None else None
         if self._held_by_desktop_click(win):
@@ -871,9 +927,12 @@ class WindowManager:
         self.update_status()
 
     def _on_click(self, x: float, y: float) -> None:
-        """A click on a screen's desktop (no window under it) makes that
-        screen current, as qtile's click-to-focus does, so the next window
-        opens there. No window gets focus, so this is the only sign of it."""
+        """Make a screen current when its desktop is clicked.
+
+        A click with no window under it, as qtile's click-to-focus does, so the
+        next window opens there. No window gets focus, so this is the only sign
+        of it.
+        """
         if self._bars.contains(x, y):
             return  # the bar's own click handles it
         self._desktop_click = None  # a click on a window: focus follows it
@@ -902,9 +961,11 @@ class WindowManager:
             log.exception("focus after a click failed")
 
     def _held_by_desktop_click(self, win: Window | None) -> bool:
-        """Just after a desktop click, macOS activates Finder, which may
-        report a window on another screen: keep the clicked screen. True if
-        the focus change is ignored."""
+        """Keep the clicked screen just after a desktop click.
+
+        macOS activates Finder, which may report a window on another screen.
+        True if the focus change is ignored.
+        """
         click = self._desktop_click
         if click is None or time.monotonic() - click[0] > DESKTOP_CLICK_HOLDS:
             return False
@@ -919,9 +980,11 @@ class WindowManager:
     def _keep_sticky(
         self, win: Window | None, follow: bool, sticky: int
     ) -> bool:
-        """While an empty group holds focus, ignore focus changes macOS makes
-        by itself (an app quit and the last used one came back); a click,
-        cmd-tab or a window on that screen ends it. True if ignored."""
+        """Ignore focus changes macOS makes while an empty group holds focus.
+
+        Such as an app quitting and the last used one coming back; a click,
+        cmd-tab or a window on that screen ends it. True if ignored.
+        """
         on_sticky = (
             win is not None
             and win.group is not None
@@ -944,10 +1007,12 @@ class WindowManager:
         return True
 
     def _follow_into_hidden_group(self, win: Window, follow: bool) -> bool:
-        """The OS focused a window in a hidden group. Show its group (cmd-tab,
-        a dock click) unless a window just closed: then the OS picked some
-        other window of the app, so refocus the current group. True if
-        focus goes to ``win``."""
+        """The OS focused a window in a hidden group.
+
+        Show its group (cmd-tab, a dock click) unless a window just closed:
+        then the OS picked some other window of the app, so refocus the current
+        group. True if focus goes to `win`.
+        """
         if not follow:
             self.focused = None
             return False
@@ -985,8 +1050,10 @@ class WindowManager:
             log.exception("error running %r", key)
 
     def after_command(self) -> None:
-        """After a command ran (a key, a click in the bar): lay out and
-        show the new state."""
+        """After a command ran (a key, a click in the bar).
+
+        Lay out and show the new state.
+        """
         self.relayout()
         self.update_status()
 
@@ -995,9 +1062,11 @@ class WindowManager:
     # ======================================================================
 
     def place_window(self, win: Window, rect: Rect) -> bool:
-        """Put ``win`` at ``rect``. True if it came out larger than asked
-        (the app has a minimum size): ``win.min_size`` has grown, and a
-        layout should be arranged again."""
+        """Put `win` at `rect`.
+
+        True if it came out larger than asked (the app has a minimum size):
+        `win.min_size` has grown, and a layout should be arranged again.
+        """
         win.ax.set_frame(rect)
         win.hidden = False
         got = win.ax.frame()
@@ -1021,8 +1090,11 @@ class WindowManager:
         return True
 
     def _place_again(self, win: Window, r: Rect, tries: int) -> None:
-        """Set a window's frame again if it came out smaller than its
-        place, or elsewhere; a few times, while it is still meant there."""
+        """Set a window's frame again if it came out wrong.
+
+        Smaller than its place, or elsewhere: a few times, while it is still
+        meant there.
+        """
         if win.group is None or win.hidden or win.placed != r:
             return  # closed, parked or placed anew since
         got = win.ax.frame()
@@ -1038,7 +1110,7 @@ class WindowManager:
     def hide_window(
         self, win: Window, screen: Screen, force: bool = False
     ) -> None:
-        """Park a window off ``screen``; remember where it was."""
+        """Park a window off `screen`; remember where it was."""
         if win.hidden and not force:
             return
         frame = win.ax.frame()
@@ -1052,9 +1124,11 @@ class WindowManager:
         win.hidden = True
 
     def restore_window(self, win: Window, screen: Screen) -> None:
-        """Bring a parked window back onto ``screen``: where it was; else,
-        if it was on another screen, to the same spot on this one; else
-        centred. Its size is kept (cut to fit)."""
+        """Bring a parked window back onto `screen`.
+
+        Where it was; else, if it was on another screen, to the same spot on
+        this one; else centred. Its size is kept (cut to fit).
+        """
         r = win.saved_rect
         if r is None:
             r = screen.rect.centered(*FLOAT_SIZE)
@@ -1070,8 +1144,10 @@ class WindowManager:
         win.hidden = False
 
     def carry_window(self, win: Window, src: Screen, dest: Screen) -> None:
-        """Take a floating window from ``src`` to the same spot on
-        ``dest``, as its group moves there."""
+        """Take a floating window from `src` to the same spot on `dest`.
+
+        As its group moves there.
+        """
         frame = win.ax.frame()
         if frame is not None:
             win.ax.set_frame(frame.moved_between(src.rect, dest.rect))
@@ -1102,8 +1178,11 @@ class WindowManager:
         self.update_status()  # the focused screen may have changed
 
     def focus_group(self, group: Group) -> None:
-        """Focus the group's window; for an empty group, take keyboard focus
-        off the other screen's window, like clicking the empty desktop."""
+        """Focus the group's window.
+
+        For an empty group, take keyboard focus off the other screen's window,
+        like clicking the empty desktop.
+        """
         win = group.current_window
         if win is not None:
             self.focus_window(win)
@@ -1118,20 +1197,24 @@ class WindowManager:
         self.update_status()
 
     def _focus_desktop(self, screen: Screen) -> None:
-        """Take keyboard focus off the windows of other groups, for an
-        empty group on ``screen``. With ``click_desktop_on_empty_group``,
-        by clicking its desktop: Finder takes focus there, and the active
-        menu bar (where new windows open) moves to that display. Else
-        macintile takes the keyboard: typing goes nowhere, and the last
-        app stays in front, as on an empty macOS Space."""
+        """Take keyboard focus off other groups' windows, for an empty group.
+
+        With `click_desktop_on_empty_group`, by clicking the desktop of
+        `screen`: Finder takes focus there, and the active menu bar (where new
+        windows open) moves to that display. Else macintile takes the keyboard:
+        typing goes nowhere, and the last app stays in front, as on an empty
+        macOS Space.
+        """
         if self.config.click_desktop_on_empty_group:
             desktop.focus(screen.frame, lambda: self._desktop_wanted(screen))
         else:
             skylight.focus_self()
 
     def _desktop_wanted(self, screen: Screen) -> bool:
-        """Whether an empty group on ``screen`` still has focus: no window
-        took it, and the screen still shows an empty group."""
+        """Whether an empty group on `screen` still has focus.
+
+        No window took it, and the screen still shows an empty group.
+        """
         group = screen.group
         return (
             self.focused is None
@@ -1151,8 +1234,11 @@ class WindowManager:
         self.update_status()
 
     def _put_on_screen(self, group: Group, target: Screen) -> None:
-        """Show ``group`` on ``target``. If it was on another screen, the two
-        screens swap groups; else ``target``'s old group is hidden."""
+        """Show `group` on `target`.
+
+        If it was on another screen, the two screens swap groups; else
+        `target`'s old group is hidden.
+        """
         old = target.group
         if group.screen is not None:
             other = group.screen
@@ -1192,8 +1278,11 @@ class WindowManager:
         self.update_status()
 
     def _float_onto(self, win: Window, screen: Screen) -> None:
-        """Bring a floating window onto ``screen``: back where it was if it
-        is parked there, else centred, its size kept (cut to fit)."""
+        """Bring a floating window onto `screen`.
+
+        Back where it was if it is parked there, else centred, its size kept
+        (cut to fit).
+        """
         frame = win.ax.frame()
         if win.hidden or frame is None:
             self.restore_window(win, screen)
@@ -1271,8 +1360,10 @@ class WindowManager:
     # ======================================================================
 
     def _schedule_border(self) -> None:
-        """Update the border once the current event is handled (so a burst
-        of moves, or of focus changes, redraws it once)."""
+        """Update the border once the current event is handled.
+
+        So a burst of moves, or of focus changes, redraws it once.
+        """
         if self._border is None or self._border_scheduled:
             return
         self._border_scheduled = True
@@ -1286,8 +1377,10 @@ class WindowManager:
             log.exception("updating the border failed")
 
     def update_border(self) -> None:
-        """Outline the focused window, as its layout's border options say;
-        hide the outline when no shown window has focus."""
+        """Outline the focused window, as its layout's border options say.
+
+        Hide the outline when no shown window has focus.
+        """
         if self._border is None:
             return
         win = self.current_window
@@ -1308,8 +1401,10 @@ class WindowManager:
 
 
 def _short_of(got: Rect, r: Rect) -> bool:
-    """Whether a window came out smaller than ``r``, or not at it (larger
-    is the app's minimum size, which ``place_window`` learns)."""
+    """Whether a window came out smaller than `r`, or not at it.
+
+    Larger is the app's minimum size, which `place_window` learns.
+    """
     return (
         got.w < r.w - 1
         or got.h < r.h - 1

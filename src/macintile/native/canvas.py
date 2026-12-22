@@ -1,5 +1,7 @@
-"""``macintile.canvas.Canvas`` drawn with AppKit, on the view being drawn
-(a flipped one: y down), for popups and the bar's decorations."""
+"""`macintile.canvas.Canvas` drawn with AppKit, for popups and decorations.
+
+On the view being drawn, a flipped one: y down.
+"""
 
 from __future__ import annotations
 
@@ -28,8 +30,10 @@ _fonts: dict[tuple[str | None, float, bool], Any] = {}
 
 
 def font(name: str | None, size: float, bold: bool = False) -> Any:
-    """The font named ``name`` (None: the system's) at ``size``; ``bold``:
-    its bold version (the font itself if it has none)."""
+    """The font named `name` (None: the system's) at `size`.
+
+    `bold`: its bold version (the font itself if it has none).
+    """
     key = (name, size, bold)
     found = _fonts.get(key)
     if found is None:
@@ -55,7 +59,7 @@ def colour(rgba: RGBA) -> Any:
 def string(
     text: str, rgba: RGBA, name: str | None, size: float, bold: bool = False
 ) -> Any:
-    """``text`` in a font and colour, ready to draw or measure."""
+    """`text` in a font and colour, ready to draw or measure."""
     return NSMutableAttributedString.alloc().initWithString_attributes_(
         text,
         {
@@ -66,14 +70,17 @@ def string(
 
 
 def measure(text: str, name: str | None, size: float) -> tuple[float, float]:
-    """The width and line height of ``text``."""
+    """The width and line height of `text`."""
     s = string(text or " ", (0, 0, 0, 1), name, size).size()
     return (s.width if text else 0.0), s.height
 
 
 class NativeCanvas:
-    """A ``Canvas`` on the view being drawn, its drawing shifted up by
-    ``scroll`` points (a popup taller than its display)."""
+    """A `Canvas` on the view being drawn.
+
+    Its drawing shifted up by `scroll` points, for a popup taller than its
+    display.
+    """
 
     def __init__(self, scroll: float = 0.0) -> None:
         self.dy = -scroll

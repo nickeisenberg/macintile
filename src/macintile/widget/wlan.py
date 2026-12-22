@@ -37,8 +37,10 @@ def use_backend(backend: Any) -> None:
 
 
 def quality(rssi: int) -> float:
-    """Signal strength as 0..1: -100 dBm or weaker is 0, -50 or
-    stronger is 1."""
+    """Signal strength as 0..1.
+
+    -100 dBm or weaker is 0, -50 or stronger is 1.
+    """
     return max(0.0, min(1.0, (rssi + 100) / 50))
 
 

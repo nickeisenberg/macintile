@@ -21,7 +21,7 @@ PAGES = {
 
 
 def open_page(page: str = "") -> None:
-    """Open System Settings at ``page`` (a key of ``PAGES``)."""
+    """Open System Settings at `page` (a key of `PAGES`)."""
     if page not in PAGES:
         log.info(
             "open_settings: no page %r (one of %s)", page, ", ".join(PAGES)

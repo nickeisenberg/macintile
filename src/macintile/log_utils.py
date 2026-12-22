@@ -1,7 +1,9 @@
-"""Logging: to the terminal, and for ``macintile run`` to a log file, so
-there is something to read when it runs without a terminal (at login).
+"""Logging.
 
-The file is ``paths.log_file()``: ``~/.local/state/macintile/macintile.log``
+To the terminal, and for `macintile run` to a log file, so there is something
+to read when it runs without a terminal (at login).
+
+The file is `paths.log_file()`: `~/.local/state/macintile/macintile.log`
 by default (the XDG spec puts logs under the state directory).
 """
 
@@ -18,9 +20,12 @@ BACKUPS = 3  # macintile.log.1 ... .3
 
 
 def setup(verbose: bool, file: Path | None = None) -> None:
-    """Log at DEBUG with ``verbose``, else INFO, to ``file`` (rotated at
-    1 MB, 3 kept) and to the terminal; without a terminal (at login) only
-    to ``file``, so its lines aren't written twice."""
+    """Log to `file` and to the terminal.
+
+    At DEBUG with `verbose`, else INFO; `file` is rotated at 1 MB, 3 kept.
+    Without a terminal (at login) only to `file`, so its lines aren't written
+    twice.
+    """
     root = logging.getLogger()
     root.setLevel(logging.DEBUG if verbose else logging.INFO)
     if file is None or sys.stderr.isatty():

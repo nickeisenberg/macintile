@@ -1,6 +1,8 @@
-"""macOS notifications, for what the user should see at once and not only
-in the log. Shown by ``osascript``: macOS lets only an app bundle post its
-own, and Python isn't one."""
+"""macOS notifications, for what the user should see at once.
+
+Not only in the log. Shown by `osascript`: macOS lets only an app bundle post
+its own, and Python isn't one.
+"""
 
 from __future__ import annotations
 

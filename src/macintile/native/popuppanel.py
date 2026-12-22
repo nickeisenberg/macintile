@@ -1,7 +1,8 @@
-"""A drawn popup (``macintile.popupstyle.DrawnStyle``): macintile's own
-panel under the clicked widget.
+"""A drawn popup (`macintile.popupstyle.DrawnStyle`).
 
-The style lays the popup out and draws it on a ``Canvas``; this module
+Macintile's own panel under the clicked widget.
+
+The style lays the popup out and draws it on a `Canvas`; this module
 gives it the window and the events. The panel floats above other
 windows and takes the keyboard without activating macintile (the
 focused app stays active). It closes on Escape, on a click outside it
@@ -81,10 +82,12 @@ CLICKS = (
 
 
 class _PopupPanel(NSPanel):
-    """A borderless panel that can take the keyboard (borderless windows
-    can't by default). When it loses the keyboard and none of its
-    popup's other panels (submenus, the menu they opened from) has it,
-    the popup closes."""
+    """A borderless panel that can take the keyboard.
+
+    Borderless windows can't by default. When it loses the keyboard and none of
+    its popup's other panels (submenus, the menu they opened from) has it, the
+    popup closes.
+    """
 
     popup: Any = None  # the _Popup it shows
 
@@ -99,8 +102,10 @@ class _PopupPanel(NSPanel):
 
 
 class _PopupView(NSView):
-    """Draws the popup through its style and passes events to its
-    controller."""
+    """Draws the popup through its style.
+
+    And passes events to its controller.
+    """
 
     def initWithFrame_(self, frame: Any) -> Any:
         self = objc.super(_PopupView, self).initWithFrame_(frame)
@@ -182,9 +187,11 @@ def _y_down(r: Any, primary_h: float) -> Rect:
 
 
 def _screen_at(x: float, y: float) -> Rect | None:
-    """Where a popup may go on the display holding a point (screen
-    coordinates, y down): clear of the Dock, but from the display's top
-    (the bar sits where the menu bar is)."""
+    """Where a popup may go on the display holding a point.
+
+    In screen coordinates, y down: clear of the Dock, but from the display's
+    top (the bar sits where the menu bar is).
+    """
     primary_h = _primary_h()
     for screen in NSScreen.screens():
         whole = _y_down(screen.frame(), primary_h)
@@ -195,9 +202,12 @@ def _screen_at(x: float, y: float) -> Rect | None:
 
 
 class _Popup:
-    """One open popup: the menu, or a submenu of it (``parent`` the menu
-    it opened from, ``index`` the line). The first (``root``) holds the
-    click monitors; closing it closes them all."""
+    """One open popup.
+
+    The menu, or a submenu of it (`parent` the menu it opened from, `index` the
+    line). The first (`root`) holds the click monitors; closing it closes them
+    all.
+    """
 
     def __init__(
         self,
@@ -323,15 +333,20 @@ class _Popup:
         return out
 
     def _local_click(self, event: Any) -> Any:
-        """A click in one of macintile's windows: outside the popups (a
-        bar), it closes them, and the click goes on to that window."""
+        """A click in one of macintile's windows.
+
+        Outside the popups (a bar), it closes them, and the click goes on to
+        that window.
+        """
         if not any(event.window() is p.panel for p in self.chain()):
             self.close(by_click=True)
         return event
 
     def check_focus(self) -> None:
-        """Close the popups if none of them has the keyboard any more
-        (another window took it)."""
+        """Close the popups if none of them has the keyboard any more.
+
+        Another window took it.
+        """
         if not self.closed and not any(
             p.panel.isKeyWindow() for p in self.chain()
         ):
@@ -374,8 +389,10 @@ class _Popup:
             self._open_child(index, keyboard=False)
 
     def _open_child(self, index: int, keyboard: bool) -> None:
-        """Open the submenu of line ``index`` beside it (from the
-        keyboard: with its first line selected)."""
+        """Open the submenu of line `index` beside it.
+
+        From the keyboard, with its first line selected.
+        """
         child = self.child
         if child is None or child.index != index:
             self._close_child()
@@ -417,8 +434,11 @@ class _Popup:
         self.panel.orderOut_(None)
 
     def close(self, by_click: bool = False) -> None:
-        """Close every popup of the chain. ``by_click``: a click outside
-        them did (on their widget, it must not open them again)."""
+        """Close every popup of the chain.
+
+        `by_click`: a click outside them did (on their widget, it must not open
+        them again).
+        """
         global _open, _closed
         root = self.root
         if root.closed:
@@ -451,11 +471,13 @@ def show(
     anchor: Rect | None,
     owner: object = None,
 ) -> None:
-    """Open a popup drawn by ``style`` under ``anchor`` (the widget, in
-    screen coordinates; None: at the pointer). ``owner``: the clicked
-    widget (or the widget and its clicked piece, compared by equality); a
-    click on it while its popup is open, or that just closed it, only
-    closes it."""
+    """Open a popup drawn by `style` under `anchor`.
+
+    `anchor` is the widget, in screen coordinates; None: at the pointer.
+    `owner` is the clicked widget (or the widget and its clicked piece,
+    compared by equality): a click on it while its popup is open, or that just
+    closed it, only closes it.
+    """
     global _open
     if _open is not None:
         same = owner is not None and _open.owner == owner
@@ -475,9 +497,10 @@ def closing_click(
     closed_at: float,
     now: float | None = None,
 ) -> bool:
-    """Whether a click on the widget ``owner`` is the one that just
-    closed its popup (a click outside the popup closes it before the bar
-    sees the click)."""
+    """Whether a click on the widget `owner` just closed its popup.
+
+    A click outside the popup closes it before the bar sees the click.
+    """
     now = time.monotonic() if now is None else now
     return (
         owner is not None

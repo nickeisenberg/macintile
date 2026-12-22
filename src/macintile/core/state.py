@@ -1,14 +1,15 @@
 """Which group each window was in, kept across a restart of macintile.
 
-macintile quitting writes down every window's group (``save``); the next
-macintile reads it once (``load``) and puts each window back. Windows are
+macintile quitting writes down every window's group (`save`); the next
+macintile reads it once (`load`) and puts each window back. Windows are
 named by their app's pid and macOS window id, which stay the same while
 the app keeps running, so after a reboot, or an app restarted, nothing
 matches and those windows are placed as usual.
 
-A restart in place (``lazy.restart()``) also hands on what was shown and
-focused (``Shown``), in the environment, so a quit doesn't: the next start
-is a fresh one."""
+A restart in place (`lazy.restart()`) also hands on what was shown and
+focused (`Shown`), in the environment, so a quit doesn't: the next start
+is a fresh one.
+"""
 
 from __future__ import annotations
 
@@ -44,9 +45,11 @@ class Shown:
 
 
 def take_shown() -> Shown | None:
-    """What the macintile that restarted into this one was showing; None
-    if it was started anew. Taken out of the environment, which the
-    programs macintile starts inherit."""
+    """What the macintile that restarted into this one was showing.
+
+    None if it was started anew. Taken out of the environment, which the
+    programs macintile starts inherit.
+    """
     text = os.environ.pop(SHOWN_ENV, None)
     if text is None:
         return None
@@ -59,8 +62,11 @@ def take_shown() -> Shown | None:
 
 
 def key_of(window_key: Any) -> str | None:
-    """A window's key as written in the file; None for a window without a
-    macOS window id, which can't be matched after a restart."""
+    """A window's key as written in the file.
+
+    None for a window without a macOS window id, which can't be matched after a
+    restart.
+    """
     if isinstance(window_key, tuple) and len(window_key) == 2:
         pid, wid = window_key
         if isinstance(pid, int) and isinstance(wid, int):
@@ -69,8 +75,10 @@ def key_of(window_key: Any) -> str | None:
 
 
 def save(path: Path, windows: dict[str, Saved]) -> None:
-    """Write ``windows`` to ``path``, replacing it in one step, so a quit
-    cut short leaves the old file or the new one, never half of one."""
+    """Write `windows` to `path`, replacing it in one step.
+
+    A quit cut short leaves the old file or the new one, never half of one.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     tmp.write_text(
@@ -85,8 +93,10 @@ def save(path: Path, windows: dict[str, Saved]) -> None:
 
 
 def load(path: Path) -> dict[str, Saved]:
-    """Read and delete the file: it is used once. A missing or broken file
-    gives nothing."""
+    """Read and delete the file: it is used once.
+
+    A missing or broken file gives nothing.
+    """
     try:
         text = path.read_text()
     except FileNotFoundError:

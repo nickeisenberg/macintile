@@ -2,8 +2,8 @@
 
 A group owns a set of windows and one instance of every configured layout. A
 group is either shown on a screen or hidden (its windows parked off-screen).
-All OS work goes through the window manager (``place_window``, ``hide_window``,
-``restore_window``, ``raise_window``) so this module stays testable.
+All OS work goes through the window manager (`place_window`, `hide_window`,
+`restore_window`, `raise_window`) so this module stays testable.
 """
 
 from __future__ import annotations
@@ -51,9 +51,11 @@ class Group:
 
     @property
     def current_window(self) -> Any:
-        """The window that should have focus when this group is shown: the
-        last focused, or the layout's; with neither (only floating ones,
-        none focused yet), the newest. None only for an empty group."""
+        """The window that should have focus when this group is shown.
+
+        The last focused, or the layout's; with neither (only floating ones,
+        none focused yet), the newest. None only for an empty group.
+        """
         last = self.focus_history[-1] if self.focus_history else None
         if last is not None and (
             last in self.floating or last is self.fullscreen
@@ -63,19 +65,22 @@ class Group:
         return self.layout.current_window or last or newest
 
     def unplaced(self, win: Any) -> bool:
-        """Whether no layout says where ``win`` goes: it floats, or the
-        group is in the Floating layout. It stays where it is, so it must
-        be taken along when its group is on another screen."""
+        """Whether no layout says where `win` goes.
+
+        It floats, or the group is in the Floating layout. It stays where it
+        is, so it must be taken along when its group is on another screen.
+        """
         return win in self.floating or isinstance(self.layout, Floating)
 
     def border_of(
         self, win: Any
     ) -> tuple[float, color.RGBA, float | None] | None:
-        """(width, colour, corner radius) of ``win``'s border when it has
-        focus, or None for none; a radius of None: the window's own. A
-        floating window takes the group's Floating layout's border, if it
-        has one, like qtile's floating layout; a full-screen window has
-        none."""
+        """The border of `win` when it has focus: (width, colour, radius).
+
+        None for none; a radius of None is the window's own. A floating window
+        takes the group's Floating layout's border, if it has one, like qtile's
+        floating layout; a full-screen window has none.
+        """
         if win not in self.windows or win is self.fullscreen:
             return None
         layout = self.layout
@@ -165,9 +170,11 @@ class Group:
             self.wm.raise_window(self.fullscreen)
 
     def move_to(self, screen: Screen) -> None:
-        """Show this group on ``screen``, all its windows with it: tiled
-        ones laid out there, those no layout places taken to the same spot
-        on it, hidden ones kept hidden."""
+        """Show this group on `screen`, all its windows with it.
+
+        Tiled ones laid out there, those no layout places taken to the same
+        spot on it, hidden ones kept hidden.
+        """
         old, self.screen = self.screen, screen
         if old is not None and old is not screen:
             for win in self.windows:

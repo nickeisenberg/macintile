@@ -8,7 +8,7 @@ desktop does: Finder takes focus on that display. So macintile posts that
 click, at the screen's centre, then puts the cursor back.
 
 The click comes from a private event source at the session level, so it
-does not count as the user's click (``input.user_switched_focus``).
+does not count as the user's click (`input.user_switched_focus`).
 """
 
 from __future__ import annotations
@@ -37,9 +37,11 @@ _asked = 0  # bumped by each focus(): a newer one cancels older retries
 
 
 def focus(frame: Rect, wanted: Callable[[], bool] | None = None) -> None:
-    """Take focus onto the display whose full frame is ``frame``.
-    ``wanted``: asked before each later look, whether focus should still
-    go there (the user may have moved it on meanwhile)."""
+    """Take focus onto the display whose full frame is `frame`.
+
+    `wanted`: asked before each later look, whether focus should still go there
+    (the user may have moved it on meanwhile).
+    """
     global _asked
     _asked += 1
     _try_focus(frame, _asked, TRIES, wanted)
@@ -82,7 +84,7 @@ def window_at(x: float, y: float) -> bool:
 
 
 def _covering(x: float, y: float) -> list[str]:
-    """The owners of the windows ``window_at`` counts at the point."""
+    """The owners of the windows `window_at` counts at the point."""
     found = []
     infos = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionOnScreenOnly

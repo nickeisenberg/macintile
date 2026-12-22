@@ -29,7 +29,7 @@ from macintile.geometry import Rect
 
 
 def _level(wid: int) -> int:
-    """The window level (CG layer) of window ``wid``; 0 if unknown."""
+    """The window level (CG layer) of window `wid`; 0 if unknown."""
     infos = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListOptionIncludingWindow, wid
     )
@@ -67,8 +67,10 @@ class Border:
     def show(
         self, frame: Rect, wid: int, width: float, rgba: RGBA, radius: float
     ) -> None:
-        """Outline ``frame`` (Accessibility coordinates), the frame of
-        window ``wid``, just above that window."""
+        """Outline `frame` just above window `wid`.
+
+        `frame` is in Accessibility coordinates, the frame of that window.
+        """
         look = (width, rgba, radius)
         if look != self._look:
             self._look = look

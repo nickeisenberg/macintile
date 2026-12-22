@@ -1,9 +1,9 @@
 """Layout base class.
 
 Layouts are pure: they keep an ordered model of their windows and turn it into
-rectangles. They never touch the OS. Commands (``left``, ``shuffle_up``, ...)
+rectangles. They never touch the OS. Commands (`left`, `shuffle_up`, ...)
 only mutate that model; the window manager re-applies geometry and moves focus
-to ``current_window`` afterwards.
+to `current_window` afterwards.
 """
 
 from __future__ import annotations
@@ -26,9 +26,11 @@ _L = TypeVar("_L", bound="Layout")
 
 
 def min_size(win: Win) -> tuple[float, float]:
-    """The smallest (width, height) ``win`` takes, as learned from the
-    app (a window may refuse to get smaller: Chrome stops at 500x375);
-    (0, 0) when unknown."""
+    """The smallest (width, height) `win` takes, as learned from the app.
+
+    A window may refuse to get smaller: Chrome stops at 500x375. (0, 0) when
+    unknown.
+    """
     return getattr(win, "min_size", (0.0, 0.0))
 
 
@@ -46,11 +48,13 @@ def split(
     weights: Sequence[float],
     mins: Sequence[float],
 ) -> list[tuple[int, int]]:
-    """Split ``total`` points from ``start`` into (offset, length) spans,
-    in proportion to ``weights`` but none under its ``mins``: a span that
-    would be too small gets its minimum, and the others share the rest.
-    When the minimums do not fit, every span gets its minimum and they
-    overlap evenly, so all stay within ``total``."""
+    """Split `total` points from `start` into (offset, length) spans.
+
+    In proportion to `weights`, but none under its `mins`: a span that would be
+    too small gets its minimum, and the others share the rest. When the
+    minimums do not fit, every span gets its minimum and they overlap evenly,
+    so all stay within `total`.
+    """
     n = len(weights)
     over = sum(mins) - total
     if over > 0:
@@ -85,11 +89,13 @@ def split(
 
 
 class Layout(ABC):
-    """Every layout takes the focused window's border options:
-    ``border_width`` (0: none), ``border_focus`` (``"#rrggbb"``; a list
-    gives its first colour) and ``border_radius`` (None: each window's
-    own, as macOS rounds it; a number: that). It also takes qtile's other
-    border options, so a qtile config loads, but does not draw them."""
+    """Every layout takes the focused window's border options.
+
+    `border_width` (0: none), `border_focus` (`"#rrggbb"`; a list gives its
+    first colour) and `border_radius` (None: each window's own, as macOS rounds
+    it; a number: that). It also takes qtile's other border options, so a qtile
+    config loads, but does not draw them.
+    """
 
     _options: dict[str, Any]  # as given, for clone()
 
@@ -127,7 +133,7 @@ class Layout(ABC):
 
     @abstractmethod
     def focus(self, client: Win) -> None:
-        """The OS focused ``client``; make it the layout's current window."""
+        """The OS focused `client`; make it the layout's current window."""
 
     @abstractmethod
     def get_windows(self) -> list[Win]: ...

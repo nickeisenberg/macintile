@@ -1,5 +1,7 @@
-"""The Accessibility permission macintile needs: whether it is granted, and
-if not, to whom to grant it."""
+"""The Accessibility permission macintile needs.
+
+Whether it is granted, and if not, to whom to grant it.
+"""
 
 from __future__ import annotations
 
@@ -19,10 +21,12 @@ _at_login = False
 
 
 def take_login_mark() -> None:
-    """Note whether the login service started this macintile, and take its
-    mark out of the environment: the programs macintile starts inherit
-    that, and a macintile run in a terminal opened from a key would take
-    itself for the service's."""
+    """Note whether the login service started this macintile.
+
+    And take its mark out of the environment: the programs macintile starts
+    inherit that, and a macintile run in a terminal opened from a key would
+    take itself for the service's.
+    """
     global _at_login
     from macintile.native.autostart import AT_LOGIN_ENV
 
@@ -59,8 +63,10 @@ def granted() -> bool:
 
 
 def explain() -> None:
-    """Say on stderr that the permission is missing, and to whom to grant
-    it."""
+    """Say on stderr that the permission is missing.
+
+    And to whom to grant it.
+    """
     print(
         "macintile needs Accessibility access.\n"
         f"  Grant it to: {holder()}\n"
@@ -70,8 +76,10 @@ def explain() -> None:
 
 
 def ask() -> None:
-    """Show macOS's permission prompt and open the settings: always from a
-    terminal, but at login only once, not on every launchd retry."""
+    """Show macOS's permission prompt and open the settings.
+
+    Always from a terminal, but at login only once, not on every launchd retry.
+    """
     from macintile.native import ax
 
     if at_login():

@@ -1,5 +1,7 @@
-"""The bar, like qtile's ``libqtile.bar``: a strip along the top or the
-bottom of a display, drawn by macintile, holding widgets.
+"""The bar, like qtile's `libqtile.bar`.
+
+A strip along the top or the bottom of a display, drawn by macintile, holding
+widgets.
 
     from macintile import bar, widget
     from macintile.config import Screen
@@ -8,17 +10,17 @@ bottom of a display, drawn by macintile, holding widgets.
         Screen(top=bar.Bar([widget.GroupBox(), widget.Clock()], 24)),
     ]
 
-Where it goes (see ``bar.layout.bar_geometry``): with the menu bar set to
+Where it goes (see `bar.layout.bar_geometry`): with the menu bar set to
 hide, the bar takes the menu bar's place at the very top of each display;
 with the menu bar showing, it sits just below it. On a display with a
 camera notch and the menu bar hidden, the bar fills the strip beside the
-notch (its height, not ``size``) and its widgets split around it at the
-first ``Spacer``. A bottom bar (``Screen(bottom=...)``) sits on the
+notch (its height, not `size`) and its widgets split around it at the
+first `Spacer`. A bottom bar (`Screen(bottom=...)`) sits on the
 display's usable bottom edge, above the Dock.
 
-With a ``margin``, the bar floats: it keeps that many points from the
+With a `margin`, the bar floats: it keeps that many points from the
 display's edges (and the notch), and windows tile below it and its
-margin. ``radius`` rounds its corners, ``border`` and ``border_width``
+margin. `radius` rounds its corners, `border` and `border_width`
 outline it. Beside a notch, it is two pieces, one each side.
 """
 
@@ -34,11 +36,13 @@ POSITIONS = ("top", "bottom")  # where a Screen's bars go
 
 
 class Bar:
-    """``widgets`` left to right; ``size``: the height in points;
-    ``background``: its colour (``"#rrggbb"``, ``"#rgb"`` or
-    ``"#rrggbbaa"``); ``margin``: points it floats off the display's
-    edges; ``radius``: its corners' rounding; ``border``,
-    ``border_width`` (1 with a ``border``): its outline."""
+    """`widgets` left to right.
+
+    `size`: the height in points; `background`: its colour (`"#rrggbb"`,
+    `"#rgb"` or `"#rrggbbaa"`); `margin`: points it floats off the display's
+    edges; `radius`: its corners' rounding; `border`, `border_width` (1 with a
+    `border`): its outline.
+    """
 
     def __init__(
         self,
@@ -73,14 +77,16 @@ class Bar:
                 raise ValueError(f"Bar: not a widget: {w!r}")
 
     def configure(self, defaults: dict[str, Any]) -> None:
-        """Give each widget the config's ``widget_defaults``."""
+        """Give each widget the config's `widget_defaults`."""
         for w in self.widgets:
             w.configure(defaults)
 
     @property
     def shaped(self) -> bool:
-        """Floating, rounded or outlined: drawn as pieces, not filling its
-        window."""
+        """Floating, rounded or outlined.
+
+        Drawn as pieces, not filling its window.
+        """
         return bool(self.margin or self.radius or self.border_width)
 
     def __repr__(self) -> str:

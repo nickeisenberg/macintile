@@ -1,8 +1,9 @@
-"""What a popup menu holds: its lines, ``Item``, ``Submenu``,
-``Separator`` and ``Slider`` (``macintile.popup.entries``), and
-ready-made lines made as the menu opens (``macintile.popup.lists``):
-``AppleMenu()``, ``Applications()``, ``Folder(path)``,
-``RecentItems(kind)``, ``RecentFiles()`` and ``Windows()``.
+"""What a popup menu holds.
+
+Its lines, `Item`, `Submenu`, `Separator` and `Slider`
+(`macintile.popup.entries`), and ready-made lines made as the menu opens
+(`macintile.popup.lists`): `AppleMenu()`, `Applications()`, `Folder(path)`,
+`RecentItems(kind)`, `RecentFiles()` and `Windows()`.
 
 ```python
 from macintile.popup import AppleMenu, Item, Separator, Submenu

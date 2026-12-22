@@ -1,12 +1,14 @@
-"""A bar's window: a borderless panel across the top of a display that
-draws text and boxes and reports clicks.
+"""A bar's window.
+
+A borderless panel across the top of a display that draws text and boxes and
+reports clicks.
 
 It sits on every Space, above other windows and the system menu bar
 (with that set to hide, it comes down when the pointer reaches the top,
-where the bar is; ``set_hidden`` lets it through). It takes clicks but
+where the bar is; `set_hidden` lets it through). It takes clicks but
 never focus: clicking it leaves the focused
-window focused. What it draws comes laid out already (``bar.layout``);
-``measure`` gives the text widths that layout needs.
+window focused. What it draws comes laid out already (`bar.layout`);
+`measure` gives the text widths that layout needs.
 """
 
 from __future__ import annotations
@@ -69,7 +71,7 @@ class Fill(NamedTuple):
 def measure(
     text: str, font: str | None, size: float, bold: bool = False
 ) -> float:
-    """The width ``text`` takes, drawn in the bar."""
+    """The width `text` takes, drawn in the bar."""
     if not text:
         return 0.0
     return string(text, (0, 0, 0, 1), font, size, bold).size().width
@@ -83,7 +85,7 @@ def _fill(rgba: RGBA, x: float, y: float, w: float, h: float) -> None:
 def _clipped_fill(
     rgba: RGBA, x: float, y: float, w: float, h: float, clip: Sequence[Area]
 ) -> None:
-    """A fill kept inside every area of ``clip``."""
+    """A fill kept inside every area of `clip`."""
     if not clip:
         _fill(rgba, x, y, w, h)
         return
@@ -98,9 +100,11 @@ def _clipped_fill(
 
 
 class Shape(NamedTuple):
-    """A floating, rounded or outlined bar: one piece per span (x from,
-    x to), ``inset`` points in from the window's top and bottom, its
-    corners rounded by ``radius``, outlined in ``border``."""
+    """A floating, rounded or outlined bar.
+
+    One piece per span (x from, x to), `inset` points in from the window's top
+    and bottom, its corners rounded by `radius`, outlined in `border`.
+    """
 
     spans: tuple[tuple[float, float], ...]
     inset: float
@@ -228,8 +232,10 @@ class _BarView(NSView):
 
 
 class _BarPanel(NSPanel):
-    """A panel macOS lets into the menu bar's strip: it moves other
-    windows out of it (the notch's strip too)."""
+    """A panel macOS lets into the menu bar's strip.
+
+    It moves other windows out of it (the notch's strip too).
+    """
 
     def constrainFrameRect_toScreen_(self, rect: Any, screen: Any) -> Any:
         return rect
@@ -266,8 +272,10 @@ class BarWindow:
         self._hidden = False
 
     def set_hidden(self, hidden: bool) -> None:
-        """Take the bar off screen (the system menu bar can be reached
-        there then), or put it back."""
+        """Take the bar off screen, or put it back.
+
+        Off screen, the system menu bar can be reached there.
+        """
         if hidden == self._hidden:
             return
         self._hidden = hidden
@@ -277,7 +285,7 @@ class BarWindow:
             self.panel.orderFrontRegardless()
 
     def show(self, rect: Rect) -> None:
-        """Put the bar at ``rect`` (Accessibility coordinates)."""
+        """Put the bar at `rect` (Accessibility coordinates)."""
         if rect != self._rect:
             self._rect = rect
             primary_h = NSScreen.screens()[0].frame().size.height
@@ -300,12 +308,14 @@ class BarWindow:
         shape: Shape | None = None,
         pictures: Sequence[Image] = (),
     ) -> None:
-        """Draw the bar: ``background``, ``shapes`` (decorations recorded
-        on a ``macintile.canvas.Recording``), ``fills``, ``overlays`` (the
-        decorations drawn over the fills), then ``texts`` and
-        ``pictures``; only when that changed. ``shape``: a floating,
-        rounded or outlined bar's (None: the background fills the
-        window)."""
+        """Draw the bar.
+
+        `background`, `shapes` (decorations recorded on a
+        `macintile.canvas.Recording`), `fills`, `overlays` (the decorations
+        drawn over the fills), then `texts` and `pictures`; only when that
+        changed. `shape`: a floating, rounded or outlined bar's (None: the
+        background fills the window).
+        """
         drawing = (
             background,
             tuple(fills),

@@ -1,6 +1,6 @@
 """Columns layout.
 
-Behaviour modelled on qtile's ``Columns`` layout (https://github.com/qtile/qtile,
+Behaviour modelled on qtile's `Columns` layout (https://github.com/qtile/qtile,
 MIT licence) and reimplemented for macintile: the screen is split into columns;
 each column shows its windows split vertically, or stacked (one at a time).
 Widths and heights are relative weights where 100 is "normal size".
@@ -28,9 +28,11 @@ MIN_SHARE = 10  # the least a window's height or a column's width can get
 
 
 def _spread(delta: int, shares: list[int]) -> list[int]:
-    """``shares`` with ``delta`` spread evenly over them, as in qtile; but
-    none ends below ``MIN_SHARE`` (qtile's go below zero): what that takes
-    comes from the largest."""
+    """`shares` with `delta` spread evenly over them, as in qtile.
+
+    But none ends below `MIN_SHARE` (qtile's go below zero): what that takes
+    comes from the largest.
+    """
     n = len(shares)
     each = int(delta / n)
     out = [s + each for s in shares]
@@ -162,10 +164,12 @@ class Columns(Layout):
         single_border_width: float | None = None,
         border_on_single: bool | None = None,
     ) -> None:
-        """``margin``: the gap around each window, a number or
-        ``[top, right, bottom, left]``; ``margin_on_single``: the gap when
-        there is one window (default: ``margin``). Borders: see
-        ``Layout``. The rest as in qtile."""
+        """`margin`.
+
+        The gap around each window, a number or `[top, right, bottom, left]`;
+        `margin_on_single`: the gap when there is one window (default:
+        `margin`). Borders: see `Layout`. The rest as in qtile.
+        """
         super().__init__(
             border_width=border_width,
             border_focus=border_focus,

@@ -1,19 +1,18 @@
-"""Whether a VPN is connected, from ``scutil``, ``ifconfig`` and
-``netstat``.
+"""Whether a VPN is connected, from `scutil`, `ifconfig` and `netstat`.
 
 Two kinds of VPN are looked for:
 
 - VPNs registered with the system (the built-in IKEv2, IPsec and L2TP
   ones, and apps' Network Extension VPNs), whose state the system keeps:
-  ``scutil --nc list``. The public SystemConfiguration calls only see the
-  built-in kinds, not Network Extension ones, which ``scutil`` lists too.
-- Tunnels a client makes itself on a ``utunN`` interface (OpenVPN,
+  `scutil --nc list`. The public SystemConfiguration calls only see the
+  built-in kinds, not Network Extension ones, which `scutil` lists too.
+- Tunnels a client makes itself on a `utunN` interface (OpenVPN,
   openconnect, wireguard-go, ...), which the system knows nothing about:
   one counts as connected when it is UP, has an IPv4 address, and IPv4
   traffic is routed through it (the default route, or any network route
   but the tunnel's own host route, for split tunnels). A client that
   disconnects can leave its interface behind with its address but
-  without UP or routes: that counts as off. macOS's own ``utun``
+  without UP or routes: that counts as off. macOS's own `utun`
   interfaces have only IPv6 link-local addresses, so they never count.
 
 The parsing is in pure functions, fed the commands' output, so it can be
@@ -65,8 +64,11 @@ _NAME = re.compile(r'"([^"]*)"')
 
 
 def parse_services(text: str) -> list[Service]:
-    """The services in ``scutil --nc list``'s output, e.g.
-    ``* (Connected)  <UUID> VPN (com.example.vpn) "Work" [VPN/...]``."""
+    """The services in `scutil --nc list`'s output.
+
+    A line is e.g. `* (Connected)  <UUID> VPN (com.example.vpn) "Work"
+    [VPN/...]`.
+    """
     out = []
     for line in text.splitlines():
         m = _SERVICE.match(line.strip())
@@ -83,8 +85,7 @@ _HEADER = re.compile(
 
 
 def parse_ifconfig(text: str) -> list[Interface]:
-    """The interfaces in ``ifconfig``'s output, with their IPv4
-    addresses."""
+    """The interfaces in `ifconfig`'s output, with their IPv4 addresses."""
     out: list[Interface] = []
     name = ""
     up = False
@@ -112,7 +113,7 @@ def parse_ifconfig(text: str) -> list[Interface]:
 
 
 def parse_routes(text: str) -> list[Route]:
-    """The routes in ``netstat -rn -f inet``'s output."""
+    """The routes in `netstat -rn -f inet`'s output."""
     out = []
     in_table = False
     for line in text.splitlines():
@@ -129,15 +130,19 @@ def parse_routes(text: str) -> list[Route]:
 
 
 def _host(destination: str) -> str:
-    """A destination without its prefix length and scope:
-    "10.8.0.1/32" -> "10.8.0.1"."""
+    """A destination without its prefix length and scope.
+
+    "10.8.0.1/32" -> "10.8.0.1".
+    """
     return destination.split("/")[0].split("%")[0]
 
 
 def _is_tunnel_route(route: Route, iface: Interface) -> bool:
-    """Whether ``route`` sends traffic through the tunnel: anything but
-    the interface's own host and peer routes, multicast, broadcast and
-    link-local, which macOS adds to any interface with an address."""
+    """Whether `route` sends traffic through the tunnel.
+
+    Anything but the interface's own host and peer routes, multicast, broadcast
+    and link-local, which macOS adds to any interface with an address.
+    """
     if route.destination == "default":
         return True
     host = _host(route.destination)
@@ -150,8 +155,10 @@ def _is_tunnel_route(route: Route, iface: Interface) -> bool:
 
 
 def tunnel_up(iface: Interface, routes: list[Route]) -> bool:
-    """Whether ``iface`` is a connected tunnel: UP, with an IPv4 address,
-    and IPv4 traffic routed through it."""
+    """Whether `iface` is a connected tunnel.
+
+    UP, with an IPv4 address, and IPv4 traffic routed through it.
+    """
     return (
         iface.up
         and bool(iface.ipv4)
@@ -175,8 +182,10 @@ def services_connected(
     exclude: Collection[str] = (),
     service: str | None = None,
 ) -> bool:
-    """Whether a registered service (``service``, a name or UUID: only
-    that one) not in ``exclude`` is connected."""
+    """Whether a registered service not in `exclude` is connected.
+
+    `service`, a name or UUID: only that one.
+    """
     return any(
         s.connected
         and s.name not in exclude
@@ -193,8 +202,10 @@ def tunnels_connected(
     interface: str | None = None,
     exclude: Collection[str] = (),
 ) -> bool:
-    """Whether a ``utun`` tunnel (``interface``: only that one) not in
-    ``exclude`` is up."""
+    """Whether a `utun` tunnel not in `exclude` is up.
+
+    `interface`: only that one.
+    """
     return any(
         tunnel_up(i, routes)
         for i in interfaces
@@ -218,11 +229,12 @@ def is_connected(
 ) -> bool:
     """Whether a VPN is connected.
 
-    With neither ``interface`` nor ``service``: any registered service
-    connected, or any ``utun`` tunnel up. ``service`` (a name or UUID):
-    only that service counts; ``interface``: only that tunnel counts
-    (given both, either). ``exclude``: interface and service names (or
-    UUIDs) that never count."""
+    With neither `interface` nor `service`: any registered service
+    connected, or any `utun` tunnel up. `service` (a name or UUID):
+    only that service counts; `interface`: only that tunnel counts
+    (given both, either). `exclude`: interface and service names (or
+    UUIDs) that never count.
+    """
     check_services, check_tunnels = _checks(interface, service)
     return (
         check_services
@@ -249,8 +261,10 @@ def connected(
     exclude: Collection[str] = (),
     service: str | None = None,
 ) -> bool:
-    """Whether a VPN is connected now (see ``is_connected``); the
-    commands that cannot change the answer are not run."""
+    """Whether a VPN is connected now (see `is_connected`).
+
+    The commands that cannot change the answer are not run.
+    """
     check_services, check_tunnels = _checks(interface, service)
     if check_services and services_connected(
         parse_services(_run("scutil", "--nc", "list")),

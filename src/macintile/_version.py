@@ -1,17 +1,18 @@
-"""macintile's version: the installed one, and, run from a git checkout,
-the commit it is at.
+"""Macintile's version.
 
-The release number is written in one place, ``pyproject.toml``, and
-bumped by hand at a release, which is tagged ``v<version>``. A
-development version there ends in ``.dev0``; from a checkout,
-``version()`` puts in its place the count of commits since the last
-such tag, and adds the commit: ``0.1.0.dev7+g2a75fe3``. Without git,
+The installed one, and, run from a git checkout, the commit it is at.
+
+The release number is written in one place, `pyproject.toml`, and
+bumped by hand at a release, which is tagged `v<version>`. A
+development version there ends in `.dev0`; from a checkout,
+`version()` puts in its place the count of commits since the last
+such tag, and adds the commit: `0.1.0.dev7+g2a75fe3`. Without git,
 outside a checkout, or with no tag, the parts it cannot work out are
 left out.
 
-An install that is not a checkout (``pip install .``, or from a git URL)
-shows the version its wheel was built at: the build (``setup.py``)
-writes ``from_git`` into the wheel as ``BUILT``.
+An install that is not a checkout (`pip install .`, or from a git URL)
+shows the version its wheel was built at: the build (`setup.py`)
+writes `from_git` into the wheel as `BUILT`.
 """
 
 from __future__ import annotations
@@ -34,8 +35,10 @@ BUILT = "_built_version.txt"
 
 
 def installed() -> str:
-    """The version installed (from ``pyproject.toml``), or ``unknown``
-    when macintile is imported without being installed."""
+    """The version installed, from `pyproject.toml`.
+
+    `unknown` when macintile is imported without being installed.
+    """
     try:
         return importlib.metadata.version("macintile")
     except importlib.metadata.PackageNotFoundError:
@@ -43,8 +46,10 @@ def installed() -> str:
 
 
 def _git(*args: str) -> str | None:
-    """What ``git args`` prints in the package's folder, or None if it
-    fails or git cannot be run."""
+    """What `git args` prints in the package's folder.
+
+    None if it fails or git cannot be run.
+    """
     try:
         done = subprocess.run(
             ["git", *args],
@@ -61,8 +66,11 @@ def _git(*args: str) -> str | None:
 
 
 def from_git(plain: str) -> str | None:
-    """``plain`` (``0.1.0.dev0``) as a git checkout of macintile makes it,
-    ``0.1.0.dev7+g2a75fe3``; None when this is not one."""
+    """`plain` as a git checkout of macintile makes it.
+
+    `0.1.0.dev0` becomes `0.1.0.dev7+g2a75fe3`; None when this is not a
+    checkout.
+    """
     # Only macintile's own checkout: an install in a .venv inside some
     # other repository is not tracked by it.
     if _git("ls-files", "--error-unmatch", "__init__.py") is None:
@@ -89,8 +97,10 @@ def built() -> str | None:
 
 @functools.cache
 def version() -> str:
-    """The version to show: from git, run from a checkout (so ``-e``
-    is always current); else the one this wheel was built at; else
-    ``installed()``."""
+    """The version to show.
+
+    From git, run from a checkout (so `-e` is always current); else the one
+    this wheel was built at; else `installed()`.
+    """
     plain = installed()
     return from_git(plain) or built() or plain

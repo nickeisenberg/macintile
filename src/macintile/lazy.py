@@ -1,13 +1,13 @@
 """qtile-style lazy commands.
 
-``lazy.layout.left()`` builds a :class:`LazyCall`; nothing runs until the
+`lazy.layout.left()` builds a :class:`LazyCall`; nothing runs until the
 key is pressed, when the call is resolved against the window manager:
 
-* ``lazy.layout``           -> the current group's layout
-* ``lazy.window``           -> the focused (managed) window
-* ``lazy.group`` / ``lazy.group["3"]`` -> current group / group "3"
-* ``lazy.screen`` / ``lazy.screen[1]`` -> current screen / screen 1
-* ``lazy.<cmd>()``          -> a window manager command (spawn, next_layout,
+* `lazy.layout`           -> the current group's layout
+* `lazy.window`           -> the focused (managed) window
+* `lazy.group` / `lazy.group["3"]` -> current group / group "3"
+* `lazy.screen` / `lazy.screen[1]` -> current screen / screen 1
+* `lazy.<cmd>()`          -> a window manager command (spawn, next_layout,
   reload_config, restart, shutdown, function, focus_screen, ...)
 """
 

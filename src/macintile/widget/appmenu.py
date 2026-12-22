@@ -1,5 +1,7 @@
-"""AppMenu: the front app's menus (its name, File, Edit, ...), as in the
-macOS menu bar."""
+"""AppMenu.
+
+The front app's menus (its name, File, Edit, ...), as in the macOS menu bar.
+"""
 
 from __future__ import annotations
 
@@ -30,19 +32,20 @@ def use_backend(backend: Any) -> None:
 
 
 class AppMenu(Widget):
-    """The menus of the app in front, as the macOS menu bar shows them:
-    the app's name (bold), then File, Edit, View, ... The Apple menu is
-    left out (that is ``AppleLogo``). Clicking a title opens its menu
-    under it, in the widget's ``popup`` style; picking an item does what
-    it does in the app.
+    """The menus of the app in front, as the macOS menu bar shows them.
 
-    ``show_app_name``: False leaves the app's own menu (its name) out.
-    ``spacing``: room around each title, in points.
+    The app's name (bold), then File, Edit, View, ... The Apple menu is left
+    out (that is `AppleLogo`). Clicking a title opens its menu under it, in the
+    widget's `popup` style; picking an item does what it does in the app.
+
+    `show_app_name`: False leaves the app's own menu (its name) out.
+    `spacing`: room around each title, in points.
 
     Any app works: every app publishes its menu bar the same way. On an
     empty group macintile itself is in front, and it shows nothing (the
     last app's menus would act on windows hidden in another group); with
-    ``click_desktop_on_empty_group`` in the config, it shows Finder's."""
+    `click_desktop_on_empty_group` in the config, it shows Finder's.
+    """
 
     anchor_piece = True
     update_interval = 0.5  # the front app's menus change without telling us
@@ -84,8 +87,10 @@ class AppMenu(Widget):
         ctx.wm.open_app_menu(pid, index, title)
 
     def _refresh(self, again_after: float | None = None) -> None:
-        """Read the front app's titles if it changed (or, with
-        ``again_after``, if they were read that many seconds ago)."""
+        """Read the front app's titles if it changed.
+
+        Or, with `again_after`, if they were read that many seconds ago.
+        """
         if _backend is None:
             return
         pid = _backend.front_pid()

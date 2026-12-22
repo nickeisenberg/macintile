@@ -1,8 +1,8 @@
 """MonadTall layout.
 
-Behaviour modelled on qtile's ``MonadTall`` (https://github.com/qtile/qtile,
+Behaviour modelled on qtile's `MonadTall` (https://github.com/qtile/qtile,
 MIT licence), itself after xmonad's Tall: one main window takes a share of
-the screen (``ratio``) on one side, the rest share a column on the other::
+the screen (`ratio`) on one side, the rest share a column on the other::
 
     ┌───────────┬──────┐
     │           │  2   │
@@ -10,9 +10,9 @@ the screen (``ratio``) on one side, the rest share a column on the other::
     │           │  3   │
     └───────────┴──────┘
 
-Window 0 of ``clients`` is the main one. Secondary windows' heights are
-relative weights (100 is "normal size"); sizes in points (``change_size``,
-``min_secondary_size``) are turned into weights using the height last laid
+Window 0 of `clients` is the main one. Secondary windows' heights are
+relative weights (100 is "normal size"); sizes in points (`change_size`,
+`min_secondary_size`) are turned into weights using the height last laid
 out.
 """
 
@@ -60,16 +60,18 @@ class MonadTall(Layout):
         border_normal: str | list[str] | None = None,
         single_border_width: float | None = None,
     ) -> None:
-        """``margin``: the gap around each window; ``single_margin``: the
-        gap when there is one window (default: ``margin``). ``ratio``: the
-        main window's share of the width, kept within ``min_ratio`` and
-        ``max_ratio``, changed by ``change_ratio``. ``change_size`` and
-        ``min_secondary_size``: in points, how much ``grow``/``shrink``
-        resize a secondary window and how small one may get. ``align``:
-        the main window's side, ``MonadTall._left`` or ``._right``.
-        ``new_client_position``: where a new window goes, ``"after_current"``,
-        ``"before_current"``, ``"top"`` (it becomes the main one) or
-        ``"bottom"``. Borders: see ``Layout``."""
+        """`margin`.
+
+        The gap around each window; `single_margin`: the gap when there is one
+        window (default: `margin`). `ratio`: the main window's share of the
+        width, kept within `min_ratio` and `max_ratio`, changed by
+        `change_ratio`. `change_size` and `min_secondary_size`: in points, how
+        much `grow`/`shrink` resize a secondary window and how small one may
+        get. `align`: the main window's side, `MonadTall._left` or `._right`.
+        `new_client_position`: where a new window goes, `"after_current"`,
+        `"before_current"`, `"top"` (it becomes the main one) or `"bottom"`.
+        Borders: see `Layout`.
+        """
         super().__init__(
             border_width=border_width,
             border_focus=border_focus,
@@ -200,8 +202,10 @@ class MonadTall(Layout):
         return total / self._height if self._height else 0
 
     def _transfer(self, src: Win, dst: Win, points: float) -> None:
-        """Move up to ``points`` of height from ``src`` to ``dst``,
-        leaving ``src`` at least ``min_secondary_size``."""
+        """Move up to `points` of height from `src` to `dst`.
+
+        Leaving `src` at least `min_secondary_size`.
+        """
         per = self._points()
         floor = self.min_secondary_size * per
         amount = min(points * per, self.sizes[src] - floor)
@@ -215,8 +219,10 @@ class MonadTall(Layout):
     # -- commands (qtile's names, plus Columns' so the same keys work) ------
 
     def left(self) -> None:
-        """Focus the window to the left: the main one, or from it the
-        secondary one last focused."""
+        """Focus the window to the left.
+
+        The main one, or from it the secondary one last focused.
+        """
         self._toward_side(LEFT)
 
     def right(self) -> None:
@@ -231,8 +237,10 @@ class MonadTall(Layout):
             self._set_current(self._secondary_index())
 
     def _secondary_index(self) -> int:
-        """The secondary window to go to from the main one: the last
-        focused, else the top one."""
+        """The secondary window to go to from the main one.
+
+        The last focused, else the top one.
+        """
         last = self._last_secondary
         if last in self.clients and self.clients.index(last) > 0:
             return self.clients.index(last)
@@ -288,8 +296,10 @@ class MonadTall(Layout):
     shuffle_right = swap_right
 
     def swap_main(self) -> None:
-        """Make the focused window the main one (from the main one: swap
-        it with the secondary one last focused)."""
+        """Make the focused window the main one.
+
+        From the main one: swap it with the secondary one last focused.
+        """
         if len(self.clients) < 2:
             return
         if self.current > 0:
@@ -312,8 +322,11 @@ class MonadTall(Layout):
         self._set_ratio(ratio)
 
     def grow(self) -> None:
-        """Grow the focused window: the main one's share, or a secondary
-        one's height, taken from the others."""
+        """Grow the focused window.
+
+        The main one's share, or a secondary one's height, taken from the
+        others.
+        """
         if self.current == 0:
             self.grow_main()
             return
@@ -348,8 +361,10 @@ class MonadTall(Layout):
             self.shrink_main()
 
     def grow_up(self) -> None:
-        """Grow a secondary window upwards (or, the top one, shrink it
-        from below)."""
+        """Grow a secondary window upwards.
+
+        The top one shrinks from below instead.
+        """
         i = self.current
         if i == 0 or len(self.clients) < 3:
             return
@@ -385,6 +400,6 @@ class MonadTall(Layout):
             self.sizes[c] = 100
 
     def reset(self) -> None:
-        """``normalize``, and the main window back to ``ratio``."""
+        """`normalize`, and the main window back to `ratio`."""
         self.normalize()
         self.ratio = self.initial_ratio

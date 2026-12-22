@@ -1,5 +1,6 @@
-"""Decorations: what is drawn behind a bar widget, given with its
-``decorations`` option.
+"""Decorations.
+
+What is drawn behind a bar widget, given with its `decorations` option.
 
 ```python
 from macintile.decoration import Pill, Powerline
@@ -11,26 +12,26 @@ widget.Volume(decorations=[Powerline(shape="arrow")])
 
 A decoration is a frozen dataclass with two methods to fill in:
 
-- ``room(height)``: points it needs beside the widget, (left, right):
+- `room(height)`: points it needs beside the widget, (left, right):
   the bar lays the widget out wider by that much (a powerline's arrow);
   (0, 0) for one drawn behind the widget (a pill).
-- ``draw(canvas, ctx)``: draw it, on a ``macintile.canvas.Canvas`` in the
-  bar's points (y down from the bar's top), with what ``ctx`` gives:
+- `draw(canvas, ctx)`: draw it, on a `macintile.canvas.Canvas` in the
+  bar's points (y down from the bar's top), with what `ctx` gives:
   the widget's box, the bar's height, the neighbours' colours.
 
 and one it may fill in:
 
-- ``area(box)``: where the widget's content goes inside it, an ``Area``
+- `area(box)`: where the widget's content goes inside it, an `Area`
   (a rectangle, its corners rounded), or None (the default): anywhere.
   A pill's is inside its edge: the widget's backgrounds (a GroupBox's
-  highlight, a ``Text`` 's ``background``) are kept to it, as the bar
+  highlight, a `Text`'s `background`) are kept to it, as the bar
   keeps them to its own shape.
 
-With ``group=True``, neighbouring widgets that have the same decoration
+With `group=True`, neighbouring widgets that have the same decoration
 (the same object) share one: one pill around all of them.
 
 Nothing here imports AppKit: the bar records the drawing
-(``Recording``) and replays it in its window.
+(`Recording`) and replays it in its window.
 """
 
 from __future__ import annotations
@@ -54,12 +55,14 @@ from macintile.options import (
 
 @dataclass(frozen=True)
 class Context:
-    """What a decoration draws from. ``box``: the widget (or the widgets
-    of a group), less the decorations' room; ``outer``: with it; both in
-    the bar's points, the full height of the bar. ``background``: the
-    widget's own background colour (the first of a group's), ``before``
-    and ``after``: its neighbours' (None: none, the bar's shows), and
-    ``bar_background``."""
+    """What a decoration draws from.
+
+    `box`: the widget (or the widgets of a group), less the decorations' room;
+    `outer`: with it; both in the bar's points, the full height of the bar.
+    `background`: the widget's own background colour (the first of a group's),
+    `before` and `after`: its neighbours' (None: none, the bar's shows), and
+    `bar_background`.
+    """
 
     box: Rect
     outer: Rect
@@ -71,8 +74,10 @@ class Context:
 
 
 class Area(NamedTuple):
-    """Where a widget's content goes inside a decoration: ``rect``, its
-    corners rounded by ``radius``."""
+    """Where a widget's content goes inside a decoration.
+
+    `rect`, its corners rounded by `radius`.
+    """
 
     rect: Rect
     radius: float = 0.0
@@ -80,8 +85,11 @@ class Area(NamedTuple):
 
 @dataclass(frozen=True)
 class Decoration:
-    """What every decoration is; see the module's docstring. ``over``: drawn
-    over the widget's background (a line, an outline), not under it."""
+    """What every decoration is; see the module's docstring.
+
+    `over`: drawn over the widget's background (a line, an outline), not under
+    it.
+    """
 
     group: bool = False
     over: ClassVar[bool] = False
@@ -98,12 +106,14 @@ class Decoration:
         raise NotImplementedError
 
     def area(self, box: Rect) -> Area | None:
-        """Where the content of a widget (or group) in ``box`` goes
-        inside it; None: anywhere."""
+        """Where the content of a widget (or group) in `box` goes inside it.
+
+        None: anywhere.
+        """
         return None
 
     def replace(self, **changes: Any) -> Any:
-        """A copy with ``changes`` (checked like the original)."""
+        """A copy with `changes` (checked like the original)."""
         return dataclasses.replace(self, **changes)
 
 
@@ -112,8 +122,11 @@ def _inset(box: Rect, x: float, y: float) -> Rect:
 
 
 def _inside(r: Rect, radius: float, edge: float) -> Area:
-    """The area inside ``r`` (corners ``radius``) and its ``edge`` (a
-    border's width): nothing if none is left."""
+    """The area inside `r` and its `edge`.
+
+    `r` has corners `radius`; `edge` is a border's width. Nothing if none is
+    left.
+    """
     inner = _inset(r, edge, edge)
     if inner.w <= 0 or inner.h <= 0:
         return Area(Rect(r.x, r.y, 0, 0))
@@ -122,11 +135,13 @@ def _inside(r: Rect, radius: float, edge: float) -> Area:
 
 @dataclass(frozen=True)
 class Pill(Decoration):
-    """A rounded box behind the widget: ``color``, ``radius`` (at most
-    half its height: round ends), ``margin_x`` and ``margin_y`` (points
-    between it and the widget's edges and the bar's), ``border`` and
-    ``border_width`` (none by default). With a transparent bar
-    (``background="#00000000"``), pills float."""
+    """A rounded box behind the widget.
+
+    `color`, `radius` (at most half its height: round ends), `margin_x` and
+    `margin_y` (points between it and the widget's edges and the bar's),
+    `border` and `border_width` (none by default). With a transparent bar
+    (`background="#00000000"`), pills float.
+    """
 
     color: str = "#2a2a38"
     radius: float = 8
@@ -161,8 +176,10 @@ class Pill(Decoration):
 
 @dataclass(frozen=True)
 class Border(Decoration):
-    """An outline around the widget: ``color``, ``width``, ``radius``,
-    ``margin_x``, ``margin_y``."""
+    """An outline around the widget.
+
+    `color`, `width`, `radius`, `margin_x`, `margin_y`.
+    """
 
     color: str = "#7e98e8"
     width: float = 1
@@ -195,8 +212,10 @@ SIDES = ("bottom", "top")
 
 @dataclass(frozen=True)
 class Underline(Decoration):
-    """A line under the widget (``position="top"``: over it): ``color``,
-    ``width``, ``margin_x`` (points in from the widget's ends)."""
+    """A line under the widget (`position="top"`: over it).
+
+    `color`, `width`, `margin_x` (points in from the widget's ends).
+    """
 
     color: str = "#7e98e8"
     width: float = 2
@@ -227,11 +246,12 @@ ENDS = ("right", "left")
 
 @dataclass(frozen=True)
 class Powerline(Decoration):
-    """A powerline separator at the widget's ``side`` ("right" or
-    "left"): ``shape`` "arrow", "slant" or "round", ``size`` points wide
-    (None: half the bar's height), in ``color`` (None: the widget's
-    background) over its neighbour's background. Give the widgets
-    backgrounds for it to join them."""
+    """A powerline separator at the widget's `side` ("right" or "left").
+
+    `shape` "arrow", "slant" or "round", `size` points wide (None: half the
+    bar's height), in `color` (None: the widget's background) over its
+    neighbour's background. Give the widgets backgrounds for it to join them.
+    """
 
     shape: str = "arrow"
     side: str = "right"
@@ -274,8 +294,10 @@ class Powerline(Decoration):
 def shape_points(
     shape: str, edge: float, top: float, size: float, h: float, sign: float
 ) -> list[tuple[float, float]]:
-    """A powerline shape's outline from ``edge`` out ``size`` points
-    (``sign`` 1: to the right, -1: to the left), ``h`` tall."""
+    """A powerline shape's outline, `h` tall.
+
+    From `edge` out `size` points; `sign` 1 points right, -1 left.
+    """
     tip = edge + sign * size
     bottom = top + h
     if shape == "arrow":
@@ -297,9 +319,11 @@ def shape_points(
 
 @dataclass(frozen=True)
 class Slot:
-    """A laid-out widget, for ``draw_all``: its box (``x``, ``w``, with the
-    decorations' room, ``left`` and ``right`` of it), its decorations,
-    and its background."""
+    """A laid-out widget, for `draw_all`.
+
+    Its box (`x`, `w`, with the decorations' room, `left` and `right` of it),
+    its decorations, and its background.
+    """
 
     x: float
     w: float
@@ -316,9 +340,11 @@ def _touching(a: Slot, b: Slot) -> bool:
 def _extent(
     slots: Sequence[Slot], i: int, deco: Decoration
 ) -> tuple[int, int]:
-    """The first and last of the slots that share ``slots[i]`` 's
-    decoration ``deco``: the run of touching widgets a grouped one is
-    drawn once over (just ``i`` for one not grouped)."""
+    """The first and last of the slots that share `slots[i]`'s decoration.
+
+    The run of touching widgets a grouped `deco` is drawn once over; just `i`
+    for one not grouped.
+    """
     first = last = i
     if deco.group:
         while (
@@ -339,8 +365,10 @@ def _extent(
 def _boxes(
     slots: Sequence[Slot], first: int, last: int, top: float, height: float
 ) -> tuple[Rect, Rect]:
-    """The outer box of slots ``first``..``last``, and the box inside the
-    decorations' room."""
+    """The outer box of slots `first`..`last`, and the box inside it.
+
+    Inside the decorations' room.
+    """
     a, b = slots[first], slots[last]
     outer = Rect(a.x, top, b.x + b.w - a.x, height)
     box = Rect(outer.x + a.left, top, outer.w - a.left - b.right, height)
@@ -353,12 +381,13 @@ def draw_all(
     bar_background: RGBA,
     top: float = 0.0,
 ) -> tuple[list[Op], list[Op]]:
-    """The decorations of a bar's shown widgets (``slots``, left to
-    right), as recorded drawing: those under the widgets' backgrounds,
-    then those over them. A grouped decoration is drawn once over the run
-    of touching widgets that share it. ``top``, ``height``: the band of
-    the bar's window the bar is drawn in (a floating bar's, inside its
-    margin)."""
+    """Draw the decorations of a bar's shown widgets.
+
+    `slots` are left to right; drawing is recorded: those under the widgets'
+    backgrounds, then those over them. A grouped decoration is drawn once over
+    the run of touching widgets that share it. `top`, `height`: the band of the
+    bar's window the bar is drawn in (a floating bar's, inside its margin).
+    """
     under, over = Recording(), Recording()
     for i, slot in enumerate(slots):
         for deco in slot.decorations:
@@ -394,9 +423,11 @@ def draw_all(
 def clips(
     slots: Sequence[Slot], height: float, top: float = 0.0
 ) -> list[tuple[Area, ...]]:
-    """For each slot, the areas its widget's backgrounds are kept to:
-    one per decoration with an ``area`` (a grouped one's over its whole
-    group), all of which they must be inside; () for none."""
+    """For each slot, the areas its widget's backgrounds are kept to.
+
+    One per decoration with an `area` (a grouped one's over its whole group),
+    all of which they must be inside; () for none.
+    """
     out = []
     for i, slot in enumerate(slots):
         areas = []

@@ -29,8 +29,10 @@ class ConfigError(MacintileError):
 
 
 def write_default(path: Path) -> None:
-    """Write the default config to ``path`` (the first time macintile runs
-    without one), for the user to edit."""
+    """Write the default config to `path`, for the user to edit.
+
+    Done the first time macintile runs without one.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(default_config.__file__, path)
 
@@ -85,8 +87,10 @@ _helpers: set[str] = set()
 
 
 def _forget_helpers() -> None:
-    """Forget the helpers the last config imported, so that a reload reads
-    them again, as qtile does."""
+    """Forget the helpers the last config imported.
+
+    So that a reload reads them again, as qtile does.
+    """
     importlib.invalidate_caches()  # a helper made since
     for name in _helpers:
         sys.modules.pop(name, None)
@@ -94,8 +98,10 @@ def _forget_helpers() -> None:
 
 
 def _note_helpers(before: set[str], directory: Path) -> None:
-    """Note the modules imported since ``before`` from the config's folder:
-    not packages installed in it (a venv), nor any imported already."""
+    """Note the modules imported since `before` from the config's folder.
+
+    Not packages installed in it (a venv), nor any imported already.
+    """
     folder = directory.resolve()
     for name in set(sys.modules) - before:
         file = getattr(sys.modules.get(name), "__file__", None)
@@ -109,8 +115,10 @@ def _note_helpers(before: set[str], directory: Path) -> None:
 
 
 def load(path: str | Path | None = None) -> Config:
-    """Load ``path``, else the default location, else the bundled
-    default config."""
+    """Load the config.
+
+    `path`, else the default location, else the bundled default config.
+    """
     if path is not None:
         p: Path | None = Path(path).expanduser()
         if not p.exists():
@@ -135,9 +143,11 @@ def load(path: str | Path | None = None) -> Config:
 
 
 def _where_and_what(e: Exception, path: Path | None) -> str:
-    """An error raised while the config ran, for the user: the file and
-    line it came from, if in the config's folder (the config, a helper
-    module), and what is wrong."""
+    """An error raised while the config ran, for the user.
+
+    The file and line it came from, if in the config's folder (the config, a
+    helper module), and what is wrong.
+    """
     # macintile's own checks raise ValueError, with a message that says it
     what = str(e) if type(e) is ValueError else f"{type(e).__name__}: {e}"
     if path is None:
@@ -153,8 +163,10 @@ def _where_and_what(e: Exception, path: Path | None) -> str:
 
 
 def load_default(path: Path | None) -> Config:
-    """The bundled default config, in place of the broken one at
-    ``path``, which a reload reads again."""
+    """The bundled default config, in place of a broken one.
+
+    The broken one at `path` is read again on a reload.
+    """
     cfg = _config(_load_module(None), path)
     validate(cfg)
     return cfg

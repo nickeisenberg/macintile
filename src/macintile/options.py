@@ -1,6 +1,8 @@
-"""Checks for the options of config objects that aren't widgets (popup
-styles, bar decorations), run as the config loads, so a mistake fails
-there with the object's and the option's name."""
+"""Checks for the options of config objects that aren't widgets.
+
+Popup styles and bar decorations: run as the config loads, so a mistake fails
+there with the object's and the option's name.
+"""
 
 from __future__ import annotations
 
@@ -39,8 +41,10 @@ def check_number(
     low: float = 0,
     whole: bool = False,
 ) -> None:
-    """A number option, at least ``low``; ``whole``: a count (of cells),
-    not a fraction."""
+    """A number option, at least `low`.
+
+    `whole`: a count (of cells), not a fraction.
+    """
     kinds = (int,) if whole else (int, float)
     if (
         not isinstance(value, kinds)

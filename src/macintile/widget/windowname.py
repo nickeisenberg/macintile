@@ -9,12 +9,14 @@ from macintile.widget.base import Context, Piece, Widget, check_format
 
 class WindowName(Widget):
     """The title of the focused window of the group on this bar's screen.
+
     It takes the bar's free room, and is cut short with "…" to fit.
 
-    ``fmt``: ``"{}"`` / ``{name}`` is the title, ``{app}`` the app's
-    name; ``empty_text``: shown when the group has no window;
-    ``for_current_screen``: show the focused screen's window on every
-    bar."""
+    `fmt`: `"{}"` / `{name}` is the title, `{app}` the app's
+    name; `empty_text`: shown when the group has no window;
+    `for_current_screen`: show the focused screen's window on every
+    bar.
+    """
 
     stretch = True
     update_interval = 1.0  # titles change without telling us

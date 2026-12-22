@@ -1,13 +1,14 @@
-"""The login service (``macintile service``): ``Macintile.app`` and a
-LaunchAgent that start macintile at login.
+"""The login service (`macintile service`).
 
-* ``~/Applications/Macintile.app`` holds a compiled launcher
-  (``launcher.swift``) that runs the command in
-  ``paths.launch_command_file()`` as its child, so the Accessibility
+`Macintile.app` and a LaunchAgent that start macintile at login.
+
+* `~/Applications/Macintile.app` holds a compiled launcher
+  (`launcher.swift`) that runs the command in
+  `paths.launch_command_file()` as its child, so the Accessibility
   permission belongs to "Macintile" rather than to Python. The app is only
   rebuilt when the launcher's source changes: a changed app is a new app to
   macOS, which forgets its permission.
-* ``~/Library/LaunchAgents/local.macintile.plist`` starts the launcher at
+* `~/Library/LaunchAgents/local.macintile.plist` starts the launcher at
   login and again after a crash, but not after a quit.
 """
 
@@ -56,9 +57,11 @@ class Status:
 
 
 def enable(command: list[str]) -> bool:
-    """Start macintile at login, running ``command``, and start it now.
+    """Start macintile at login, running `command`, and start it now.
+
     Returns whether the app was (re)built, which means the Accessibility
-    permission must be granted (again)."""
+    permission must be granted (again).
+    """
     built = build_app()
     paths.permission_asked_file().unlink(missing_ok=True)
     write_command(command)
@@ -77,8 +80,10 @@ def disable() -> None:
 
 
 def restart() -> None:
-    """Restart the login macintile (it restores its windows on the way out),
-    or start it if it isn't running."""
+    """Restart the login macintile, or start it if it isn't running.
+
+    It restores its windows on the way out.
+    """
     if not is_enabled():
         raise ServiceError(
             "the service is not enabled; run `macintile service enable`"
@@ -111,7 +116,7 @@ def is_loaded() -> bool:
 
 
 def _field(printed: str, name: str) -> str | None:
-    """A ``name = value`` line of ``launchctl print``."""
+    """A `name = value` line of `launchctl print`."""
     match = re.search(rf"^\s*{re.escape(name)} = (.+)$", printed, re.M)
     return match.group(1).strip() if match else None
 
@@ -153,7 +158,7 @@ def build_app() -> bool:
 
 
 def _assemble(app: Path, source: bytes, digest: str) -> None:
-    """Write, compile and sign the bundle at ``app``."""
+    """Write, compile and sign the bundle at `app`."""
     contents = app / "Contents"
     (contents / "MacOS").mkdir(parents=True)
     (contents / "Resources").mkdir()
@@ -249,13 +254,15 @@ def _agent_plist() -> dict:
 
 
 def service_path(path: str) -> str:
-    """The PATH for the service: this shell's, without any Python venv and
-    without repeated entries.
+    """The PATH for the service.
+
+    This shell's, without any Python venv and without repeated entries.
 
     Every app macintile starts inherits its PATH, so a venv left on it
     would follow into every terminal opened from a key, and from there
     into the next `service enable`. A shell adds back the venvs it wants
-    when it starts."""
+    when it starts.
+    """
     kept: list[str] = []
     for entry in path.split(os.pathsep):
         if not entry or entry in kept or _is_venv_bin(entry):

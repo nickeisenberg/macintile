@@ -1,9 +1,11 @@
-"""The bars at runtime: one window per display that has a bar in the
-config's ``screens``, redrawn when macintile's state changes and on the
-widgets' timers, and the clicks on them.
+"""The bars at runtime.
 
-Where each bar goes is worked out with the screens (``wm``), since a bar
-takes room the screen's windows then leave free (``Screen.bars``)."""
+One window per display that has a bar in the config's `screens`, redrawn when
+macintile's state changes and on the widgets' timers, and the clicks on them.
+
+Where each bar goes is worked out with the screens (`wm`), since a bar
+takes room the screen's windows then leave free (`Screen.bars`).
+"""
 
 from __future__ import annotations
 
@@ -81,15 +83,17 @@ class BarManager:
     # -- set up -------------------------------------------------------------
 
     def bars_for(self, index: int) -> dict[str, Bar]:
-        """The configured bars of the display at ``index``, by position."""
+        """The configured bars of the display at `index`, by position."""
         screens = self.wm.config.screens
         return screens[index].bars if index < len(screens) else {}
 
     def sync(self) -> None:
-        """Match the windows to the screens and the config: one per bar
-        of each screen. Call after the screens or the config change. A
-        widget or bar that fails is logged, not raised: the caller has
-        the windows to see to."""
+        """Match the windows to the screens and the config.
+
+        One per bar of each screen. Call after the screens or the config
+        change. A widget or bar that fails is logged, not raised: the caller
+        has the windows to see to.
+        """
         screens = self.wm.screens
         for key in list(self._drawn):
             index, position = key
@@ -118,8 +122,11 @@ class BarManager:
         self.redraw()
 
     def toggle(self) -> None:
-        """Hide the bars, letting the system menu bar be reached where
-        they were (windows stay where they are), or show them again."""
+        """Hide the bars, or show them again.
+
+        Hidden, the system menu bar can be reached where they were; windows
+        stay where they are.
+        """
         self.hidden = not self.hidden
         for drawn in self._drawn.values():
             drawn.window.set_hidden(self.hidden)
@@ -162,8 +169,11 @@ class BarManager:
         )
 
     def redraw(self) -> None:
-        """Draw every bar; one that fails (logged) keeps what it showed,
-        and the others are still drawn."""
+        """Draw every bar.
+
+        One that fails (logged) keeps what it showed, and the others are still
+        drawn.
+        """
         for screen in self.wm.screens:
             for position, geo in screen.bars.items():
                 drawn = self._drawn.get((screen.index, position))
@@ -249,8 +259,10 @@ class BarManager:
         return polled
 
     def _start_ticking(self) -> None:
-        """Start the timer, for this config and these screens: ``sync``
-        and ``stop`` move on ``_generation``, which ends the old one."""
+        """Start the timer, for this config and these screens.
+
+        `sync` and `stop` move on `_generation`, which ends the old one.
+        """
         if self._drawn:
             runloop.call_later(TICK, self._tick, self._generation)
 
@@ -270,8 +282,11 @@ class BarManager:
         runloop.call_later(TICK, self._tick, generation)
 
     def _check_menu_bar(self) -> None:
-        """The menu bar hiding or showing moves the bars (and the room
-        the windows get): macOS sends no event for it."""
+        """Move the bars when the menu bar hides or shows.
+
+        That moves the bars, and the room the windows get, and macOS sends no
+        event for it.
+        """
         hidden = displays.menu_bar_hidden()
         if hidden != self.wm.menu_bar_hidden:
             log.info("the menu bar now %s", "hides" if hidden else "shows")
@@ -333,19 +348,23 @@ class BarManager:
 
 
 def popup_owner(widget: Widget, key: Any) -> object:
-    """Whose popup a click on ``widget`` (its piece ``key``) opens: the
-    widget; one whose pieces open menus of their own (AppMenu's titles)
-    owns one per piece, so a click on another piece opens that menu
-    rather than only closing the open one."""
+    """Whose popup a click on `widget` (its piece `key`) opens.
+
+    The widget; one whose pieces open menus of their own (AppMenu's titles)
+    owns one per piece, so a click on another piece opens that menu rather than
+    only closing the open one.
+    """
     return (widget, key) if widget.anchor_piece else widget
 
 
 def _inner(
     spans: Sequence[tuple[float, float]], radius: float, height: float
 ) -> list[tuple[float, float]]:
-    """The spans the widgets get: in from a rounded bar's ends by half
-    its radius as drawn (at most half its ``height``), clear of the
-    curve."""
+    """The spans the widgets get.
+
+    In from a rounded bar's ends by half its radius as drawn (at most half its
+    `height`), clear of the curve.
+    """
     pad = min(radius, height / 2) / 2
     return [(a + pad, max(a + pad, b - pad)) for a, b in spans]
 
@@ -353,9 +372,11 @@ def _inner(
 def _slots(
     widgets: Sequence[Widget], lay: Layout
 ) -> tuple[list[int], list[Slot]]:
-    """The widgets that show something (have text placed), for the
-    decorations: their indexes, and their slots. Not a Spacer, an empty
-    WindowName."""
+    """The widgets that show something, for the decorations.
+
+    Their indexes and their slots: those with text placed, not a Spacer or an
+    empty WindowName.
+    """
     shown = {p.slot for p in lay.placed}
     boxes = [box for box in lay.boxes if box.slot in shown]
     slots = [
@@ -379,9 +400,11 @@ def _decorations(
     background: Any,
     top: float = 0.0,
 ) -> tuple[list[Op], list[Op]]:
-    """The widgets' decorations, as recorded drawing: under the widgets'
-    backgrounds, and over them. Only widgets that show something have
-    them."""
+    """The widgets' decorations, as recorded drawing.
+
+    Under the widgets' backgrounds, and over them. Only widgets that show
+    something have them.
+    """
     _, slots = _slots(widgets, lay)
     if not any(s.decorations for s in slots):
         return [], []
@@ -395,9 +418,11 @@ def _decorations(
 def _clips(
     widgets: Sequence[Widget], lay: Layout, height: float, top: float = 0.0
 ) -> dict[int, tuple[Area, ...]]:
-    """By widget index, the areas its backgrounds are kept to: inside its
-    pills and borders (``Decoration.area``); a widget not here has
-    none."""
+    """By widget index, the areas its backgrounds are kept to.
+
+    Inside its pills and borders (`Decoration.area`); a widget not here has
+    none.
+    """
     indexes, slots = _slots(widgets, lay)
     if not any(s.decorations for s in slots):
         return {}
@@ -414,9 +439,11 @@ def _drawing(
     lay: Layout,
     areas: dict[int, tuple[Area, ...]] | None = None,
 ) -> tuple[list[Fill], list[Text], list[Image]]:
-    """What to draw for a laid out bar: widget and piece backgrounds (kept
-    to the widget's ``areas``, from ``_clips``), then the text and the
-    pictures."""
+    """What to draw for a laid out bar.
+
+    Widget and piece backgrounds (kept to the widget's `areas`, from `_clips`),
+    then the text and the pictures.
+    """
     areas = areas or {}
     fills: list[Fill] = []
     texts: list[Text] = []

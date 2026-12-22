@@ -1,9 +1,9 @@
 """What popup styles and bar decorations draw on, free of AppKit.
 
-``Canvas`` is the drawing API (``macintile.native.canvas`` draws it with
-AppKit). ``Recording`` is a canvas that keeps what is drawn on it as plain
-data (``Op`` s), so drawing can happen in pure code and be compared,
-cached and replayed later on a real canvas (``replay``): the bar draws
+`Canvas` is the drawing API (`macintile.native.canvas` draws it with
+AppKit). `Recording` is a canvas that keeps what is drawn on it as plain
+data (`Op` s), so drawing can happen in pure code and be compared,
+cached and replayed later on a real canvas (`replay`): the bar draws
 its decorations that way.
 """
 
@@ -19,8 +19,10 @@ if TYPE_CHECKING:
 
 
 class Canvas(Protocol):
-    """What a popup style or a bar decoration draws on: points, y down,
-    the origin at the popup's or the bar's top-left."""
+    """What a popup style or a bar decoration draws on.
+
+    Points, y down, the origin at the popup's or the bar's top-left.
+    """
 
     def text(
         self,
@@ -31,7 +33,7 @@ class Canvas(Protocol):
         font: str | None,
         size: float,
     ) -> None:
-        """``s`` with its line's top-left at (x, y)."""
+        """`s` with its line's top-left at (x, y)."""
         ...
 
     def rect(
@@ -43,7 +45,7 @@ class Canvas(Protocol):
         color: RGBA,
         radius: float = 0,
     ) -> None:
-        """A filled rectangle, its corners rounded by ``radius``."""
+        """A filled rectangle, its corners rounded by `radius`."""
         ...
 
     def frame(
@@ -56,7 +58,7 @@ class Canvas(Protocol):
         width: float = 1,
         radius: float = 0,
     ) -> None:
-        """A rectangle's outline, ``width`` thick, inside the rectangle."""
+        """A rectangle's outline, `width` thick, inside the rectangle."""
         ...
 
     def line(
@@ -74,19 +76,23 @@ class Canvas(Protocol):
     def polygon(
         self, points: Sequence[tuple[float, float]], color: RGBA
     ) -> None:
-        """A filled polygon through ``points``."""
+        """A filled polygon through `points`."""
         ...
 
     def image(self, icon: Icon, x: float, y: float) -> None:
-        """A picture (an app's icon, an image file, ...) in the
-        ``icon.size`` square with its top-left at (x, y)."""
+        """Draw a picture in the `icon.size` square at (x, y).
+
+        An app's icon, an image file, ...; (x, y) is its top-left.
+        """
         ...
 
     def measure(
         self, s: str, font: str | None, size: float
     ) -> tuple[float, float]:
-        """The size (width, line height) of ``s`` in a font (None: the
-        system's) and size."""
+        """The size (width, line height) of `s` in a font and size.
+
+        A font of None is the system's.
+        """
         ...
 
 
@@ -95,8 +101,10 @@ Op = tuple[Any, ...]
 
 
 class Recording:
-    """A ``Canvas`` that keeps its drawing as ``ops``. Measuring is
-    passed to ``measure``."""
+    """A `Canvas` that keeps its drawing as `ops`.
+
+    Measuring is passed to `measure`.
+    """
 
     def __init__(self, measure: Any = None) -> None:
         self.ops: list[Op] = []
@@ -164,6 +172,6 @@ class Recording:
 
 
 def replay(ops: Sequence[Op], canvas: Canvas) -> None:
-    """Draw recorded ``ops`` on ``canvas``."""
+    """Draw recorded `ops` on `canvas`."""
     for op in ops:
         getattr(canvas, op[0])(*op[1:])

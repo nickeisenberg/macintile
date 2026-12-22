@@ -1,16 +1,16 @@
 """Popup styles drawn on a character grid, like a terminal program.
 
-``GridStyle`` lays the menu out one entry per line, in cells the size of
+`GridStyle` lays the menu out one entry per line, in cells the size of
 one character of its (monospaced) font, and hands its subclasses a
-``Grid`` to draw on in cells. A grid style fills in:
+`Grid` to draw on in cells. A grid style fills in:
 
-- ``entry_width``: how many cells an entry's content takes;
-- ``draw_frame``: the background and border;
-- ``draw_item``, ``draw_separator``, ``draw_slider``, ``draw_submenu``:
+- `entry_width`: how many cells an entry's content takes;
+- `draw_frame`: the background and border;
+- `draw_item`, `draw_separator`, `draw_slider`, `draw_submenu`:
   one line each;
-- ``slider_track``: which cells of a slider's line are its track.
+- `slider_track`: which cells of a slider's line are its track.
 
-``TerminalStyle`` and ``FlatStyle`` are the built-in grid styles.
+`TerminalStyle` and `FlatStyle` are the built-in grid styles.
 """
 
 from __future__ import annotations
@@ -51,8 +51,11 @@ BORDER_STYLES = (*BORDERS, "none")
 
 
 def cells(s: str) -> int:
-    """The cells ``s`` takes on a grid: two for a wide character (CJK,
-    most emoji), none for a combining one, one for the rest."""
+    """The cells `s` takes on a grid.
+
+    Two for a wide character (CJK, most emoji), none for a combining one, one
+    for the rest.
+    """
     n = 0
     for ch in s:
         if unicodedata.combining(ch):
@@ -66,8 +69,11 @@ CURSORS = ("block", "arrow", "underline")
 
 @dataclass(frozen=True)
 class GridMetrics:
-    """A grid layout's ``Layout.data``: the cell size, the grid's size in
-    cells, and where the content starts (after border and padding)."""
+    """A grid layout's `Layout.data`.
+
+    The cell size, the grid's size in cells, and where the content starts
+    (after border and padding).
+    """
 
     cell_w: float
     cell_h: float
@@ -77,7 +83,7 @@ class GridMetrics:
 
 
 class Grid:
-    """Drawing in cells: ``line`` from the top, ``col`` from the left."""
+    """Drawing in cells: `line` from the top, `col` from the left."""
 
     def __init__(
         self,
@@ -107,9 +113,11 @@ class Grid:
         color: RGBA,
         background: RGBA | None = None,
     ) -> None:
-        """``s`` from (line, col), each character in its own cell (two for
-        a wide one), so box and block characters line up whatever the
-        font makes of them."""
+        """Draw `s` from (line, col), each character in its own cell.
+
+        Two for a wide one, so box and block characters line up whatever the
+        font makes of them.
+        """
         if background is not None:
             self.fill(line, col, cells(s), 1, background)
         m = self.m
@@ -140,8 +148,7 @@ class Grid:
     def box(
         self, line: int, col: int, w: int, h: int, chars: str, color: RGBA
     ) -> None:
-        """A border of ``w`` x ``h`` cells drawn with ``chars`` (as in
-        ``BORDERS``)."""
+        """A border of `w` x `h` cells drawn with `chars` (as in `BORDERS`)."""
         tl, tr, bl, br, horiz, vert = chars[:6]
         self.text(line, col, tl + horiz * (w - 2) + tr, color)
         for i in range(1, h - 1):
@@ -150,7 +157,7 @@ class Grid:
         self.text(line + h - 1, col, bl + horiz * (w - 2) + br, color)
 
     def rect(self, line: int, col: int, w: int) -> Rect:
-        """A run of ``w`` cells on a line, in points."""
+        """A run of `w` cells on a line, in points."""
         m = self.m
         return Rect(col * m.cell_w, line * m.cell_h, w * m.cell_w, m.cell_h)
 
@@ -188,8 +195,10 @@ class GridStyle(DrawnStyle):
     def slider_track(
         self, col: int, width: int, entries: Sequence[Entry]
     ) -> tuple[int, int]:
-        """The first cell and the number of cells of a slider's track, in
-        a line whose content starts at ``col`` and is ``width`` wide."""
+        """The first cell and the number of cells of a slider's track.
+
+        In a line whose content starts at `col` and is `width` wide.
+        """
         return col, width
 
     def draw_frame(self, grid: Grid) -> None:
@@ -205,12 +214,12 @@ class GridStyle(DrawnStyle):
         entries: Sequence[Entry],
         selected: bool,
     ) -> None:
-        """An item on ``line``, its content from ``col``, ``width`` wide."""
+        """An item on `line`, its content from `col`, `width` wide."""
 
     def draw_separator(
         self, grid: Grid, line: int, col: int, width: int
     ) -> None:
-        """A separator on ``line``."""
+        """A separator on `line`."""
 
     def draw_slider(
         self,
@@ -223,7 +232,7 @@ class GridStyle(DrawnStyle):
         entries: Sequence[Entry],
         selected: bool,
     ) -> None:
-        """A slider at ``value`` (its live value) on ``line``."""
+        """A slider at `value` (its live value) on `line`."""
 
     def draw_submenu(
         self,
@@ -235,8 +244,7 @@ class GridStyle(DrawnStyle):
         entries: Sequence[Entry],
         selected: bool,
     ) -> None:
-        """A line that opens a submenu: its title, and a mark that it
-        does."""
+        """A line that opens a submenu: its title, and a mark that it does."""
 
     # -- the layout and drawing they share ----------------------------------
 
@@ -310,18 +318,20 @@ class GridStyle(DrawnStyle):
 
 @dataclass(frozen=True)
 class TerminalStyle(GridStyle):
-    """A terminal look: a box-drawn border, a block cursor, ``[████░░]``
-    sliders.
+    """A terminal look.
 
-    ``foreground``: text; ``background``; ``dim``: headings; ``highlight``:
-    the selected line's cursor; ``cursor``: "block" (the line inverted),
-    "arrow" (a ``>`` before it) or "underline"; ``border``: its colour;
-    ``border_style``: "single", "double", "rounded", "heavy", "ascii" or
-    "none"; ``check``: the mark before a checked item; ``arrow``: the mark
-    after a line that opens a submenu; ``bar``: a slider's
-    filled and empty characters; ``slider_width``: its track, in cells;
-    ``padding``: cells between the border and the text; ``font`` (a
-    monospaced one) and ``fontsize``."""
+    A box-drawn border, a block cursor, `[████░░]` sliders.
+
+    `foreground`: text; `background`; `dim`: headings; `highlight`:
+    the selected line's cursor; `cursor`: "block" (the line inverted),
+    "arrow" (a `>` before it) or "underline"; `border`: its colour;
+    `border_style`: "single", "double", "rounded", "heavy", "ascii" or
+    "none"; `check`: the mark before a checked item; `arrow`: the mark
+    after a line that opens a submenu; `bar`: a slider's
+    filled and empty characters; `slider_width`: its track, in cells;
+    `padding`: cells between the border and the text; `font` (a
+    monospaced one) and `fontsize`.
+    """
 
     foreground: str = "#33ff66"
     background: str = "#0b0f0b"
@@ -412,8 +422,10 @@ class TerminalStyle(GridStyle):
     def _cursor(
         self, grid: Grid, line: int, col: int, selected: bool
     ) -> tuple[RGBA, int]:
-        """Draw the cursor's part of a line; the text colour and the
-        column the line's content starts at."""
+        """Draw the cursor's part of a line.
+
+        The text colour and the column the line's content starts at.
+        """
         fg = self.colour("foreground")
         if self.cursor == "arrow":
             if selected:
@@ -471,7 +483,9 @@ class TerminalStyle(GridStyle):
         selected: bool,
     ) -> RGBA:
         """A line with a title: the cursor, a check mark, the title.
-        Returns the colour it was drawn in."""
+
+        Returns the colour it was drawn in.
+        """
         fg, at = self._cursor(grid, line, col, selected)
         if has_checks(entries):
             if checked:
@@ -520,8 +534,10 @@ class TerminalStyle(GridStyle):
 
 @dataclass(frozen=True)
 class FlatStyle(TerminalStyle):
-    """A plain list, like dmenu or rofi: no border, the selected line
-    filled. The options are ``TerminalStyle``'s."""
+    """A plain list, like dmenu or rofi.
+
+    No border, the selected line filled. The options are `TerminalStyle`'s.
+    """
 
     foreground: str = "#c8c8d0"
     background: str = "#1f1f28"

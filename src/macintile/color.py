@@ -1,5 +1,7 @@
-"""Colours given in the config, as qtile writes them: ``"#ff8800"``,
-``"ff8800"``, ``"#f80"``, or with alpha, ``"#ff880080"``."""
+"""Colours given in the config, as qtile writes them.
+
+`"#ff8800"`, `"ff8800"`, `"#f80"`, or with alpha, `"#ff880080"`.
+"""
 
 from __future__ import annotations
 
@@ -9,8 +11,11 @@ RGBA = tuple[float, float, float, float]  # each 0..1
 
 
 def parse(color: str | Sequence[str]) -> RGBA:
-    """``color`` as RGBA. A list (a qtile gradient) gives its first
-    colour. Raises ValueError for anything else."""
+    """`color` as RGBA.
+
+    A list (a qtile gradient) gives its first colour. Raises ValueError for
+    anything else.
+    """
     if not isinstance(color, str):
         if not color:
             raise ValueError("empty colour list")

@@ -1,5 +1,8 @@
-"""The displays, in Accessibility coordinates (origin at the top-left of the
-primary display, y down); AppKit's are bottom-left, y up."""
+"""The displays, in Accessibility coordinates.
+
+The origin is at the top-left of the primary display, y down; AppKit's are
+bottom-left, y up.
+"""
 
 from __future__ import annotations
 
@@ -38,8 +41,11 @@ def _notch(screen: Any) -> Notch | None:
 
 
 def ordered_screens() -> list[NSScreen]:
-    """The NSScreens in macintile's order: the primary display (with the
-    menu bar) first, then the others left to right."""
+    """The NSScreens in macintile's order.
+
+    The primary display (with the menu bar) first, then the others left to
+    right.
+    """
     screens = list(NSScreen.screens())
     if not screens:
         return []
@@ -52,7 +58,7 @@ def ordered_screens() -> list[NSScreen]:
 
 
 def screen_rects() -> list[Display]:
-    """Each display, in ``ordered_screens``' order."""
+    """Each display, in `ordered_screens`' order."""
     screens = ordered_screens()
     if not screens:
         return []
@@ -82,8 +88,10 @@ def menu_bar_height() -> float:
 
 
 def menu_bar_hidden() -> bool:
-    """Whether the menu bar is set to hide ("Automatically hide and show
-    the menu bar": Always)."""
+    """Whether the menu bar is set to hide.
+
+    "Automatically hide and show the menu bar": Always.
+    """
     CFPreferencesAppSynchronize(kCFPreferencesAnyApplication)
     value = CFPreferencesCopyAppValue(
         "_HIHideMenuBar", kCFPreferencesAnyApplication

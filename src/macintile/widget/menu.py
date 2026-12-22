@@ -18,12 +18,13 @@ from macintile.widget.base import (
 
 
 class Menu(Widget):
-    """A button that opens a menu under it. ``text``: what the button
-    shows, a ``Label`` (a string, a ``Text`` or a ``Picture``) or a list
-    of them, ``[Picture("flag.png"), " Start"]``. ``entries``: the menu's
-    lines (``macintile.popup``): ``Item``, ``Submenu``, ``Separator``,
-    or ready-made lines made as it opens (``AppleMenu()``, ...); or a
-    function returning them. An item's action may be a lazy command.
+    """A button that opens a menu under it.
+
+    `text`: what the button shows, a `Label` (a string, a `Text` or a
+    `Picture`) or a list of them, `[Picture("flag.png"), " Start"]`. `entries`:
+    the menu's lines (`macintile.popup`): `Item`, `Submenu`, `Separator`, or
+    ready-made lines made as it opens (`AppleMenu()`, ...); or a function
+    returning them. An item's action may be a lazy command.
 
     ```python
     widget.Menu(" Start", entries=[
@@ -34,7 +35,8 @@ class Menu(Widget):
     ])
     ```
 
-    It opens in the ``popup`` style (None: the standard macOS menu)."""
+    It opens in the `popup` style (None: the standard macOS menu).
+    """
 
     def __init__(
         self,

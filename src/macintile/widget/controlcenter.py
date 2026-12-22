@@ -9,9 +9,11 @@ from macintile.widget.base import Context, Piece, Widget
 
 
 class ControlCenter(Widget):
-    """A system menu; a click opens a menu under it of System Settings
-    pages: Wi-Fi, Bluetooth, Sound, Displays, Focus, Battery, Control
-    Center. ``text``: what it shows."""
+    """A system menu.
+
+    A click opens a menu under it of System Settings pages: Wi-Fi, Bluetooth,
+    Sound, Displays, Focus, Battery, Control Center. `text`: what it shows.
+    """
 
     def __init__(self, text: str = "\u2630", **kwargs: Any) -> None:
         super().__init__(**kwargs)
