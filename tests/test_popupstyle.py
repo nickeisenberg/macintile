@@ -897,3 +897,35 @@ def test_a_native_menu_shows_line_icons():
     assert finder.image().size().width == 16
     assert wifi.image() is not None
     assert plain.image() is None
+
+
+@pytest.mark.parametrize(
+    ("anchor", "top"),
+    [
+        (Rect(600, 0, 30, 24), 24),  # a top bar's: from its bottom
+        (Rect(600, 874, 30, 26), 874 - 65),  # a bottom one's: up to its top
+    ],
+)
+def test_a_standard_menu_touches_its_bar(monkeypatch, anchor, top):
+    from macintile.native import popup as native_popup
+
+    def box(x, y, w, h):
+        origin, size = SimpleNamespace(x=x, y=y), SimpleNamespace
+        return SimpleNamespace(origin=origin, size=size(width=w, height=h))
+
+    whole = box(0, 0, 1440, 900)
+    screen = SimpleNamespace(frame=lambda: whole, visibleFrame=lambda: whole)
+    monkeypatch.setattr(
+        native_popup, "NSScreen", SimpleNamespace(screens=lambda: [screen])
+    )
+    monkeypatch.setattr(native_popup, "menu_padding", lambda: 5.0)
+    menu = SimpleNamespace(size=lambda: SimpleNamespace(height=65))
+    x, y = native_popup.menu_point(menu, anchor)
+    # macOS draws the menu's top its padding over the point
+    assert (x, 900 - y - 5) == (600, top)
+
+
+def test_a_standard_menus_padding_is_a_few_points():
+    from macintile.native import popup as native_popup
+
+    assert 0 <= native_popup.menu_padding() < 20

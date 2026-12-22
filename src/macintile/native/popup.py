@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from functools import cache
 from typing import Any
 
 import objc
@@ -126,14 +127,33 @@ def show(entries: list[Entry], anchor: Rect | None) -> None:
     menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
 
 
-def menu_point(menu: Any, anchor: Rect) -> tuple[float, float]:
-    """Where an NSMenu's top-left goes (Cocoa coordinates, y up).
+@cache
+def menu_padding() -> float:
+    """The points a standard menu has over its first line, and under its last.
 
-    At the widget's bottom-left, or its top-left with the menu over it when it
-    doesn't fit below (a bottom bar).
+    macOS puts the first line at the point a menu is shown at, and this much of
+    the menu above it. It differs by macOS version, and nothing gives it: a
+    menu's height less its lines', half of it at each end.
+    """
+
+    def height(lines: int) -> float:
+        menu = NSMenu.alloc().init()
+        for _ in range(lines):
+            menu.addItem_(NSMenuItem.separatorItem())
+        return menu.size().height
+
+    return max(0.0, (2 * height(1) - height(2)) / 2)
+
+
+def menu_point(menu: Any, anchor: Rect) -> tuple[float, float]:
+    """The point to show an NSMenu at (Cocoa coordinates, y up).
+
+    So that it touches the widget: its top at the widget's bottom, or its
+    bottom at the widget's top when it doesn't fit below (a bottom bar).
     """
     primary_h = NSScreen.screens()[0].frame().size.height
     h = menu.size().height
+    padding = menu_padding()
     cx, cy = anchor.center  # the display the widget is on
     for screen in NSScreen.screens():
         f, v = screen.frame(), screen.visibleFrame()
@@ -145,9 +165,9 @@ def menu_point(menu: Any, anchor: Rect) -> tuple[float, float]:
         bottom = primary_h - v.origin.y  # the usable area's, y down
         room = Rect(v.origin.x, top, v.size.width, bottom - top)
         if opens_up(h, anchor, room):
-            return anchor.x, primary_h - (anchor.y - h)
+            return anchor.x, primary_h - (anchor.y - h + padding)
         break
-    return anchor.x, primary_h - anchor.bottom
+    return anchor.x, primary_h - (anchor.bottom + padding)
 
 
 def _menu(

@@ -6,6 +6,8 @@ macintile master branch:
         without an `__init__.py`
       - a popup with no border (`FlatStyle`) keeps some room over its first
         line and under its last, in place of its text touching the bar
+      - a standard macOS menu opens right under its bar (or over a bottom
+        one), not over the bar's last 5 points
     * changes
       - the example configs start with the bar, then the rest, which is
         the same in each; `no_macintile_bar` is gone: it was the default
