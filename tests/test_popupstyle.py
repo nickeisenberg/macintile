@@ -1044,6 +1044,66 @@ def test_a_popup_in_a_corner_keeps_a_margin(at, corner):
     assert Spot(at, frame, usable, 20).place(400, 870)[1] == 30
 
 
+def test_a_popup_at_a_point_keeps_off_the_dock():
+    frame, usable = Rect(500, 0, 1440, 900), Rect(560, 30, 1380, 800)
+    clear = Rect(560, 0, 1380, 830)  # a Dock at the left and the bottom
+    spot = Spot((200, 700), frame, usable, clear=clear)
+    assert spot.place(300, 400) == (700, 430)  # counted from the display's
+    spot = Spot((0, 0), frame, usable, clear=clear)
+    assert spot.place(300, 400) == (560, 0)  # the bar isn't avoided
+
+
+def fake_menus(monkeypatch):
+    """Standard menus that stay open while `during` runs, then close."""
+    from macintile.native import popup as native_popup
+
+    shown: list[str] = []
+    closed: list[str] = []
+    during: list[Any] = []
+
+    class Menu:
+        def __init__(self, name):
+            self.name = name
+
+        def popUpMenuPositioningItem_atLocation_inView_(self, *_):
+            shown.append(self.name)
+            if during:
+                during.pop(0)()
+            # a menu shown inside another's would be here
+
+        def cancelTracking(self):
+            closed.append(self.name)
+
+    monkeypatch.setattr(
+        native_popup, "_menu", lambda entries, *_: Menu(entries[0].title)
+    )
+    monkeypatch.setattr(native_popup, "pointer_point", lambda menu: (0, 0))
+    return native_popup, shown, closed, during
+
+
+def test_a_standard_menus_key_closes_it_again(monkeypatch):
+    popup, shown, closed, during = fake_menus(monkeypatch)
+    lines = [Item("keys")]
+    during.append(lambda: popup.show(lines, None, owner="alt+/"))
+    popup.show(lines, None, owner="alt+/")
+    assert (shown, closed) == (["keys"], ["keys"])
+    popup.show(lines, None, owner="alt+/")  # and opens it after that
+    assert shown == ["keys", "keys"]
+
+
+def test_another_standard_menu_waits_for_the_first_to_close(monkeypatch):
+    popup, shown, closed, during = fake_menus(monkeypatch)
+
+    def another():
+        popup.show([Item("windows")], None, owner="alt+w")
+        assert shown == ["keys"]  # not inside the first
+
+    during.append(another)
+    popup.show([Item("keys")], None, owner="alt+/")
+    assert (shown, closed) == (["keys", "windows"], ["keys"])
+    assert popup._open is None
+
+
 def test_a_popups_at_is_checked():
     assert check_at("center") == "center"
     assert check_at("bot_right") == "bot_right"

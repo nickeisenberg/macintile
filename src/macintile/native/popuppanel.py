@@ -187,7 +187,7 @@ def _y_down(r: Any, primary_h: float) -> Rect:
     )
 
 
-def _screen_at(x: float, y: float) -> Rect | None:
+def screen_at(x: float, y: float) -> Rect | None:
     """Where a popup may go on the display holding a point.
 
     In screen coordinates, y down: clear of the Dock, but from the display's
@@ -257,7 +257,7 @@ class _Popup:
             rows = self.layout.rows
             first = rows[0].rect.y if rows else 0.0
             last = self.layout.h - rows[-1].rect.bottom if rows else 0.0
-            screen = _screen_at(f.x, f.y)
+            screen = screen_at(f.x, f.y)
             top = self.root
             if (
                 screen is not None
@@ -279,7 +279,7 @@ class _Popup:
             # the display the widget is on: its middle, as its bottom edge
             # is the display's bottom edge on a bottom bar (outside it)
             at = anchor.center if anchor is not None else pointer
-            screen = _screen_at(*at)
+            screen = screen_at(*at)
             if screen is not None:
                 room = screen.h - 2 * EDGE_ROOM
                 if anchor is not None:  # down from the widget, or up
@@ -494,8 +494,9 @@ def show(
         anchor: The widget to open under, in screen coordinates. None: at the
             pointer.
         owner: The clicked widget (or the widget and its clicked piece,
-            compared by equality): a click on it while its popup is open, or
-            that just closed it, only closes it.
+            compared by equality), or the pressed key: a click on it, or a
+            press, while its popup is open only closes it. So does a click
+            that just closed it.
         spot: Where to open, in place of the widget or the pointer.
     """
     global _open
@@ -509,6 +510,12 @@ def show(
     popup = _Popup(style.at_depth(0), entries, anchor, owner=owner, spot=spot)
     _open = popup
     popup.open()
+
+
+def close() -> None:
+    """Close the drawn popup that is open, if one is."""
+    if _open is not None:
+        _open.close()
 
 
 def closing_click(

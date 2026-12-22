@@ -1838,6 +1838,8 @@ def test_show_popup_takes_a_function_and_binds_its_lines(monkeypatch):
     ran = []
     wm = SimpleNamespace(
         click_anchor=None,
+        click_owner=None,
+        _pressed=None,
         spawn=ran.append,
         after_command=lambda: ran.append("after"),
     )
@@ -1857,33 +1859,77 @@ def test_control_center_can_show_an_icon():
     assert piece.text == "\u2630"
 
 
-def test_show_popup_where_it_is_told(monkeypatch, caplog):
+def popup_wm(monkeypatch):
+    """A window manager with what `show_popup` needs, and what it showed."""
     from macintile.core import manager
-    from macintile.popupstyle import TerminalStyle
-    from macintile.popupstyle.base import Spot
 
     native, drawn = [], []
-    monkeypatch.setattr(
-        manager.native_popup, "show", lambda *args: native.append(args[-1])
+    clear = Rect(0, 0, 1440, 830)
+    for module, shown in (
+        (manager.native_popup, native),
+        (manager.popuppanel, drawn),
+    ):
+        monkeypatch.setattr(
+            module, "show", lambda *args, shown=shown: shown.append(args)
+        )
+        monkeypatch.setattr(module, "close", lambda: None)
+    monkeypatch.setattr(manager.popuppanel, "screen_at", lambda x, y: clear)
+    screen = SimpleNamespace(
+        frame=Rect(0, 0, 1440, 900), rect=Rect(0, 30, 1440, 800)
     )
-    monkeypatch.setattr(
-        manager.popuppanel, "show", lambda *args: drawn.append(args[-1])
-    )
-    whole, usable = Rect(0, 0, 1440, 900), Rect(0, 30, 1440, 870)
     wm = SimpleNamespace(
         click_anchor=None,
         click_owner=None,
-        current_screen=SimpleNamespace(frame=whole, rect=usable),
+        _pressed=None,
+        current_screen=screen,
     )
-    show = manager.WindowManager.show_popup
-    show(cast(Any, wm), [], at="center")
-    show(cast(Any, wm), [], TerminalStyle(), at=(200, 100))
-    assert native == [Spot("center", whole, usable)]
-    assert drawn == [Spot((200, 100), whole, usable)]
-    show(cast(Any, wm), [], at="top_right", margin=25)
-    assert native.pop() == Spot("top_right", whole, usable, 25)
-    show(cast(Any, wm), [])
-    show(cast(Any, wm), [], at="centre")  # logged, and at the pointer
-    show(cast(Any, wm), [], at="top_right", margin=-1)
-    assert native[1:] == [None, None, None]
+    return cast(Any, wm), native, drawn, (screen.frame, screen.rect, clear)
+
+
+def test_show_popup_where_it_is_told(monkeypatch, caplog):
+    from macintile.core.manager import WindowManager
+    from macintile.popupstyle import TerminalStyle
+    from macintile.popupstyle.base import Spot
+
+    wm, native, drawn, (whole, usable, clear) = popup_wm(monkeypatch)
+    show = WindowManager.show_popup
+
+    def spot(at, margin=10.0):
+        return Spot(at, whole, usable, margin, clear)
+
+    show(wm, [], at="center")
+    show(wm, [], at="top_right", margin=25)
+    assert [a[2] for a in native] == [spot("center"), spot("top_right", 25)]
+    show(wm, [], TerminalStyle(), at=(200, 100))
+    assert drawn[0][4] == spot((200, 100))
+    native.clear()
+    show(wm, [])
+    show(wm, [], at="centre")  # logged, and at the pointer
+    show(wm, [], at="top_right", margin=-1)
+    assert [a[2] for a in native] == [None, None, None]
     assert "centre" in caplog.text and "margin" in caplog.text
+
+
+def test_a_popup_knows_the_key_that_opened_it(monkeypatch):
+    from macintile.config import Key
+    from macintile.core.manager import WindowManager
+    from macintile.popupstyle import TerminalStyle
+
+    wm, native, drawn, _ = popup_wm(monkeypatch)
+    group = SimpleNamespace(layout=SimpleNamespace(current_window=None))
+    wm.current_group = group
+    wm.sync_focus = lambda follow: None
+    wm.after_command = lambda: None
+    show = WindowManager.show_popup
+    key = Key(
+        ["mod1"],
+        "slash",
+        lambda wm: show(wm, []),
+        lambda wm: show(wm, [], TerminalStyle()),
+    )
+    WindowManager.run_key(wm, key)
+    assert native[0][3] is key and drawn[0][3] is key
+    assert wm._pressed is None  # only while its commands run
+    wm.click_owner = "a widget"
+    WindowManager.run_key(wm, key)
+    assert native[1][3] == "a widget"

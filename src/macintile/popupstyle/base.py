@@ -461,17 +461,22 @@ class Spot:
         usable: The display without its bars, where the center and the corners
             are.
         margin: Points between a popup in a corner and the edges.
+        clear: The display without the Dock only, which a popup at a point is
+            kept in. None: the whole display.
     """
 
     at: str | tuple[float, float]
     frame: Rect
     usable: Rect
     margin: float = MARGIN
+    clear: Rect | None = None
 
     @property
     def room(self) -> Rect:
         """What the popup is kept in."""
-        return self.usable if isinstance(self.at, str) else self.frame
+        if isinstance(self.at, str):
+            return self.usable
+        return self.clear or self.frame
 
     def place(self, w: float, h: float) -> tuple[float, float]:
         """The top-left of a popup `w` x `h`, kept on the display."""
@@ -484,7 +489,7 @@ class Spot:
             cx, cy = room.center
             x, y = round(cx - w / 2), round(cy - h / 2)
         else:
-            x, y = room.x + self.at[0], room.y + self.at[1]
+            x, y = self.frame.x + self.at[0], self.frame.y + self.at[1]
         x = max(room.x, min(x, room.right - w))
         return x, max(room.y, min(y, room.bottom - h))
 

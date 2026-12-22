@@ -129,25 +129,58 @@ class _Filler(NSObject):
             menu.addItem_(_item(entry, self.target, self.actions))
 
 
+# the menu that is open, and what opened it. `show` runs until its menu
+# closes, but a key pressed meanwhile runs `show` again, inside it
+_open: tuple[Any, object] | None = None
+# what to show once the open menu has closed
+_next: tuple[list[Entry], Rect | None, Spot | None, object] | None = None
+
+
 def show(
-    entries: list[Entry], anchor: Rect | None, spot: Spot | None = None
+    entries: list[Entry],
+    anchor: Rect | None,
+    spot: Spot | None = None,
+    owner: object = None,
 ) -> None:
     """Show the menu with its top-left at the widget's bottom-left.
 
     At the pointer without one; over the widget if it doesn't fit under it.
     With a `spot`, there. Returns once it closes.
+
+    While a menu is open, that one closes, and this one is shown after it; or
+    not at all if both have the same `owner` (its key pressed again).
     """
-    actions: list[Callable[..., Any]] = []
-    target = _Target.alloc().initWithActions_(actions)
-    target.fillers = []  # a menu's delegate is weak: they live as long
-    menu = _menu(entries, target, actions)
-    if spot is not None:
-        point = spot_point(menu, spot)
-    elif anchor is not None:
-        point = menu_point(menu, anchor)
-    else:
-        point = pointer_point(menu)
-    menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
+    global _open, _next
+    if _open is not None:
+        same = owner is not None and _open[1] == owner
+        _next = None if same else (entries, anchor, spot, owner)
+        close()
+        return
+    _next = (entries, anchor, spot, owner)
+    while _next is not None:
+        entries, anchor, spot, owner = _next
+        _next = None
+        actions: list[Callable[..., Any]] = []
+        target = _Target.alloc().initWithActions_(actions)
+        target.fillers = []  # a menu's delegate is weak: they live as long
+        menu = _menu(entries, target, actions)
+        if spot is not None:
+            point = spot_point(menu, spot)
+        elif anchor is not None:
+            point = menu_point(menu, anchor)
+        else:
+            point = pointer_point(menu)
+        _open = (menu, owner)
+        try:
+            menu.popUpMenuPositioningItem_atLocation_inView_(None, point, None)
+        finally:
+            _open = None
+
+
+def close() -> None:
+    """Close the standard menu that is open, if one is."""
+    if _open is not None:
+        _open[0].cancelTracking()
 
 
 @cache

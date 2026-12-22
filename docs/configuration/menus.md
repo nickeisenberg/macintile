@@ -147,7 +147,8 @@ greyed "(Error)" line, and the error is logged; an empty one, "(Empty)".
 ### A menu from a key
 
 A menu can open from a key too: `lazy.show_popup(entries, style)`. It
-opens at the pointer, or where `at` says, on the display in use:
+opens at the pointer, or where `at` says, on the display in use, and the
+same key closes it:
 
 ```python
 lazy.show_popup(Windows(), POPUP)  # at the pointer

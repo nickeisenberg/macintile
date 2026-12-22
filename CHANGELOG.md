@@ -6,7 +6,8 @@ macintile master branch:
       - `show_popup` has `at`, where the menu opens: `"center"`; a corner,
         `"top_left"`, `"top_right"`, `"bot_left"` or `"bot_right"`, `margin`
         points from the edges (10); or `(x, y)` from the display's top left.
-        Without it, at the pointer as before
+        Without it, at the pointer as before. The key that opened a menu
+        closes it when pressed again
       - a menu's `Item` has a `shortcut`, shown at the right of its line
     * bugfixes
       - a standard macOS menu opened at the pointer moves up to fit, in place

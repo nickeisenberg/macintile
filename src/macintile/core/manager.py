@@ -94,6 +94,7 @@ class WindowManager:
             on_close=self._on_close,
             on_moved=self._on_moved,
         )
+        self._pressed: Any = None  # the key whose commands run now
         self._current_screen = 0
         # Screen focused while it shows an empty group (see focus_group).
         self._sticky_screen: int | None = None
@@ -242,7 +243,8 @@ class WindowManager:
         """Show a widget's own menu (`macintile.popup`).
 
         It opens under the clicked widget while a click in the bar runs, else
-        at the pointer. Its lazy commands run on this window manager.
+        at the pointer. Its lazy commands run on this window manager. The key
+        that opened it closes it when pressed again.
 
         Args:
             entries: Its lines, or a function returning them (called now).
@@ -260,16 +262,21 @@ class WindowManager:
             try:
                 check_number("show_popup", "margin", margin)
                 screen = self.current_screen
-                spot = Spot(check_at(at), screen.frame, screen.rect, margin)
+                frame = screen.frame
+                clear = popuppanel.screen_at(*frame.center)
+                spot = Spot(check_at(at), frame, screen.rect, margin, clear)
             except ValueError as e:
                 log.error("%s", e)
         lines = popup.bind(popup.contents(popup.given(entries, self)), self)
+        owner = self.click_owner
+        if owner is None:
+            owner = self._pressed
         if isinstance(style, DrawnStyle):
-            popuppanel.show(
-                style, lines, self.click_anchor, self.click_owner, spot
-            )
+            native_popup.close()
+            popuppanel.show(style, lines, self.click_anchor, owner, spot)
         else:
-            native_popup.show(lines, self.click_anchor, spot)
+            popuppanel.close()
+            native_popup.show(lines, self.click_anchor, spot, owner)
 
     def open_settings(self, page: str = "") -> None:
         """Open System Settings at `page`.
@@ -1117,6 +1124,7 @@ class WindowManager:
         """Run a `Key`'s commands, as pressing it does."""
         log.debug("key %r", key)
         self._desktop_click = None  # keys say where focus goes now
+        before_key, self._pressed = self._pressed, key
         try:
             self.sync_focus(follow=False)
             group = self.current_group
@@ -1134,6 +1142,8 @@ class WindowManager:
             self.after_command()
         except Exception:
             log.exception("error running %r", key)
+        finally:
+            self._pressed = before_key
 
     def after_command(self) -> None:
         """After a command ran (a key, a click in the bar).
