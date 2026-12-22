@@ -1,5 +1,19 @@
 macintile master branch:
 
+macintile 0.8.1, released 2026-12-21:
+    * features
+      - a documentation site, https://nickeisenberg.github.io/macintile/:
+        Getting started, Configuration (each topic explained, then its
+        options, generated from the code) and Examples; `dev` follows
+        master, and each release from now on keeps a snapshot
+      - example configs to copy, in `config_examples/`:
+        `no_macintile_bar`, `simple`, `pills`, `powerline`,
+        `menus_and_icons`
+    * changes
+      - the README is short, and points to the docs
+      - every docstring is in Google style, with `Args:` sections for
+        each option, which the docs show as tables
+
 macintile 0.8.0, released 2026-12-21:
     * features
       - `widget.Image`: a picture in the bar, as qtile's `Image`: an
