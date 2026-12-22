@@ -65,6 +65,8 @@ def focused_app_pid() -> int | None:
 
 
 class AXApp:
+    """An app, through the Accessibility API."""
+
     def __init__(
         self, pid: int, name: str | None, bundle_id: str | None
     ) -> None:
@@ -102,9 +104,11 @@ class AXApp:
         return err != AS.kAXErrorCannotComplete
 
     def focused_window_element(self) -> Any:
+        """The app's focused window's element, or None."""
         return get(self.element, AS.kAXFocusedWindowAttribute)
 
     def activate(self) -> None:
+        """Bring the app to the front."""
         if not set_(self.element, AS.kAXFrontmostAttribute, True):
             app = (
                 NSRunningApplication.runningApplicationWithProcessIdentifier_(
@@ -137,6 +141,8 @@ class AXApp:
 
 
 class AXWindow:
+    """A window, through the Accessibility API: read and change it."""
+
     def __init__(self, element: Any, app: AXApp) -> None:
         self.element = element
         self.app = app
@@ -185,6 +191,7 @@ class AXWindow:
         return err == OK and bool(settable)
 
     def frame(self) -> Rect | None:
+        """Where the window is, or None if the app doesn't say."""
         pos = get(self.element, AS.kAXPositionAttribute)
         size = get(self.element, AS.kAXSizeAttribute)
         if pos is None or size is None:
@@ -204,6 +211,11 @@ class AXWindow:
         set_(self.element, AS.kAXSizeAttribute, v)
 
     def set_frame(self, r: Rect) -> None:
+        """Move and resize the window to `r`, unless it is there already.
+
+        Size, move, then size again: moving between displays can clamp the
+        size.
+        """
         r = r.rounded()
         cur = self.frame()
         if cur is not None and cur.close_to(r):
@@ -215,6 +227,7 @@ class AXWindow:
             self._set_size(r.w, r.h)
 
     def move(self, x: float, y: float) -> None:
+        """Move the window, keeping its size."""
         with self.app.no_enhanced_ui():
             self._set_pos(round(x), round(y))
 
@@ -229,6 +242,7 @@ class AXWindow:
         self.raise_()
 
     def close(self) -> None:
+        """Press the window's close button."""
         button = get(self.element, AS.kAXCloseButtonAttribute)
         if button is not None:
             AS.AXUIElementPerformAction(button, AS.kAXPressAction)

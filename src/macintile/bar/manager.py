@@ -71,6 +71,12 @@ class _Drawn:
 
 
 class BarManager:
+    """The bars of every screen: their windows, the widgets' polling, clicks.
+
+    Keeps one window per configured bar, redraws them when the state changes,
+    and moves them when the displays or the menu bar change.
+    """
+
     def __init__(self, wm: Any) -> None:
         self.wm = wm
         self.hidden = False  # toggle(): off screen, the menu bar let through
@@ -132,6 +138,7 @@ class BarManager:
             drawn.window.set_hidden(self.hidden)
 
     def stop(self) -> None:
+        """Stop polling and close the bars' windows."""
         self._generation += 1
         for drawn in self._drawn.values():
             drawn.window.close()

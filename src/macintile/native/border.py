@@ -39,6 +39,8 @@ def _level(wid: int) -> int:
 
 
 class Border:
+    """The focused window's border: an outline window laid over it."""
+
     def __init__(self) -> None:
         panel = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, 10, 10),
@@ -94,4 +96,5 @@ class Border:
         self.panel.orderWindow_relativeTo_(NSWindowAbove, wid)
 
     def hide(self) -> None:
+        """Take the border off screen."""
         self.panel.orderOut_(None)

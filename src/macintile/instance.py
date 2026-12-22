@@ -52,6 +52,8 @@ def acquire(version: str = "") -> bool:
 
 @dataclass
 class Running:
+    """The macintile running now, as it wrote itself down."""
+
     pid: int
     version: str
     started: float  # seconds since the epoch

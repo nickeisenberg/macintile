@@ -57,6 +57,12 @@ def _running_apps() -> list[Any]:
 
 
 class AppTracker:
+    """Watches the running apps and their windows, and reports the changes.
+
+    Launched and quit apps, windows opened, closed and moved, and focus; an app
+    still launching or not answering is tried again later.
+    """
+
     def __init__(
         self,
         classify: Classify,
@@ -80,6 +86,7 @@ class AppTracker:
         self._running = False
 
     def start(self) -> None:
+        """Start watching: the apps running now, then those that launch."""
         self._running = True
         self._observer = observe_apps(
             self._on_launched, self._on_terminated, self._on_activated
@@ -89,9 +96,11 @@ class AppTracker:
         runloop.call_later(SCAN_INTERVAL, self._scan)
 
     def stop(self) -> None:
+        """Stop watching."""
         self._running = False
 
     def rescan(self) -> None:
+        """Look at every app's windows again."""
         for pid in list(self._apps):
             self._report(pid)
 

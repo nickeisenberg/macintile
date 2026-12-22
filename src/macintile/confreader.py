@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 
 
 class ConfigError(MacintileError):
+    """The config can't be loaded, or is wrong."""
+
     pass
 
 
@@ -39,6 +41,8 @@ def write_default(path: Path) -> None:
 
 @dataclass
 class Config:
+    """A loaded config: what macintile uses of the config file."""
+
     path: Path | None
     keys: list[Key]
     groups: list[Group]
@@ -53,6 +57,7 @@ class Config:
 
 
 def _load_module(path: Path | None) -> ModuleType:
+    """Run the config file as a module (None: the default config)."""
     if path is None:
         paths.set_config_dir(None)
         name = "macintile.default_config"
@@ -209,6 +214,11 @@ def _config(module: ModuleType, path: Path | None) -> Config:
 
 
 def validate(cfg: Config) -> None:
+    """Check the config's objects.
+
+    Raises:
+        ConfigError: Listing every problem found.
+    """
     problems = []
     for g in cfg.groups:
         if not isinstance(g, Group):
@@ -281,6 +291,11 @@ def validate(cfg: Config) -> None:
 
 
 def build_keymap(keys: list[Key]) -> dict[tuple[int, int], Key]:
+    """The config's keys, by (keycode, modifier mask); later bindings win.
+
+    Raises:
+        ConfigError: A key or modifier name is unknown, or not a string.
+    """
     keymap: dict[tuple[int, int], Key] = {}
     errors = []
     for i, key in enumerate(keys):

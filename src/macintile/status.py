@@ -25,11 +25,14 @@ DEFAULT = ScreenIndicator()
 
 
 class Segment(NamedTuple):
+    """A piece of the screen indicator's text, in its colour."""
+
     text: str
     color: RGBA
 
 
 def text_of(segments: Sequence[Segment]) -> str:
+    """The segments' text, without colours."""
     return "".join(s.text for s in segments)
 
 
@@ -88,6 +91,7 @@ def format_status(
     ind: ScreenIndicator = DEFAULT,
     focused: Screen | None = None,
 ) -> list[Segment]:
+    """Every screen's indicator text, side by side, `│` between them."""
     out: list[Segment] = []
     for s in screens:
         if out:

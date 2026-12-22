@@ -13,6 +13,12 @@ if TYPE_CHECKING:
 
 
 class Screen:
+    """A running screen: one display, the group it shows, its bars' room.
+
+    `rect` is where windows go (less the bars and the menu bar); `frame` is the
+    whole display.
+    """
+
     def __init__(
         self,
         wm: Any,
@@ -32,6 +38,7 @@ class Screen:
     # -- commands (lazy.screen...) ------------------------------------------
 
     def select(self, sel: str, key: Any) -> Any:
+        """Resolve `lazy.screen.group`, `.layout` or `.window`."""
         if sel == "group":
             return self.group
         if sel == "layout":

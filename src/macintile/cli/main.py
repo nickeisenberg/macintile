@@ -9,6 +9,7 @@ from macintile.errors import MacintileError
 
 
 def main(argv: list[str] | None = None) -> None:
+    """The `macintile` command."""
     parser = build_parser()
 
     argcomplete.autocomplete(parser)

@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Saved:
+    """A window's group, and whether it floated, for the next macintile."""
+
     group: str
     floating: bool
 
@@ -41,6 +43,7 @@ class Shown:
     focused: str | None  # the focused window's key (``key_of``), if any
 
     def env(self) -> dict[str, str]:
+        """The environment variable that hands this to the new macintile."""
         return {SHOWN_ENV: json.dumps(asdict(self))}
 
 

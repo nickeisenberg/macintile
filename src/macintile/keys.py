@@ -57,6 +57,11 @@ _ALIASES = {
 
 
 def keycode(name: str) -> int:
+    """The macOS keycode of a key name (`"a"`, `"Return"`, `"space"`).
+
+    Raises:
+        ValueError: An unknown name.
+    """
     n = name.lower()
     n = _ALIASES.get(n, n)
     if n not in KEYCODES:
@@ -65,6 +70,11 @@ def keycode(name: str) -> int:
 
 
 def modmask(modifiers: Iterable[str]) -> int:
+    """The modifier flags of modifier names (`"mod1"`, `"shift"`, ...).
+
+    Raises:
+        ValueError: An unknown name.
+    """
     mask = 0
     for m in modifiers:
         if m.lower() not in MODIFIERS:
@@ -74,4 +84,5 @@ def modmask(modifiers: Iterable[str]) -> int:
 
 
 def parse(modifiers: Sequence[str], key: str) -> tuple[int, int]:
+    """A key and its modifiers as (keycode, modifier mask), as keys are matched."""
     return keycode(key), modmask(modifiers)
