@@ -10,8 +10,12 @@ from macintile.widget.base import Context, Piece, Widget, check_format
 class CurrentLayout(Widget):
     """The name of the layout of the group on this bar's screen.
 
-    `fmt`: `"{}"` is the name. A click (left / right) switches to the next /
-    previous layout.
+    A left click switches to the next layout, a right click to the previous
+    one.
+
+    Args:
+        fmt: What it shows: `"{}"` is the name, as in qtile.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(self, *, fmt: str = "{}", **kwargs: Any) -> None:

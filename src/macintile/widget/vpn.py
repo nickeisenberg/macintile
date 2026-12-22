@@ -31,35 +31,41 @@ def use_backend(backend: Any) -> None:
 
 
 class VPN(GenPollText):
-    """Whether a VPN is connected, checked every ``update_interval``
-    seconds in a thread of its own: ``text`` when it is,
-    ``disconnected_text`` when not; each a ``Label``: a string (in the
-    widget's ``foreground``), a ``Text`` (its own colours) or a
-    ``Picture``. ``disconnected_text`` None: ``text`` faded (its colours
-    and pictures ``FADED`` as opaque). Give it a ``mouse_callbacks`` to
-    open the VPN client, e.g. a VPN client's menu bar item with
-    ``lazy.open_menu_bar_item(...)``.
+    """Whether a VPN is connected.
+
+    Checked every `update_interval` seconds in a thread of its own. Give it
+    `mouse_callbacks` to open the VPN client, e.g. its menu bar item with
+    `lazy.open_menu_bar_item(...)`.
 
     What counts as connected:
 
-    - a VPN registered with the system (System Settings → VPN: the
-      built-in IKEv2, IPsec and L2TP ones, and apps' Network Extension
-      VPNs) whose state is Connected, as ``scutil --nc list`` shows;
+    - a VPN registered with the system (System Settings > VPN: the built-in
+      IKEv2, IPsec and L2TP ones, and apps' Network Extension VPNs) whose
+      state is Connected, as `scutil --nc list` shows;
     - otherwise a tunnel a client makes itself (OpenVPN, openconnect,
-      wireguard-go, ...): a ``utunN`` interface that is UP, has an IPv4
-      address, and carries IPv4 traffic (the default route, or any
-      network route but its own, for split tunnels). One a client left
-      behind on disconnecting, not UP or without routes, is off.
+      wireguard-go, ...): a `utunN` interface that is UP, has an IPv4
+      address, and carries IPv4 traffic (the default route, or any network
+      route but its own, for split tunnels). One a client left behind on
+      disconnecting, not UP or without routes, is off.
 
-    ``service``: a registered VPN's name (or UUID): only it counts.
-    ``interface``: e.g. ``"utun4"``: only that tunnel counts. (Given
-    both, either.) ``exclude``: interface or service names never to
-    count, e.g. another VPN's that is always up.
+    Limits: it shows on or off only, not a client's own states (connecting,
+    waiting for a login); with several VPNs up it can't tell which is which
+    (pick one with `interface`, `service` or `exclude`); a kill switch made of
+    firewall rules is not seen.
 
-    Limits: it shows on or off only, not a client's own states
-    (connecting, waiting for a login); with several VPNs up it can't tell
-    which is which (pick one with ``interface``, ``service`` or
-    ``exclude``); a kill switch made of firewall rules is not seen."""
+    Args:
+        text: Shown while connected: a `Label` (a string in the widget's
+            `foreground`, a `Text` or a `Picture`). Default: "VPN" in green.
+        disconnected_text: Shown while not connected: a `Label`. None: `text`
+            faded.
+        interface: A tunnel, e.g. `"utun4"`: only it counts.
+        exclude: Interface or service names never to count, e.g. another
+            VPN's that is always up.
+        service: A registered VPN's name or UUID: only it counts. Given both
+            `interface` and `service`, either counts.
+        update_interval: Seconds between checks.
+        **kwargs: The options every widget takes: see `Widget`.
+    """
 
     def __init__(
         self,

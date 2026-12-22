@@ -136,6 +136,41 @@ class _Column:
 
 
 class Columns(Layout):
+    """Windows in columns, split into rows or stacked, as qtile's `Columns`.
+
+    Column widths are in percent of an even share: 100 each.
+
+    Args:
+        margin: The gap around each window: a number, or
+            `[top, right, bottom, left]`.
+        margin_on_single: The gap when there is one window. None: `margin`.
+        split: New columns split into rows; False stacks their windows, one
+            shown at a time (`toggle_split` switches).
+        num_columns: New windows open new columns until there are this many.
+        grow_amount: How much the grow commands change a size, in percent.
+        fair: Put a new window in the column with the fewest.
+        insert_position: Where a new window goes in its column: 0 above the
+            current one, 1 after it.
+        wrap_focus_columns: Focus going past the last column wraps to the
+            first.
+        wrap_focus_rows: The same for the rows of a split column.
+        wrap_focus_stacks: The same for the windows of a stacked column.
+        align: Which side new columns open on: `Columns._left` or
+            `Columns._right`. Ignored with `fair`.
+        initial_ratio: The first column's width over the second's, when there
+            are two.
+        border_width: The focused window's border width in points. 0: none.
+        border_focus: The focused window's border colour, `"#rrggbb"`; a list
+            gives its first colour.
+        border_radius: How round the border's corners are. None: each
+            window's own, as macOS rounds it.
+        border_normal: Accepted so a qtile config loads; not drawn.
+        border_focus_stack: Accepted so a qtile config loads; not drawn.
+        border_normal_stack: Accepted so a qtile config loads; not drawn.
+        single_border_width: Accepted so a qtile config loads; not drawn.
+        border_on_single: Accepted so a qtile config loads; not drawn.
+    """
+
     _left = LEFT
     _right = RIGHT
 
@@ -164,12 +199,6 @@ class Columns(Layout):
         single_border_width: float | None = None,
         border_on_single: bool | None = None,
     ) -> None:
-        """`margin`.
-
-        The gap around each window, a number or `[top, right, bottom, left]`;
-        `margin_on_single`: the gap when there is one window (default:
-        `margin`). Borders: see `Layout`. The rest as in qtile.
-        """
         super().__init__(
             border_width=border_width,
             border_focus=border_focus,

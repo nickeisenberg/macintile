@@ -25,12 +25,15 @@ ERROR = "(Error)"  # the greyed line of a menu whose lines couldn't be made
 
 @dataclass(frozen=True)
 class Item:
-    """A line of the menu.
+    """A line of the menu; picking it runs its action.
 
-    Picking it runs `action`: a function, or a lazy command
-    (`lazy.spawn("...")`). Without an action it is a heading, shown greyed out.
-    `icon`: a picture before its title (`Picture`, `AppIcon`, `FileIcon` or
-    `Symbol`), drawn in the style's `icon_size`.
+    Args:
+        title: What the line says.
+        action: What picking it runs: a function, or a lazy command
+            (`lazy.spawn("...")`). None: a heading, shown greyed out.
+        checked: Show a check mark before it.
+        icon: A picture before its title (`Picture`, `AppIcon`, `FileIcon` or
+            `Symbol`), drawn at the style's `icon_size`.
     """
 
     title: str
@@ -44,7 +47,9 @@ class Item:
 class Slider:
     """A slider from 0 to 1.
 
-    `on_change` gets each value while it is dragged.
+    Args:
+        value: Where it starts.
+        on_change: Called with each value while it is dragged.
     """
 
     value: float
@@ -53,16 +58,21 @@ class Slider:
 
 @dataclass(frozen=True)
 class Separator:
+    """A line between groups of lines."""
+
     pass
 
 
 @dataclass(frozen=True)
 class Submenu:
-    """A line that opens another menu, `entries`, beside it.
+    """A line that opens another menu beside it.
 
-    A list of lines, or a function that returns them, called each time the menu
-    opens (lines that change: recent files, open windows). `icon`: a picture
-    before its title, as an `Item`'s.
+    Args:
+        title: What the line says.
+        entries: The other menu's lines, or a function that returns them,
+            called each time it opens (lines that change: recent files, open
+            windows).
+        icon: A picture before its title, as an `Item`'s.
     """
 
     title: str

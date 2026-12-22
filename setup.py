@@ -15,8 +15,11 @@ HERE = Path(__file__).resolve().parent
 
 
 def _version_module():
-    """``macintile/_version.py`` alone: importing macintile would need its
-    dependencies, which the build does not have."""
+    """Load `macintile/_version.py` alone.
+
+    Importing macintile would need its dependencies, which the build does not
+    have.
+    """
     path = HERE / "src" / "macintile" / "_version.py"
     spec = importlib.util.spec_from_file_location("_macintile_version", path)
     assert spec is not None and spec.loader is not None

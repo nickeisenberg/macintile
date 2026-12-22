@@ -89,12 +89,18 @@ def split(
 
 
 class Layout(ABC):
-    """Every layout takes the focused window's border options.
+    """The base of every layout: the focused window's border.
 
-    `border_width` (0: none), `border_focus` (`"#rrggbb"`; a list gives its
-    first colour) and `border_radius` (None: each window's own, as macOS rounds
-    it; a number: that). It also takes qtile's other border options, so a qtile
-    config loads, but does not draw them.
+    Every layout takes these options. It also takes qtile's other border
+    options (`border_normal`, ...), so a qtile config loads, but does not
+    draw them.
+
+    Args:
+        border_width: The focused window's border width in points. 0: none.
+        border_focus: The focused window's border colour, `"#rrggbb"`; a list
+            gives its first colour.
+        border_radius: How round the border's corners are. None: each
+            window's own, as macOS rounds it.
     """
 
     _options: dict[str, Any]  # as given, for clone()

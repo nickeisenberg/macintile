@@ -85,10 +85,14 @@ class Area(NamedTuple):
 
 @dataclass(frozen=True)
 class Decoration:
-    """What every decoration is; see the module's docstring.
+    """The base of every decoration; see the module's docstring.
 
-    `over`: drawn over the widget's background (a line, an outline), not under
-    it.
+    A subclass sets `over = True` to draw over the widget's background (a
+    line, an outline), not under it.
+
+    Args:
+        group: Neighbouring widgets that have this same decoration (the same
+            object) share one: one pill around all of them.
     """
 
     group: bool = False
@@ -137,10 +141,21 @@ def _inside(r: Rect, radius: float, edge: float) -> Area:
 class Pill(Decoration):
     """A rounded box behind the widget.
 
-    `color`, `radius` (at most half its height: round ends), `margin_x` and
-    `margin_y` (points between it and the widget's edges and the bar's),
-    `border` and `border_width` (none by default). With a transparent bar
-    (`background="#00000000"`), pills float.
+    With a transparent bar (`background="#00000000"`), pills float.
+
+    Example:
+        `widget.Clock(decorations=[Pill(color="#2a2a38")])`
+
+    Args:
+        color: Its colour.
+        radius: How round its corners are; at most half its height, for round
+            ends.
+        margin_x: Points between it and the widget's ends.
+        margin_y: Points between it and the bar's top and bottom.
+        border: The colour of its outline. None: none.
+        border_width: Its outline's width in points.
+        group: Neighbouring widgets that have this same decoration (the same
+            object) share one: one pill around all of them.
     """
 
     color: str = "#2a2a38"
@@ -178,7 +193,14 @@ class Pill(Decoration):
 class Border(Decoration):
     """An outline around the widget.
 
-    `color`, `width`, `radius`, `margin_x`, `margin_y`.
+    Args:
+        color: Its colour.
+        width: Its width in points.
+        radius: How round its corners are.
+        margin_x: Points between it and the widget's ends.
+        margin_y: Points between it and the bar's top and bottom.
+        group: Neighbouring widgets that have this same decoration (the same
+            object) share one: one pill around all of them.
     """
 
     color: str = "#7e98e8"
@@ -212,9 +234,15 @@ SIDES = ("bottom", "top")
 
 @dataclass(frozen=True)
 class Underline(Decoration):
-    """A line under the widget (`position="top"`: over it).
+    """A line under the widget, or over it.
 
-    `color`, `width`, `margin_x` (points in from the widget's ends).
+    Args:
+        color: Its colour.
+        width: Its thickness in points.
+        margin_x: Points in from the widget's ends.
+        position: "bottom" (under the widget) or "top" (over it).
+        group: Neighbouring widgets that have this same decoration (the same
+            object) share one: one pill around all of them.
     """
 
     color: str = "#7e98e8"
@@ -246,11 +274,18 @@ ENDS = ("right", "left")
 
 @dataclass(frozen=True)
 class Powerline(Decoration):
-    """A powerline separator at the widget's `side` ("right" or "left").
+    """A powerline separator at one side of the widget.
 
-    `shape` "arrow", "slant" or "round", `size` points wide (None: half the
-    bar's height), in `color` (None: the widget's background) over its
-    neighbour's background. Give the widgets backgrounds for it to join them.
+    Give the widgets backgrounds for it to join them: it is drawn over the
+    neighbour's background.
+
+    Args:
+        shape: "arrow", "slant" or "round".
+        side: "right" or "left".
+        size: Points wide. None: half the bar's height.
+        color: Its colour. None: the widget's background.
+        group: Neighbouring widgets that have this same decoration (the same
+            object) share one: one pill around all of them.
     """
 
     shape: str = "arrow"

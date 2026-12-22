@@ -26,20 +26,23 @@ def size_option(widget: str, option: str, value: object) -> float | None:
 
 
 class Image(Widget):
-    """A picture, ``size`` points square (None: a bit taller than the
-    widget's ``fontsize``), from one of:
+    """A picture, as qtile's `Image`; with `mouse_callbacks`, a button.
 
-    - ``filename``: an image file (png, icns, pdf, svg, ...), as qtile's
-      ``Image``; ``~`` is expanded, a relative path is from the config's
-      folder
-    - ``app``: an app's own colour icon, by its name ("Safari"), bundle
-      id ("com.apple.Safari") or path ("/Applications/Safari.app")
-    - ``symbol``: an SF Symbol by name ("wifi"), in the widget's
-      ``foreground``
+    Exactly one of `filename`, `app` and `symbol` is given.
 
-    Give it ``mouse_callbacks`` to make it a button, e.g. a launcher:
-    ``Image(app="Safari", mouse_callbacks={"Button1":
-    lazy.spawn("open -a Safari")})``."""
+    Example:
+        A launcher: `Image(app="Safari", mouse_callbacks={"Button1":
+        lazy.spawn("open -a Safari")})`
+
+    Args:
+        filename: An image file: png, icns, pdf, svg, ... `~` is expanded; a
+            relative path is from the config's folder.
+        app: An app's own colour icon, by its name ("Safari"), bundle id
+            ("com.apple.Safari") or path ("/Applications/Safari.app").
+        symbol: An SF Symbol by name ("wifi"), in the widget's `foreground`.
+        size: Points square. None: a bit taller than the widget's `fontsize`.
+        **kwargs: The options every widget takes: see `Widget`.
+    """
 
     def __init__(
         self,

@@ -18,24 +18,29 @@ from macintile.widget.base import (
 
 
 class Menu(Widget):
-    """A button that opens a menu under it.
+    """A button that opens a menu of your own under it.
 
-    `text`: what the button shows, a `Label` (a string, a `Text` or a
-    `Picture`) or a list of them, `[Picture("flag.png"), " Start"]`. `entries`:
-    the menu's lines (`macintile.popup`): `Item`, `Submenu`, `Separator`, or
-    ready-made lines made as it opens (`AppleMenu()`, ...); or a function
-    returning them. An item's action may be a lazy command.
+    It opens in the widget's `popup` style; None is the standard macOS menu.
 
-    ```python
-    widget.Menu(" Start", entries=[
-        Submenu("Programs", Applications("/Applications")),
-        Item("Terminal", lazy.spawn("open -a Terminal")),
-        Separator(),
-        Item("Lock Screen", lazy.spawn("pmset displaysleepnow")),
-    ])
-    ```
+    Example:
+        ```python
+        widget.Menu(" Start", entries=[
+            Submenu("Programs", Applications("/Applications")),
+            Item("Terminal", lazy.spawn("open -a Terminal")),
+            Separator(),
+            Item("Lock Screen", lazy.spawn("pmset displaysleepnow")),
+        ])
+        ```
 
-    It opens in the `popup` style (None: the standard macOS menu).
+    Args:
+        text: What the button shows: a `Label` (a string, a `Text` or a
+            `Picture`) or a list of them, e.g.
+            `[Picture("flag.png"), " Start"]`.
+        entries: The menu's lines, from `macintile.popup`: `Item`, `Submenu`,
+            `Separator`, or ready-made lines made as it opens (`AppleMenu()`,
+            ...); or a function returning them. An item's action may be a
+            lazy command.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     def __init__(

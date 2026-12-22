@@ -35,16 +35,18 @@ class AppMenu(Widget):
     """The menus of the app in front, as the macOS menu bar shows them.
 
     The app's name (bold), then File, Edit, View, ... The Apple menu is left
-    out (that is `AppleLogo`). Clicking a title opens its menu under it, in the
-    widget's `popup` style; picking an item does what it does in the app.
+    out (that is `AppleLogo`). Clicking a title opens its menu under it, in
+    the widget's `popup` style; picking an item does what it does in the app.
 
-    `show_app_name`: False leaves the app's own menu (its name) out.
-    `spacing`: room around each title, in points.
-
-    Any app works: every app publishes its menu bar the same way. On an
-    empty group macintile itself is in front, and it shows nothing (the
-    last app's menus would act on windows hidden in another group); with
+    Any app works: every app publishes its menu bar the same way. On an empty
+    group macintile itself is in front, and it shows nothing (the last app's
+    menus would act on windows hidden in another group); with
     `click_desktop_on_empty_group` in the config, it shows Finder's.
+
+    Args:
+        show_app_name: Show the app's own menu, its name. False leaves it out.
+        spacing: Room around each title, in points.
+        **kwargs: The options every widget takes: see `Widget`.
     """
 
     anchor_piece = True
