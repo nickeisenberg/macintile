@@ -71,8 +71,8 @@ CURSORS = ("block", "arrow", "underline")
 class GridMetrics:
     """A grid layout's `Layout.data`.
 
-    The cell size, the grid's size in cells, and where the content starts
-    (after border and padding).
+    The cell size, the grid's size in cells, where the content starts (after
+    border and padding), and the points left free over and under the grid.
     """
 
     cell_w: float
@@ -80,6 +80,7 @@ class GridMetrics:
     cols: int
     lines: int
     inset: int  # cells of border and padding on each side
+    margin: float = 0.0  # points over the first line, and under the last
 
 
 class Grid:
@@ -126,7 +127,7 @@ class Grid:
             if ch != " ":
                 self.canvas.text(
                     at * m.cell_w,
-                    line * m.cell_h,
+                    m.margin + line * m.cell_h,
                     ch,
                     color,
                     self.font,
@@ -137,12 +138,22 @@ class Grid:
     def fill(self, line: int, col: int, w: int, h: int, color: RGBA) -> None:
         m = self.m
         self.canvas.rect(
-            col * m.cell_w, line * m.cell_h, w * m.cell_w, h * m.cell_h, color
+            col * m.cell_w,
+            m.margin + line * m.cell_h,
+            w * m.cell_w,
+            h * m.cell_h,
+            color,
         )
+
+    def background(self, color: RGBA) -> None:
+        """Fill the whole popup, with the margin over and under the grid."""
+        m = self.m
+        height = m.lines * m.cell_h + 2 * m.margin
+        self.canvas.rect(0, 0, m.cols * m.cell_w, height, color)
 
     def underline(self, line: int, col: int, w: int, color: RGBA) -> None:
         m = self.m
-        y = (line + 1) * m.cell_h - 1
+        y = m.margin + (line + 1) * m.cell_h - 1
         self.canvas.line(col * m.cell_w, y, (col + w) * m.cell_w, y, color)
 
     def box(
@@ -159,7 +170,12 @@ class Grid:
     def rect(self, line: int, col: int, w: int) -> Rect:
         """A run of `w` cells on a line, in points."""
         m = self.m
-        return Rect(col * m.cell_w, line * m.cell_h, w * m.cell_w, m.cell_h)
+        return Rect(
+            col * m.cell_w,
+            m.margin + line * m.cell_h,
+            w * m.cell_w,
+            m.cell_h,
+        )
 
 
 @dataclass(frozen=True)
@@ -189,6 +205,13 @@ class GridStyle(DrawnStyle):
     def border_cells(self) -> int:
         """Cells of border on each side (0 or 1)."""
         return 0
+
+    def margin(self, cell_h: float) -> float:
+        """Points left free over the first line, and under the last.
+
+        A style that has any fills it with `Grid.background`.
+        """
+        return 0.0
 
     def entry_width(self, entry: Entry, entries: Sequence[Entry]) -> int:
         """Cells an entry's content takes."""
@@ -269,22 +292,24 @@ class GridStyle(DrawnStyle):
         cols = content + 2 * inset
         border = self.border_cells()
         lines = len(entries) + 2 * border
-        metrics = GridMetrics(cell_w, cell_h, cols, lines, inset)
+        margin = self.margin(cell_h)
+        metrics = GridMetrics(cell_w, cell_h, cols, lines, inset, margin)
         rows = []
         for i, entry in enumerate(entries):
-            line = border + i
+            y = margin + (border + i) * cell_h
             run = Rect(
                 border * cell_w,
-                line * cell_h,
+                y,
                 (cols - 2 * border) * cell_w,
                 cell_h,
             )
             track = None
             if isinstance(entry, Slider):
                 start, w = self.slider_track(inset, content, entries)
-                track = Rect(start * cell_w, line * cell_h, w * cell_w, cell_h)
+                track = Rect(start * cell_w, y, w * cell_w, cell_h)
             rows.append(Row(i, run, track))
-        return Layout(cols * cell_w, lines * cell_h, tuple(rows), metrics)
+        height = lines * cell_h + 2 * margin
+        return Layout(cols * cell_w, height, tuple(rows), metrics)
 
     def draw(
         self,
@@ -401,6 +426,12 @@ class TerminalStyle(GridStyle):
     def border_cells(self) -> int:
         return 0 if self.border_style == "none" else 1
 
+    def margin(self, cell_h: float) -> float:
+        # with no border's line there, the text would touch the bar
+        if self.border_cells() or not self.padding:
+            return 0.0
+        return float(round(cell_h / 2))
+
     def _lead(self, entries: Sequence[Entry]) -> int:
         """Cells before an entry's text: the cursor's, the check mark's."""
         arrow = 2 if self.cursor == "arrow" else 0
@@ -429,7 +460,7 @@ class TerminalStyle(GridStyle):
     # -- drawing --------------------------------------------------------------
 
     def draw_frame(self, grid: Grid) -> None:
-        grid.fill(0, 0, grid.cols, grid.lines, self.colour("background"))
+        grid.background(self.colour("background"))
         if self.border_style != "none":
             grid.box(
                 0,

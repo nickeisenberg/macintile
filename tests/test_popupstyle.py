@@ -261,6 +261,19 @@ def test_flat_style_has_no_border():
     assert canvas.lines(style, layout) == ["One", "───", "Two"]
 
 
+def test_a_popup_without_a_border_has_room_over_and_under_its_lines():
+    style = FlatStyle()
+    entries = [Item("One", lambda: None), Item("Two", lambda: None)]
+    layout = style.layout(entries, measure)
+    assert layout.h == 8 + 2 * 16 + 8  # half a line each
+    assert [r.rect.y for r in layout.rows] == [8, 24]
+    canvas = Recorder()
+    style.draw(canvas, entries, layout, State(selected=0))
+    fills = [c[1:5] for c in canvas.calls if c[0] == "rect"]
+    # the background over all of it; the selected line on its row
+    assert fills == [(0, 0, layout.w, layout.h), (0, 8, 40, 16)]
+
+
 def test_rows_cover_each_line_and_the_slider_track():
     style = TerminalStyle(slider_width=4)
     layout = style.layout(menu(), measure)
