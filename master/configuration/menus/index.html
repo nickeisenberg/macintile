@@ -818,6 +818,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Your own menus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-menu-from-a-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A menu from a key
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -979,6 +996,17 @@
     <span class="md-ellipsis">
       
         Windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.popup.Keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys
       
     </span>
   </a>
@@ -1195,6 +1223,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Your own menus">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-menu-from-a-key" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A menu from a key
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1363,6 +1408,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#macintile.popup.Keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keys
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#macintile.popup.AppleMenu" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1508,10 +1564,33 @@ style. Its lines come from <code>macintile.popup</code>:</p>
 </code></pre></div>
 <p>Where a list of lines goes, a function returning them may go instead: it
 is called each time its menu opens, so the lines are up to date.
-<code>Applications</code>, <code>Folder</code>, <code>RecentItems</code>, <code>RecentFiles</code>, <code>Windows</code> and
-<code>AppleMenu</code> are ready-made ones. Each of their lines gets the icon Finder
+<code>Applications</code>, <code>Folder</code>, <code>RecentItems</code>, <code>RecentFiles</code>, <code>Windows</code>, <code>Keys</code>
+and <code>AppleMenu</code> are ready-made ones. Each of their lines gets the icon Finder
 shows for it; <code>icon=</code> changes them. A list that can't be read shows a
 greyed "(Error)" line, and the error is logged; an empty one, "(Empty)".</p>
+<h3 id="a-menu-from-a-key">A menu from a key<a class="headerlink" href="#a-menu-from-a-key" title="Permanent link">&para;</a></h3>
+<p>A menu can open from a key too: <code>lazy.show_popup(entries, style)</code>. It
+opens at the pointer, or where <code>at</code> says, on the display in use, and the
+same key closes it:</p>
+<div class="highlight"><pre><span></span><code><span class="n">lazy</span><span class="o">.</span><span class="n">show_popup</span><span class="p">(</span><span class="n">Windows</span><span class="p">(),</span> <span class="n">POPUP</span><span class="p">)</span>  <span class="c1"># at the pointer</span>
+<span class="n">lazy</span><span class="o">.</span><span class="n">show_popup</span><span class="p">(</span><span class="n">Windows</span><span class="p">(),</span> <span class="n">POPUP</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="s2">"center"</span><span class="p">)</span>  <span class="c1"># in the middle</span>
+<span class="n">lazy</span><span class="o">.</span><span class="n">show_popup</span><span class="p">(</span><span class="n">Windows</span><span class="p">(),</span> <span class="n">POPUP</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="s2">"top_right"</span><span class="p">)</span>  <span class="c1"># in a corner</span>
+<span class="n">lazy</span><span class="o">.</span><span class="n">show_popup</span><span class="p">(</span><span class="n">Windows</span><span class="p">(),</span> <span class="n">POPUP</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">100</span><span class="p">))</span>  <span class="c1"># from the top left</span>
+</code></pre></div>
+<p>The corners are <code>"top_left"</code>, <code>"top_right"</code>, <code>"bot_left"</code> and
+<code>"bot_right"</code>, clear of the bar and 10 points from the edges; <code>margin=20</code>
+leaves more.</p>
+<p><code>Keys()</code> lists your hotkeys with their <code>desc</code>; picking one presses it. In
+the default config <code>alt+/</code> opens it:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">macintile.popup</span><span class="w"> </span><span class="kn">import</span> <span class="n">Keys</span>
+
+<span class="n">Key</span><span class="p">(</span>
+    <span class="p">[</span><span class="n">mod</span><span class="p">],</span>
+    <span class="s2">"slash"</span><span class="p">,</span>
+    <span class="n">lazy</span><span class="o">.</span><span class="n">show_popup</span><span class="p">(</span><span class="n">Keys</span><span class="p">(),</span> <span class="n">POPUP</span><span class="p">,</span> <span class="n">at</span><span class="o">=</span><span class="s2">"center"</span><span class="p">),</span>
+    <span class="n">desc</span><span class="o">=</span><span class="s2">"Show the keys"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
 <h2 id="reference-popup-styles">Reference: popup styles<a class="headerlink" href="#reference-popup-styles" title="Permanent link">&para;</a></h2>
 
 
@@ -2405,7 +2484,7 @@ or not they have an icon, and grow to fit it.</p>
   </span>
 
 <a href="#macintile.popup.Item" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Item</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">checked</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Item</span><span class="p">(</span><span class="n">title</span><span class="p">,</span> <span class="n">action</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">checked</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shortcut</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -2490,6 +2569,23 @@ or not they have an icon, and grow to fit it.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>shortcut</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The hotkey that does the same, shown at the right:
+"⌥⇧H". Only shown: a <code>Key</code> in the config makes it work.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;&#39;</code>
             </td>
           </tr>
       </tbody>
@@ -3160,6 +3256,33 @@ name.</p>
       </tbody>
     </table>
 
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="macintile.popup.Keys" class="doc doc-heading">
+            <span class="doc doc-object-name doc-function-name">Keys</span>
+
+
+<a href="#macintile.popup.Keys" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Keys</span><span class="p">()</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Your hotkeys, by what they do (their <code>desc</code>); picking one presses it.</p>
+<p>Those that differ only in their last word (<code>Go to group 1</code>, <code>Go to group
+2</code>, ...) are together in a submenu, when there are more than four.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>Key([mod], "slash", lazy.show_popup(Keys()), desc="Show the keys")</code></p>
+</details>
 
     </div>
 
