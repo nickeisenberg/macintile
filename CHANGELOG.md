@@ -1,4 +1,6 @@
 macintile master branch:
+
+macintile 0.10.0, released 2026-12-22:
     * features
       - `Keys()` in `macintile.popup`: a menu of your hotkeys, each with what
         it does (its `desc`); picking one presses it. `alt+/` opens it in the
