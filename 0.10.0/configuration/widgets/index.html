@@ -1,0 +1,5279 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="A qtile-inspired tiling window manager for macOS, configured in Python.">
+      
+      
+      
+        <link rel="canonical" href="https://nickeisenberg.github.io/macintile/0.10.0/configuration/widgets/">
+      
+      
+        <link rel="prev" href="../bar/">
+      
+      
+        <link rel="next" href="../menus/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Widgets - macintile</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#widgets" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="macintile" class="md-header__button md-logo" aria-label="macintile" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            macintile
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Widgets
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/nickeisenberg/macintile" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nickeisenberg/macintile
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="macintile" class="md-nav__button md-logo" aria-label="macintile" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    macintile
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/nickeisenberg/macintile" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    nickeisenberg/macintile
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_1" id="__nav_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is macintile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/install/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/first-run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Permissions and first run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Starting at login
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/macos-settings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    macOS settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../keys/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keys and commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groups/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Groups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../layouts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layouts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../screens/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Screens
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The bar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Widgets
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Widgets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#options-every-widget-takes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options every widget takes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#labels-text-and-pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Labels: text and pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#icons-by-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icons by level
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#buttons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buttons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Widget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Widget
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppleLogo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppleLogo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppMenu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppMenu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppName
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Battery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Battery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.ControlCenter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ControlCenter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.CurrentLayout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CurrentLayout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.GenPollText" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GenPollText
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.GroupBox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GroupBox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Sep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sep
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Spacer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spacer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.TextBox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TextBox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Volume
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.VPN" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VPN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.WindowName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WindowName
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Wlan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wlan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#labels-and-pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Labels and pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Label" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Label
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Picture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Picture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppIcon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.FileIcon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FileIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Symbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Symbol
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../menus/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Menus and popups
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decorations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decorations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Example configs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#options-every-widget-takes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options every widget takes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#labels-text-and-pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Labels: text and pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#icons-by-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Icons by level
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#buttons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Buttons
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Widget" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Widget
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppleLogo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppleLogo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppMenu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppMenu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppName
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Battery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Battery
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Clock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.ControlCenter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ControlCenter
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.CurrentLayout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CurrentLayout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.GenPollText" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GenPollText
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.GroupBox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GroupBox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Image
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Menu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Menu
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Sep" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sep
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Spacer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Spacer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.TextBox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TextBox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Volume" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Volume
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.VPN" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VPN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.WindowName" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WindowName
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Wlan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wlan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#labels-and-pictures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Labels and pictures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Label" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Label
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Text
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Picture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Picture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.AppIcon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AppIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.FileIcon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FileIcon
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#macintile.widget.Symbol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Symbol
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="widgets">Widgets<a class="headerlink" href="#widgets" title="Permanent link">&para;</a></h1>
+<p>A widget is one thing in a <a href="../bar/">bar</a>: the groups, the clock, the
+battery. <code>from macintile import widget</code>, then list them in the bar:
+<code>bar.Bar([widget.GroupBox(), widget.Spacer(), widget.Clock()], 24)</code>.</p>
+<h2 id="options-every-widget-takes">Options every widget takes<a class="headerlink" href="#options-every-widget-takes" title="Permanent link">&para;</a></h2>
+<p>Every widget takes <code>font</code>, <code>fontsize</code>, <code>foreground</code>, <code>background</code>,
+<code>padding</code>, <code>popup</code>, <code>decorations</code> and <code>mouse_callbacks</code> (see
+<a href="#macintile.widget.Widget"><code>Widget</code></a> below). <code>widget_defaults</code> in the
+config sets them for every widget; a widget's own option wins:</p>
+<div class="highlight"><pre><span></span><code><span class="n">widget_defaults</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">font</span><span class="o">=</span><span class="s2">"Menlo"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">13</span><span class="p">,</span> <span class="n">foreground</span><span class="o">=</span><span class="s2">"#c8c8d0"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="labels-text-and-pictures">Labels: text and pictures<a class="headerlink" href="#labels-text-and-pictures" title="Permanent link">&para;</a></h2>
+<p>Wherever a widget shows something (<code>Battery</code>'s <code>*_char</code> and <code>icons</code>,
+<code>Volume</code>'s <code>mute_message</code>, <code>VPN</code>'s <code>text</code>, a <code>TextBox</code>, ...), it takes a
+<code>Label</code>: a string, a <code>Text</code> (text in its own colours) or a picture. A
+widget's <code>format</code> says what is shown and in what order; each field shows
+its own option, text or picture, right where the field is:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">macintile.widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">Picture</span><span class="p">,</span> <span class="n">Text</span>
+
+<span class="n">plug</span> <span class="o">=</span> <span class="n">Picture</span><span class="p">(</span><span class="s2">"~/icons/plug.png"</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">battery</span> <span class="o">=</span> <span class="n">Picture</span><span class="p">(</span><span class="s2">"~/icons/battery.png"</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">Battery</span><span class="p">(</span>  <span class="c1"># the plug on power, the battery off it</span>
+    <span class="nb">format</span><span class="o">=</span><span class="s2">"</span><span class="si">{char}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="n">charge_char</span><span class="o">=</span><span class="n">plug</span><span class="p">,</span>
+    <span class="n">full_char</span><span class="o">=</span><span class="n">plug</span><span class="p">,</span>
+    <span class="n">not_charging_char</span><span class="o">=</span><span class="n">plug</span><span class="p">,</span>
+    <span class="n">discharge_char</span><span class="o">=</span><span class="n">battery</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">Volume</span><span class="p">(</span>
+    <span class="nb">format</span><span class="o">=</span><span class="s2">"</span><span class="si">{icon}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="n">icons</span><span class="o">=</span><span class="p">[</span><span class="n">Picture</span><span class="p">(</span><span class="s2">"~/icons/speaker.png"</span><span class="p">)],</span>
+    <span class="n">mute_message</span><span class="o">=</span><span class="n">Picture</span><span class="p">(</span><span class="s2">"~/icons/speaker-muted.png"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">VPN</span><span class="p">(</span>
+    <span class="n">text</span><span class="o">=</span><span class="n">Text</span><span class="p">(</span><span class="s2">"VPN"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#7ec27e"</span><span class="p">),</span>
+    <span class="n">disconnected_text</span><span class="o">=</span><span class="n">Text</span><span class="p">(</span><span class="s2">"VPN"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#c25670"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">AppleLogo</span><span class="p">([</span><span class="n">Picture</span><span class="p">(</span><span class="s2">"~/icons/flag.png"</span><span class="p">),</span> <span class="s2">" Start"</span><span class="p">])</span>
+</code></pre></div>
+<p>The pictures are <code>Picture</code> (an image file), <code>AppIcon("Safari")</code> (an app's
+icon), <code>FileIcon("~/notes.txt")</code> (the icon Finder shows for a file) and
+<code>Symbol("wifi")</code> (an SF Symbol). A config reload reads changed pictures
+again. A field that may hold a <code>Text</code> or a picture takes no format spec
+(<code>{char:&gt;3}</code>), and fails the config if given one. An empty string shows
+nothing.</p>
+<h2 id="icons-by-level">Icons by level<a class="headerlink" href="#icons-by-level" title="Permanent link">&para;</a></h2>
+<p><code>Wlan</code>, <code>Volume</code> and <code>Battery</code> take <code>icons</code>, a list of <code>Label</code>s lowest
+level first, for <code>{icon}</code>: 0..100% is cut into as many equal slices as
+there are icons (4 icons: below 25%, below 50%, below 75%, the rest), or
+where <code>thresholds</code> says each but the first starts, one fewer than
+<code>icons</code> (<code>icons=[low, ok], thresholds=[0.1]</code>: <code>low</code> below 10%). Off,
+disconnected and muted keep their own messages, charging its <code>{char}</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="n">widget</span><span class="o">.</span><span class="n">Battery</span><span class="p">(</span>
+    <span class="nb">format</span><span class="o">=</span><span class="s2">"</span><span class="si">{icon}</span><span class="s2">"</span><span class="p">,</span> <span class="n">icons</span><span class="o">=</span><span class="p">[</span><span class="s2">"</span><span class="se">\uf244</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\uf243</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\uf242</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\uf241</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"</span><span class="se">\uf240</span><span class="s2">"</span><span class="p">]</span>
+<span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">Volume</span><span class="p">(</span>
+    <span class="nb">format</span><span class="o">=</span><span class="s2">"</span><span class="si">{icon}</span><span class="s2"> </span><span class="si">{percent:2.0%}</span><span class="s2">"</span><span class="p">,</span> <span class="n">icons</span><span class="o">=</span><span class="p">[</span><span class="s2">"🔈"</span><span class="p">,</span> <span class="s2">"🔉"</span><span class="p">,</span> <span class="s2">"🔊"</span><span class="p">],</span> <span class="n">mute_message</span><span class="o">=</span><span class="s2">"🔇"</span>
+<span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">Battery</span><span class="p">(</span>  <span class="c1"># a red warning below 10%, a picture above</span>
+    <span class="nb">format</span><span class="o">=</span><span class="s2">"</span><span class="si">{icon}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="n">icons</span><span class="o">=</span><span class="p">[</span><span class="n">Text</span><span class="p">(</span><span class="s2">"low"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#ff0000"</span><span class="p">),</span> <span class="n">Picture</span><span class="p">(</span><span class="s2">"~/icons/battery.png"</span><span class="p">)],</span>
+    <span class="n">thresholds</span><span class="o">=</span><span class="p">[</span><span class="mf">0.1</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="your-own-status">Your own status<a class="headerlink" href="#your-own-status" title="Permanent link">&para;</a></h2>
+<p><code>GenPollText</code> shows what a function of yours returns, in colour with
+<code>Text</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">macintile.widget</span><span class="w"> </span><span class="kn">import</span> <span class="n">Text</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">tunnel</span><span class="p">():</span>
+    <span class="n">up</span> <span class="o">=</span> <span class="n">my_check</span><span class="p">()</span>  <span class="c1"># anything: a command's output, a file, ...</span>
+    <span class="k">return</span> <span class="n">Text</span><span class="p">(</span><span class="s2">"tunnel"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#7ec27e"</span> <span class="k">if</span> <span class="n">up</span> <span class="k">else</span> <span class="s2">"#c25670"</span><span class="p">)</span>
+
+
+<span class="n">widget</span><span class="o">.</span><span class="n">GenPollText</span><span class="p">(</span><span class="n">tunnel</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+</code></pre></div>
+<p>For a VPN, <code>VPN</code> does that check for you, and a click can open the VPN
+client's menu bar item:</p>
+<div class="highlight"><pre><span></span><code><span class="n">widget</span><span class="o">.</span><span class="n">VPN</span><span class="p">(</span><span class="n">mouse_callbacks</span><span class="o">=</span><span class="p">{</span><span class="s2">"Button1"</span><span class="p">:</span> <span class="n">lazy</span><span class="o">.</span><span class="n">open_menu_bar_item</span><span class="p">(</span><span class="s2">"SomeVPN"</span><span class="p">)})</span>
+</code></pre></div>
+<h2 id="buttons">Buttons<a class="headerlink" href="#buttons" title="Permanent link">&para;</a></h2>
+<p><code>Image</code> draws a picture; with <code>mouse_callbacks</code> it is a button, e.g. a
+quick-launch bar:</p>
+<div class="highlight"><pre><span></span><code><span class="n">widget</span><span class="o">.</span><span class="n">Image</span><span class="p">(</span>
+    <span class="n">app</span><span class="o">=</span><span class="s2">"Safari"</span><span class="p">,</span>
+    <span class="n">size</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span>
+    <span class="n">mouse_callbacks</span><span class="o">=</span><span class="p">{</span><span class="s2">"Button1"</span><span class="p">:</span> <span class="n">lazy</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span><span class="s2">"open -a Safari"</span><span class="p">)},</span>
+<span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">Image</span><span class="p">(</span><span class="s2">"~/.config/macintile/assets/start.png"</span><span class="p">)</span>
+<span class="n">widget</span><span class="o">.</span><span class="n">Image</span><span class="p">(</span><span class="n">symbol</span><span class="o">=</span><span class="s2">"wifi"</span><span class="p">,</span> <span class="n">foreground</span><span class="o">=</span><span class="s2">"#5a6fbf"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="reference">Reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Widget" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Widget</span>
+
+
+<a href="#macintile.widget.Widget" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Widget</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">font</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">foreground</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">popup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">decorations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mouse_callbacks</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The base of every widget: the options they all take.</p>
+<p>Options left unset come from the config's <code>widget_defaults</code>, then from
+these defaults.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>font</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A font name, e.g. "Menlo". None: the system font.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>fontsize</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points. Default 13.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>foreground</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The text colour. Default "#ffffff".</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>background</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The widget's background colour. None: the bar's.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>padding</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points left and right of the widget's text. Default 6.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>popup</code>
+            </td>
+            <td>
+                  <code><span title="macintile.popupstyle.PopupStyle">PopupStyle</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How the widget's popup menu looks: a style from
+<code>macintile.popupstyle</code>, e.g. <code>TerminalStyle(...)</code>. None: the
+standard macOS menu.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>decorations</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="macintile.decoration.Decoration">Decoration</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What is drawn behind it, from <code>macintile.decoration</code>,
+e.g. <code>[Pill(...)]</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>mouse_callbacks</code>
+            </td>
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="macintile.widget.base.Callback">Callback</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What a click runs, in place of the widget's own,
+e.g. <code>{"Button1": lazy.spawn("...")}</code>. Button1 is the left
+button, Button2 the middle, Button3 the right.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.AppleLogo" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">AppleLogo</span>
+
+
+<a href="#macintile.widget.AppleLogo" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppleLogo</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">'</span><span class="se">\uf8ff</span><span class="s1">'</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The Apple logo; a click opens the Apple menu under it.</p>
+<p>The Apple menu (About This Mac, System Settings, Sleep, ...) is a <code>Menu</code>
+of <code>AppleMenu()</code>, as the logo in the menu bar opens. When it can't be
+read, the click opens the real one.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a> | <span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows: a <code>Label</code> (a string, a <code>Text</code> or a <code>Picture</code>) or
+a list of them, e.g. a Start button,
+<code>[Picture("flag.png"), " Start"]</code>: one widget, so its menu opens
+under the whole of it. Default U+F8FF, the logo in Apple's fonts.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;\uf8ff&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.AppMenu" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">AppMenu</span>
+
+
+<a href="#macintile.widget.AppMenu" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppMenu</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The menus of the app in front, as the macOS menu bar shows them.</p>
+<p>File, Edit, View, ... The Apple menu is left out (that is <code>AppleLogo</code>),
+and the app's own, its name (that is <code>AppName</code>). Clicking a title opens
+its menu under it, in the widget's <code>popup</code> style; picking an item does
+what it does in the app.</p>
+<p>Any app works: every app publishes its menu bar the same way. On an empty
+group macintile itself is in front, and it shows nothing (the last app's
+menus would act on windows hidden in another group); with
+<code>click_desktop_on_empty_group</code> in the config, it shows Finder's.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>spacing</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Room around each title, in points.</p>
+              </div>
+            </td>
+            <td>
+                  <code>7</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.AppName" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">AppName</span>
+
+
+<a href="#macintile.widget.AppName" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppName</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">bold</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The name of the app in front, as the macOS menu bar shows it.</p>
+<p>A click opens the app's own menu (About, Settings, Hide, Quit, ...) under
+it, in the widget's <code>popup</code> style. <code>AppMenu</code> shows the app's other menus:
+put the two side by side for the macOS menu bar, or apart (Mac OS 9 kept
+the app's name at the right).</p>
+<p>On an empty group macintile itself is in front, and it shows nothing (the
+last app's menu would act on windows hidden in another group); with
+<code>click_desktop_on_empty_group</code> in the config, it shows Finder's.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>AppName(bold=False, icon={"Finder": Picture("finder.png")})</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>bold</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>In the bold version of the widget's font, as macOS shows it.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>icon</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span> | <span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <a class="autorefs autorefs-internal" title="Picture (macintile.widget.base.Picture)" href="#macintile.widget.Picture">Picture</a>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An icon before the name. None or False: none. True: the app's
+own. A table, <code>{"Finder": Picture(...), ...}</code>: by the app's name
+(its .app's, without <code>.app</code>), a picture in place of its own; an
+app not in it shows its own.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Battery" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Battery</span>
+
+
+<a href="#macintile.widget.Battery" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Battery</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s1">'</span><span class="si">{char}</span><span class="s1"> </span><span class="si">{percent:2.0%}</span><span class="s1">'</span><span class="p">,</span> <span class="n">charge_char</span><span class="o">=</span><span class="s1">'^'</span><span class="p">,</span> <span class="n">discharge_char</span><span class="o">=</span><span class="s1">'V'</span><span class="p">,</span> <span class="n">full_char</span><span class="o">=</span><span class="s1">'='</span><span class="p">,</span> <span class="n">not_charging_char</span><span class="o">=</span><span class="s1">'*'</span><span class="p">,</span> <span class="n">icons</span><span class="o">=</span><span class="p">(),</span> <span class="n">thresholds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The battery's charge and state.</p>
+<p>Shows nothing on a Mac without a battery. A click opens a menu under it:
+the charge, the power source, the time left, and the Battery settings.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>format</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows. Its fields:</p>
+<ul>
+<li><code>{char}</code>: what the battery is doing, one of the four <code>*_char</code>
+  options.</li>
+<li><code>{icon}</code>: how full it is: the one of <code>icons</code> for the charge;
+  "" without <code>icons</code>.</li>
+<li><code>{percent}</code>: the charge as 0..1; <code>{percent:2.0%}</code> shows "80%".</li>
+<li><code>{hour}</code>, <code>{min}</code>: the time to empty, or to full while
+  charging; 0:00 when macOS doesn't know yet.</li>
+</ul>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;{char} {percent:2.0%}&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>charge_char</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{char}</code> while charging.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;^&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>discharge_char</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{char}</code> on battery.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;V&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>full_char</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{char}</code> when full, on power.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;=&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>not_charging_char</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{char}</code> on power but not charging (held, e.g. at
+80%).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;*&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>icons</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{icon}</code> by the charge, lowest first. Each <code>*_char</code> and each of
+<code>icons</code> is a <code>Label</code>: a string, a <code>Text</code> or a <code>Picture</code>, drawn
+where its field is.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>thresholds</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where each of <code>icons</code> but the first starts, 0..1: <code>[0.1]</code>
+with two icons shows the first below 10%. None: equal slices.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>update_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between updates.</p>
+              </div>
+            </td>
+            <td>
+                  <code>30.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Clock" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Clock</span>
+
+
+<a href="#macintile.widget.Clock" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Clock</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s1">'%H:%M'</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The time.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>format</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How it is written, as <code>strftime</code> writes it: <code>"%H:%M"</code>, or
+<code>"%a %d %b %H:%M"</code> for the date too.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;%H:%M&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>update_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between updates.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.ControlCenter" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">ControlCenter</span>
+
+
+<a href="#macintile.widget.ControlCenter" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">ControlCenter</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">'☰'</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A system menu.</p>
+<p>A click opens a menu under it of System Settings pages: Wi-Fi, Bluetooth,
+Sound, Displays, Focus, Battery, Control Center.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a> | <span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows: a <code>Label</code> (a string, a <code>Text</code> or a <code>Picture</code>) or
+a list of them.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;☰&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.CurrentLayout" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">CurrentLayout</span>
+
+
+<a href="#macintile.widget.CurrentLayout" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">CurrentLayout</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'</span><span class="si">{}</span><span class="s1">'</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The name of the layout of the group on this bar's screen.</p>
+<p>A left click switches to the next layout, a right click to the previous
+one.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>fmt</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows: <code>"{}"</code> is the name, as in qtile.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;{}&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.GenPollText" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">GenPollText</span>
+
+
+<a href="#macintile.widget.GenPollText" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">GenPollText</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>What a function of yours returns, called every <code>update_interval</code>.</p>
+<p><code>func</code> runs in a thread of its own, so a slow one (a command, a network
+call) does not hold macintile up; while it runs, the bar keeps showing the
+last result. An error shows "!" (and is logged).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>func</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[], <span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Takes nothing and returns what to show: a string, a <code>Text</code> (for
+colours: <code>Text("online", color="#7ec27e")</code>), a <code>Picture</code>, a list
+of them, or None to show nothing.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>update_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between calls.</p>
+              </div>
+            </td>
+            <td>
+                  <code>5.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.GroupBox" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">GroupBox</span>
+
+
+<a href="#macintile.widget.GroupBox" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">GroupBox</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">active</span><span class="o">=</span><span class="s1">'#ffffff'</span><span class="p">,</span> <span class="n">inactive</span><span class="o">=</span><span class="s1">'#666666'</span><span class="p">,</span> <span class="n">this_current_screen_border</span><span class="o">=</span><span class="s1">'#215578'</span><span class="p">,</span> <span class="n">this_screen_border</span><span class="o">=</span><span class="s1">'#215578'</span><span class="p">,</span> <span class="n">other_screen_border</span><span class="o">=</span><span class="s1">'#404040'</span><span class="p">,</span> <span class="n">highlight_method</span><span class="o">=</span><span class="s1">'block'</span><span class="p">,</span> <span class="n">block_highlight_text_color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">visible_groups</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">hide_unused</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Each group's label; clicking one shows that group.</p>
+<p>A clicked group shows on its own screen, else on this bar's.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>active</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The colour of groups with windows.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;#ffffff&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>inactive</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The colour of empty groups.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;#666666&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>this_current_screen_border</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The highlight of the group shown on this
+bar's screen, while that screen has focus.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;#215578&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>this_screen_border</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The same while the screen doesn't have focus.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;#215578&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>other_screen_border</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The highlight of a group shown on another screen.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;#404040&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>highlight_method</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"text"</code> colours the label, <code>"block"</code> fills behind
+it.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;block&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>block_highlight_text_color</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With <code>"block"</code>, the colour of the
+highlighted label. None: as it would be.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>visible_groups</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The names of the groups to show. None: those that
+belong on this screen (shown on it, or pinned to it by
+<code>screen_affinity</code>; groups without one belong on the main display).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>hide_unused</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Leave out empty groups not shown anywhere.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>spacing</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Room around each label, in points.</p>
+              </div>
+            </td>
+            <td>
+                  <code>4</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Image" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Image</span>
+
+
+<a href="#macintile.widget.Image" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Image</span><span class="p">(</span><span class="n">filename</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">app</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">symbol</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A picture, as qtile's <code>Image</code>; with <code>mouse_callbacks</code>, a button.</p>
+<p>Exactly one of <code>filename</code>, <code>app</code> and <code>symbol</code> is given.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p>A launcher: <code>Image(app="Safari", mouse_callbacks={"Button1":
+lazy.spawn("open -a Safari")})</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>filename</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An image file: png, icns, pdf, svg, ... <code>~</code> is expanded; a
+relative path is from the config's folder.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>app</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An app's own colour icon, by its name ("Safari"), bundle id
+("com.apple.Safari") or path ("/Applications/Safari.app").</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>symbol</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>An SF Symbol by name ("wifi"), in the widget's <code>foreground</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points square. None: a bit taller than the widget's <code>fontsize</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Menu" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Menu</span>
+
+
+<a href="#macintile.widget.Menu" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Menu</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">entries</span><span class="o">=</span><span class="p">(),</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A button that opens a menu of your own under it.</p>
+<p>It opens in the widget's <code>popup</code> style; None is the standard macOS menu.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <div class="highlight"><pre><span></span><code><span class="n">widget</span><span class="o">.</span><span class="n">Menu</span><span class="p">(</span><span class="s2">" Start"</span><span class="p">,</span> <span class="n">entries</span><span class="o">=</span><span class="p">[</span>
+    <span class="n">Submenu</span><span class="p">(</span><span class="s2">"Programs"</span><span class="p">,</span> <span class="n">Applications</span><span class="p">(</span><span class="s2">"/Applications"</span><span class="p">)),</span>
+    <span class="n">Item</span><span class="p">(</span><span class="s2">"Terminal"</span><span class="p">,</span> <span class="n">lazy</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span><span class="s2">"open -a Terminal"</span><span class="p">)),</span>
+    <span class="n">Separator</span><span class="p">(),</span>
+    <span class="n">Item</span><span class="p">(</span><span class="s2">"Lock Screen"</span><span class="p">,</span> <span class="n">lazy</span><span class="o">.</span><span class="n">spawn</span><span class="p">(</span><span class="s2">"pmset displaysleepnow"</span><span class="p">)),</span>
+<span class="p">])</span>
+</code></pre></div>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a> | <span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What the button shows: a <code>Label</code> (a string, a <code>Text</code> or a
+<code>Picture</code>) or a list of them, e.g.
+<code>[Picture("flag.png"), " Start"]</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>entries</code>
+            </td>
+            <td>
+                  <code><span title="macintile.popup.Entries">Entries</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The menu's lines, from <code>macintile.popup</code>: <code>Item</code>, <code>Submenu</code>,
+<code>Separator</code>, or ready-made lines made as it opens (<code>AppleMenu()</code>,
+...); or a function returning them. An item's action may be a
+lazy command.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Sep" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Sep</span>
+
+
+<a href="#macintile.widget.Sep" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Sep</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">linewidth</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">size_percent</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A vertical line between widgets, in the widget's <code>foreground</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>linewidth</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points wide.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size_percent</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How tall, in percent of the bar's height.</p>
+              </div>
+            </td>
+            <td>
+                  <code>80</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>padding</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points of room either side.</p>
+              </div>
+            </td>
+            <td>
+                  <code>2</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Spacer" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Spacer</span>
+
+
+<a href="#macintile.widget.Spacer" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Spacer</span><span class="p">(</span><span class="n">length</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Empty room.</p>
+<p>On a display with a camera notch (the menu bar hidden), the first
+stretching Spacer is where the notch goes: the widgets before it go left
+of the notch, the rest right of it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>length</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points wide. None: all the free room, shared with the other
+stretching widgets.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.TextBox" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">TextBox</span>
+
+
+<a href="#macintile.widget.TextBox" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">TextBox</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Fixed text; give it <code>mouse_callbacks</code> to make a button.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a> | <span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows: a <code>Label</code> (a string, a <code>Text</code> or a <code>Picture</code>) or
+a list of them.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Volume" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Volume</span>
+
+
+<a href="#macintile.widget.Volume" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Volume</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s1">'vol </span><span class="si">{percent:2.0%}</span><span class="s1">'</span><span class="p">,</span> <span class="n">icons</span><span class="o">=</span><span class="p">(),</span> <span class="n">thresholds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">mute_message</span><span class="o">=</span><span class="s1">'muted'</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The output volume.</p>
+<p>Shows nothing for an output without a volume. A click opens a menu under
+it: a volume slider, mute, the outputs to play through, and the Sound
+settings.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>format</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows. Its fields: <code>{percent}</code>, the volume as 0..1
+(<code>{percent:2.0%}</code> shows "40%"), and <code>{icon}</code>, the one of <code>icons</code>
+for the volume ("" without <code>icons</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;vol {percent:2.0%}&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>icons</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{icon}</code> by the volume, quietest first. Each is a <code>Label</code>: a
+string, a <code>Text</code> or a <code>Picture</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>thresholds</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where each of <code>icons</code> but the first starts, 0..1. None:
+equal slices.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>mute_message</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shown in place of <code>format</code> while muted: a <code>Label</code>.
+(qtile's <code>emoji_list</code> puts the muted icon first; here it is
+<code>mute_message</code>.)</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;muted&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>update_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between updates.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.VPN" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">VPN</span>
+
+
+<a href="#macintile.widget.VPN" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">VPN</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="n">DEFAULT_TEXT</span><span class="p">,</span> <span class="n">disconnected_text</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">interface</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="p">(),</span> <span class="n">service</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Whether a VPN is connected.</p>
+<p>Checked every <code>update_interval</code> seconds in a thread of its own. Give it
+<code>mouse_callbacks</code> to open the VPN client, e.g. its menu bar item with
+<code>lazy.open_menu_bar_item(...)</code>.</p>
+<p>What counts as connected:</p>
+<ul>
+<li>a VPN registered with the system (System Settings &gt; VPN: the built-in
+  IKEv2, IPsec and L2TP ones, and apps' Network Extension VPNs) whose
+  state is Connected, as <code>scutil --nc list</code> shows;</li>
+<li>otherwise a tunnel a client makes itself (OpenVPN, openconnect,
+  wireguard-go, ...): a <code>utunN</code> interface that is UP, has an IPv4
+  address, and carries IPv4 traffic (the default route, or any network
+  route but its own, for split tunnels). One a client left behind on
+  disconnecting, not UP or without routes, is off.</li>
+</ul>
+<p>Limits: it shows on or off only, not a client's own states (connecting,
+waiting for a login); with several VPNs up it can't tell which is which
+(pick one with <code>interface</code>, <code>service</code> or <code>exclude</code>); a kill switch made of
+firewall rules is not seen.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shown while connected: a <code>Label</code> (a string in the widget's
+<code>foreground</code>, a <code>Text</code> or a <code>Picture</code>). Default: "VPN" in green.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="macintile.widget.vpn.DEFAULT_TEXT">DEFAULT_TEXT</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>disconnected_text</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shown while not connected: a <code>Label</code>. None: <code>text</code>
+faded.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>interface</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A tunnel, e.g. <code>"utun4"</code>: only it counts.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>exclude</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | <span title="collections.abc.Collection">Collection</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Interface or service names never to count, e.g. another
+VPN's that is always up.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>service</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A registered VPN's name or UUID: only it counts. Given both
+<code>interface</code> and <code>service</code>, either counts.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>update_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between checks.</p>
+              </div>
+            </td>
+            <td>
+                  <code>5.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.WindowName" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">WindowName</span>
+
+
+<a href="#macintile.widget.WindowName" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">WindowName</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">fmt</span><span class="o">=</span><span class="s1">'</span><span class="si">{}</span><span class="s1">'</span><span class="p">,</span> <span class="n">empty_text</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">for_current_screen</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The title of the focused window of the group on this bar's screen.</p>
+<p>It takes the bar's free room, and is cut short with "…" to fit.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>fmt</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows: <code>"{}"</code> or <code>{name}</code> is the title, <code>{app}</code> the app's
+name.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;{}&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>empty_text</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shown when the group has no window.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>for_current_screen</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Show the focused screen's window on every bar.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Wlan" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Wlan</span>
+
+
+<a href="#macintile.widget.Wlan" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Wlan</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s1">'</span><span class="si">{percent:2.0%}</span><span class="s1">'</span><span class="p">,</span> <span class="n">icons</span><span class="o">=</span><span class="p">(),</span> <span class="n">thresholds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">disconnected_message</span><span class="o">=</span><span class="s1">'Disconnected'</span><span class="p">,</span> <span class="n">off_message</span><span class="o">=</span><span class="s1">'Wi-Fi off'</span><span class="p">,</span> <span class="n">interface</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="mf">5.0</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The Wi-Fi state.</p>
+<p>A click opens a menu under it: Wi-Fi on or off, the network, its signal,
+IP address and router, and the Wi-Fi settings (where other networks are
+joined).</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>format</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>What it shows. Its fields: <code>{essid}</code>, the network's name;
+<code>{percent}</code>, the signal as 0..1 (<code>{percent:2.0%}</code> shows "80%");
+<code>{rssi}</code>, the signal in dBm; <code>{icon}</code>, the one of <code>icons</code> for the
+signal ("" without <code>icons</code>). The name needs Location Services
+permission for macintile (macOS 14 and later); without it
+<code>{essid}</code> is empty.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;{percent:2.0%}&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>icons</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>{icon}</code> by the signal, weakest first. Each is a <code>Label</code>: a
+string, a <code>Text</code> or a <code>Picture</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>thresholds</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="float">float</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Where each of <code>icons</code> but the first starts, 0..1. None:
+equal slices.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>disconnected_message</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shown when not joined to a network: a <code>Label</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;Disconnected&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>off_message</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="Label
+
+
+  
+      module-attribute
+   (macintile.widget.base.Label)" href="#macintile.widget.Label">Label</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shown when Wi-Fi is off: a <code>Label</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;Wi-Fi off&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>interface</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The Wi-Fi interface, e.g. "en0". None: the default one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>update_interval</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds between updates.</p>
+              </div>
+            </td>
+            <td>
+                  <code>5.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The options every widget takes: see <code>Widget</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div><h2 id="labels-and-pictures">Labels and pictures<a class="headerlink" href="#labels-and-pictures" title="Permanent link">&para;</a></h2>
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="macintile.widget.Label" class="doc doc-heading">
+            <span class="doc doc-object-name doc-attribute-name">Label</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#macintile.widget.Label" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="n">Label</span> <span class="o">=</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Text</span> <span class="o">|</span> <span class="n">Picture</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Text" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Text</span>
+
+
+<a href="#macintile.widget.Text" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>Text with its own colours, wherever a widget shows a <code>Label</code>.</p>
+<p>A function can return it to the bar (<code>GenPollText</code>):
+<code>Text("online", color="#7ec27e")</code>. Colours are <code>"#rrggbb"</code>, <code>"#rgb"</code> or
+<code>"#rrggbbaa"</code>; a bad one fails here, where the Text is made.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The text.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>color</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its colour. None: the widget's <code>foreground</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>background</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its background colour. None: none of its own.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Picture" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Picture</span>
+
+
+<a href="#macintile.widget.Picture" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Picture</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">pixelated</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>An image file, shown wherever a widget shows a <code>Label</code>.</p>
+<p>Also a menu line's <code>icon</code>. A bad one fails here, where the Picture is
+made. <code>AppIcon</code>, <code>FileIcon</code> and <code>Symbol</code> are pictures too.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>Picture("~/icons/battery.png", size=20)</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>path</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The image file: png, icns, pdf, svg, ... <code>~</code> is expanded; a
+relative path is from the config's folder.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points square. None: a bit taller than the widget's text; in a
+menu, the style's <code>icon_size</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>alpha</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How opaque, 0..1.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixelated</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scale it without smoothing, so pixel art (old icons) stays
+sharp.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.AppIcon" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">AppIcon</span>
+
+
+<a href="#macintile.widget.AppIcon" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">AppIcon</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">pixelated</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>An app's own icon, as a <code>Picture</code>.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>AppIcon("Safari")</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>app</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The app: its name, bundle id ("com.apple.Safari") or path
+("/Applications/Safari.app").</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points square, as <code>Picture</code>'s.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>alpha</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How opaque, 0..1.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixelated</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scale it without smoothing.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.FileIcon" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">FileIcon</span>
+
+
+<a href="#macintile.widget.FileIcon" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">FileIcon</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">pixelated</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>The icon Finder shows for a file or folder, as a <code>Picture</code>.</p>
+<p>A document's icon by its type, a folder's, an app's.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>FileIcon("~/notes.txt")</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>path</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The file or folder. <code>~</code> is expanded.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points square, as <code>Picture</code>'s.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>alpha</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How opaque, 0..1.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>pixelated</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scale it without smoothing.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="macintile.widget.Symbol" class="doc doc-heading">
+            <span class="doc doc-object-name doc-class-name">Symbol</span>
+
+
+<a href="#macintile.widget.Symbol" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="doc-signature highlight"><pre><span></span><code><span class="nf">Symbol</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">alpha</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>An SF Symbol, as a <code>Picture</code>.</p>
+
+
+<details class="example" open>
+  <summary>Example</summary>
+  <p><code>Symbol("wifi")</code></p>
+</details>
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The symbol's name, as the SF Symbols app shows it.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>color</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Its colour: "#rrggbb", "#rgb" or "#rrggbbaa". None: black.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>size</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Points square, as <code>Picture</code>'s.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>alpha</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How opaque, 0..1.</p>
+              </div>
+            </td>
+            <td>
+                  <code>1.0</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.sections", "navigation.top", "content.code.copy", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
